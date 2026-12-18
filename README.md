@@ -95,7 +95,19 @@ Cada instancia puede pisar su propia RAM, puerto, versión de Java, mínimo de b
 
 ## Compilar desde el código fuente
 
-Necesitas [Go 1.27+](https://go.dev/dl/). El código de Go está en `core/`, así que los comandos se corren desde ahí, y los binarios quedan en `builds/`, en la raíz del repo:
+Necesitas [Go 1.27+](https://go.dev/dl/) y [Node.js 22.12+](https://nodejs.org/) (el CI usa la versión de `web/.nvmrc`). El panel web está en `web/` y el código de Go en `core/`.
+
+Primero se genera el panel, porque Go lo embebe dentro del ejecutable. El build queda en `core/internal/web/dist/app/`, que no se sube al repo:
+
+```bash
+cd web
+npm ci
+npm run build
+```
+
+Si te saltas este paso el ejecutable compila igual, pero `msm serve` muestra un aviso de cómo generar el panel en vez del panel. El menú de consola funciona igual con o sin él.
+
+Después se compila Go. Los comandos se corren desde `core/`, y los binarios quedan en `builds/`, en la raíz del repo:
 
 ```bash
 cd core
@@ -116,6 +128,8 @@ Una build así queda identificada como `dev` y nunca va a ofrecer actualizarse s
 ```bash
 go build -ldflags "-X main.version=vx.x.x" -o ../builds/msm-windows-amd64.exe ./cmd
 ```
+
+Para trabajar en el panel, deja `msm serve` corriendo en el puerto 8080 y en otra terminal corre `npm run dev` dentro de `web/`: Vite recarga los cambios al instante y le pasa las llamadas a `/api` al panel. Antes de subir cambios conviene correr `npm run check:locales`, que revisa que el español y el inglés tengan los mismos textos, y `npm run lint`.
 
 El ícono del `.exe` viene de `core/cmd/rsrc_windows_amd64.syso`, que está versionado y `go build` enlaza solo al compilar para Windows, así que no hace falta nada extra. Sólo hay que regenerarlo si cambias el ícono en `core/winres/`. Desde `core/`:
 

@@ -39,5 +39,52 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # el detector de condiciones de carrera necesita cgo, que el runner de
+      # linux trae listo. el supervisor y la API corren muchas goroutines
+      - name: Tests con detector de carreras
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+
       - name: Tests
+        if: runner.os != 'Linux'
         run: go test ./...
+
+  web:
+    name: Panel web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Idiomas
+        run: npm run check:locales
+
+      - name: Lint
+        run: npm run lint
+
+      # el build tambien revisa los tipos de TypeScript
+      - name: Build
+        run: npm run build
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      # con el build recien hecho, confirma que Go lo embebe y lo sirve
+      - name: Panel embebido
+        working-directory: core
+        env:
+          MSM_REQUIRE_FRONTEND: "1"
+        run: go test ./internal/web

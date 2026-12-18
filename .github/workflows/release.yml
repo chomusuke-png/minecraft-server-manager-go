@@ -20,8 +20,25 @@ jobs:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # el panel tiene que estar generado antes de compilar Go, que lo embebe
+      # en el binario. sin esto el release saldria sin panel
+      - name: Compilar el panel
+        working-directory: web
+        run: |
+          npm ci
+          npm run check:locales
+          npm run build
+
       - name: Tests
         working-directory: core
+        env:
+          MSM_REQUIRE_FRONTEND: "1"
         run: go test ./...
 
       # se compila desde el modulo, en core/, pero los binarios quedan en el
@@ -71,6 +88,15 @@ jobs:
             echo "los dos binarios son el mismo archivo"
             exit 1
           fi
+
+          # el index.html del panel va embebido tal cual: si no esta, el
+          # binario salio sin frontend
+          for archivo in builds/msm-windows-amd64.exe builds/msm-linux-amd64; do
+            if ! grep -q "Minecraft Server Manager</title>" "$archivo"; then
+              echo "$archivo no trae el panel web embebido"
+              exit 1
+            fi
+          done
 
           echo "sha256 windows: $windows"
           echo "sha256 linux:   $linux"

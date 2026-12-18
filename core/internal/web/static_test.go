@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -67,5 +68,22 @@ func TestFrontendMissingShowsHowToBuildIt(t *testing.T) {
 	got := get(t, panel, "/")
 	if got.Code != http.StatusOK || !strings.Contains(got.Body.String(), "npm run build") {
 		t.Errorf("got %d %q", got.Code, got.Body.String())
+	}
+}
+
+// en el release el frontend tiene que estar embebido: un binario sin el panel
+// solo mostraria el aviso de como generarlo. el workflow lo pide con
+// MSM_REQUIRE_FRONTEND=1 despues de correr npm run build
+func TestEmbeddedFrontendWhenRequired(t *testing.T) {
+	if os.Getenv("MSM_REQUIRE_FRONTEND") != "1" {
+		t.Skip("solo en el release, con el frontend ya generado")
+	}
+	app, ok := frontend()
+	if !ok {
+		t.Fatal("el binario quedaria sin el panel: falta core/internal/web/dist/app/index.html")
+	}
+	assets, err := fs.Glob(app, "assets/*.js")
+	if err != nil || len(assets) == 0 {
+		t.Fatalf("el build no trae el JavaScript del panel: %v", assets)
 	}
 }
