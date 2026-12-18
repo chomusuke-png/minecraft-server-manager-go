@@ -4,6 +4,8 @@
 
 Herramienta de línea de comandos (Windows y Linux) que administra servidores de Minecraft: crea instancias, descarga automáticamente el loader que elijas (Paper, Fabric, Quilt, Forge, NeoForge, Arclight o Vanilla), resuelve el Java correcto para cada versión, hace backups del mundo, reinicia el servidor si se cae, y puede exponerlo a internet con un túnel ([Playit.gg](https://playit.gg) o [ngrok](https://ngrok.com), a elección por instancia) sin que tengas que abrir puertos en tu router.
 
+Además del menú de consola trae un **panel web** (`msm serve`) para manejar todos tus servidores desde el navegador, también desde otro dispositivo: crearlos, instalarlos, arrancarlos, ver su consola en vivo y mandarles comandos. Está en español e inglés.
+
 No hace falta tener Go instalado para usarla — descarga el ejecutable ya compilado para Windows o Linux.
 
 ## Descarga
@@ -65,9 +67,67 @@ Ve a la sección [Releases](../../releases) de este repositorio y descarga el bi
 - `D` te deja elegir una instancia y borrarla por completo (mundo, backups, todo). Pide escribir el nombre exacto para confirmar; cualquier otra cosa (o Enter en blanco) cancela sin tocar nada.
 - `Q` sale del programa.
 
+## El panel web
+
+```bash
+# Windows
+.\msm-windows-amd64.exe serve
+
+# Linux
+./msm-linux-amd64 serve
+```
+
+Abre `http://127.0.0.1:8080` en el navegador. El panel deja corriendo los servidores que inicies desde él mientras siga abierto; `Ctrl+C` en esa consola los detiene a todos guardando los mundos antes de cerrarse. El menú de siempre sigue disponible ejecutando el programa sin `serve`, pero no conviene usar los dos a la vez sobre la misma instancia.
+
+### Primera vez
+
+La primera vez que lo abres no hay ninguna cuenta. La consola donde corre `msm serve` muestra un código de un solo uso:
+
+```
+[*] Todavía no hay administrador. Ábrelo en el navegador y usa este código para crearlo: 42fa59c56e24
+```
+
+En el navegador te pide ese código, un usuario y una contraseña de al menos 8 caracteres. El código existe para que nadie más pueda quedarse con el panel si lo abriste a la red antes de crear la cuenta: solo lo ve quien tiene acceso a la consola. La contraseña se guarda con bcrypt en `panel_auth.json`, al lado del ejecutable. Si la olvidas, borra ese archivo y vuelve a abrir el panel para crear la cuenta de nuevo.
+
+### Qué puedes hacer desde el panel
+
+- **Servidores**: ver todos con su estado, iniciarlos, detenerlos, reiniciarlos y crear instancias nuevas.
+- **Instalación**: elegir el tipo de servidor, la versión de Minecraft y la del loader, con las mismas listas y validaciones que el menú. La descarga sigue en segundo plano aunque cierres la pestaña.
+- **Consola**: la salida en vivo y un campo para mandar comandos. Lo que no se pueda arrancar todavía (falta instalar, configurar el mundo, aceptar el EULA o un Java compatible) aparece arriba con el botón que lo resuelve.
+- **Ajustes de cada instancia**: RAM, mínimo de backups, túnel y puerto.
+- **Ajustes generales**: lo mismo que `config.json` (Java y RAM por defecto, backups, idioma del menú, aviso de versiones nuevas), descargar Playit y ngrok, el token de ngrok y el estado de Playit. Los cambios se aplican la próxima vez que inicies cada servidor.
+
+Si el servidor se cae, el panel lo reinicia solo a los 10 segundos, igual que el menú. Si se cae 5 veces en 10 minutos deja de intentarlo hasta que lo inicies a mano, y si la caída fue por la versión de Java no lo reintenta y te ofrece conseguir uno compatible.
+
+### Playit desde el panel
+
+En el panel, Playit no abre una ventana propia como en el menú de Windows: corre de fondo y escribe su salida en `playit.log`. La primera vez que inicias un servidor con Playit, el panel muestra arriba el link para vincular el agente a tu cuenta, tanto en la lista de servidores como en la instancia y en Ajustes. Cuando lo vinculas desaparece, y en Ajustes ves cuántos túneles tiene tu cuenta. Si dice 0, crea uno para Minecraft Java desde [playit.gg](https://playit.gg/account/tunnels).
+
+### Abrirlo desde otro dispositivo
+
+Por defecto el panel solo escucha en la misma máquina (`127.0.0.1:8080`). Para usarlo desde el celular u otro PC hay que abrirlo a la red con `--addr`, y **conviene hacerlo con HTTPS**: sin cifrar, la contraseña y la sesión viajan legibles para cualquiera en la misma red. Si lo abres a la red sin HTTPS, la consola te lo advierte al arrancar.
+
+Algunas formas de hacerlo, de la más simple a la más manual:
+
+- **Tailscale**: si instalas [Tailscale](https://tailscale.com) en la máquina del servidor y en tus dispositivos, quedan en una red privada cifrada entre ellos. Arranca el panel con `--addr 0.0.0.0:8080` y entra con la IP de Tailscale de la máquina. Nadie fuera de tu red de Tailscale puede llegar al panel.
+- **Un túnel con HTTPS**, como [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/): deja el panel en `127.0.0.1:8080` y el túnel lo publica con HTTPS en un dominio tuyo.
+- **Un proxy inverso** (Caddy, nginx) con certificado, delante del panel en `127.0.0.1:8080`.
+- **HTTPS directo**, si ya tienes un certificado para tu dominio:
+
+  ```bash
+  msm serve --addr 0.0.0.0:8443 --tls-cert cert.pem --tls-key key.pem
+  ```
+
+Otras protecciones que trae siempre: después de 5 contraseñas incorrectas desde la misma IP el login queda bloqueado 15 minutos, las sesiones duran 12 horas (30 días con "mantener la sesión"), y reiniciar el panel cierra todas las sesiones.
+
+| Opción | Qué hace |
+|---|---|
+| `--addr` | Dirección y puerto donde escucha. Por defecto `127.0.0.1:8080`; `0.0.0.0:8080` lo abre a la red. |
+| `--tls-cert`, `--tls-key` | Certificado y clave para servir HTTPS. Van juntos. |
+
 ## `config.json`
 
-Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para todo lo demás que crea el programa (`instances/`, `runtimes/`, `backups/` y el registro de Playit).
+Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para todo lo demás que crea el programa (`instances/`, `runtimes/`, `backups/`, el registro de Playit y `panel_auth.json`). Casi todo se puede cambiar también desde Ajustes en el panel web.
 
 | Campo | Qué hace |
 |---|---|
@@ -80,6 +140,7 @@ Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para 
 | `backup_retention_days` | Cuántos días se conservan los backups del mundo antes de borrarse automáticamente. |
 | `backup_keep_min` | Piso mínimo de backups que se conservan siempre, sin importar cuántos días de retención hayan pasado (por defecto 3). |
 | `disable_update_check` | `true` para no chequear versión nueva al arrancar. Por defecto (`false`/ausente) chequea siempre. |
+| `language` | Idioma de los mensajes del programa: `es` o `en`. Vacío o ausente es español. El panel web usa el idioma del navegador y se cambia desde el propio panel. |
 
 Cada instancia puede pisar su propia RAM, puerto, versión de Java, mínimo de backups y túnel sin tocar este archivo global (se guarda en su `instance.json`).
 
@@ -141,6 +202,8 @@ go-winres make --arch amd64 --in winres/winres.json --out cmd/rsrc
 ## Créditos
 
 Ícono: [cubo-de-hierba-minecraft](https://icons8.com/icon/XfjNd4vkhBBy/cubo-de-hierba-minecraft) icon by [Icons8](https://icons8.com).
+
+Fuente del panel web: [Monocraft](https://github.com/IdreesInc/Monocraft) de Idrees Hassan, bajo la [SIL Open Font License 1.1](web/public/fonts/Monocraft-LICENSE.txt).
 
 ## Licencia
 
