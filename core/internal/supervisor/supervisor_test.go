@@ -77,7 +77,7 @@ func newHarness(t *testing.T) *harness {
 	t.Chdir(t.TempDir())
 
 	h := &harness{t: t, modes: map[string]string{}}
-	h.sup = New(&config.Config{JavaPath: "java", JarName: "server.jar", RAMGB: 1})
+	h.sup = New(config.NewStore(&config.Config{JavaPath: "java", JarName: "server.jar", RAMGB: 1}, ""))
 	h.sup.command = func(dir, javaPath string, args []string) *exec.Cmd {
 		h.mu.Lock()
 		mode := h.modes[filepath.Base(dir)]

@@ -23,7 +23,7 @@ export interface ApiErrorBody {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java'
+  kind: 'install' | 'java' | 'download'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   started_at: string
@@ -84,6 +84,28 @@ export interface PropertiesForm {
   onlineMode: boolean
   port: number
 }
+
+export interface PlayitStatus {
+  installed: boolean
+  running: boolean
+  claimURL?: string
+  approved: boolean
+  tunnels: number
+}
+
+export interface Settings {
+  javaPath: string
+  ramGB: number
+  backupRetentionDays: number
+  backupKeepMin: number
+  language: string
+  disableUpdateCheck: boolean
+  ngrokTokenSet: boolean
+  playit: PlayitStatus
+  ngrok: { installed: boolean }
+}
+
+export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'playit' | 'ngrok'>> & { ngrokAuthToken?: string }
 
 export class ApiError extends Error {
   status: number
@@ -182,6 +204,11 @@ export const api = {
   command: (name: string, command: string) => request<void>('POST', `/api/instances/${encode(name)}/command`, { command }),
   logs: (name: string, after = 0) => request<Line[]>('GET', `/api/instances/${encode(name)}/logs?after=${after}`),
   events: (name: string) => request<ServerEvent[]>('GET', `/api/instances/${encode(name)}/events`),
+
+  settings: () => request<Settings>('GET', '/api/settings'),
+  updateGlobalSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
+  playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
+  downloadTool: (tool: 'playit' | 'ngrok') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
 
 // streamURL es la URL de los avisos en vivo, con el idioma de los mensajes

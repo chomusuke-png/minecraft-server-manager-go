@@ -65,5 +65,12 @@
     "job.not_found": "The task does not exist.",
     "eula.must_accept": "The Minecraft EULA must be accepted to continue.",
     "internal.error": "Internal error: {error}",
-    "loader_version.unavailable": "Could not check the {loader} versions for Minecraft {mcVersion}: {error}"
+    "loader_version.unavailable": "Could not check the {loader} versions for Minecraft {mcVersion}: {error}",
+    "settings.java_empty": "The Java path can't be empty.",
+    "settings.global_ram_invalid": "The default RAM must be greater than 0.",
+    "settings.retention_invalid": "Backup retention must be at least 1 day.",
+    "settings.language_invalid": "Language not available: {language}.",
+    "settings.save_failed": "config.json could not be saved: {error}",
+    "tool.unknown": "Unknown tool: {tool}.",
+    "tool.download_failed": "{tool} could not be downloaded: {error}"
 }

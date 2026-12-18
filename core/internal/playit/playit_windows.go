@@ -9,12 +9,21 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
+)
+
+const (
+	createNewProcessGroup = 0x00000200
+	createNoWindow        = 0x08000000
 )
 
 // launch abre playit en su propia ventana de consola, vía PowerShell, para
 // que el usuario pueda ver su estado (y, en el primer arranque, el link para
 // vincular la cuenta) mientras el manager sigue con lo suyo.
 func launch(absolutePlayitPath string) (int, error) {
+	if Headless {
+		return launchHeadless(absolutePlayitPath)
+	}
 	logx.Info("Lanzando Playit...")
 
 	cmd := exec.Command("powershell", "-NoProfile", "-Command",
@@ -48,4 +57,33 @@ func isAlive(pid int) bool {
 		return false
 	}
 	return strings.Contains(string(output), strconv.Itoa(pid))
+}
+
+// launchHeadless es como lo arranca el panel web: sin ventana, porque quien lo
+// usa puede estar en otra maquina, y con la salida en playit.log, que es de
+// donde el panel saca el link para vincular la cuenta. va en su propio grupo
+// de procesos para que el Ctrl+C del panel no lo cierre antes de Release
+func launchHeadless(absolutePlayitPath string) (int, error) {
+	logx.Info("Lanzando Playit (salida en '%s')...", logPath)
+
+	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	if err != nil {
+		return 0, fmt.Errorf("no se pudo abrir %s: %w", logPath, err)
+	}
+
+	cmd := exec.Command(absolutePlayitPath, "--stdout")
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNewProcessGroup | createNoWindow, HideWindow: true}
+	output := &ansiStripper{w: logFile}
+	cmd.Stdout = output
+	cmd.Stderr = output
+
+	if err := cmd.Start(); err != nil {
+		logFile.Close()
+		return 0, fmt.Errorf("error al lanzar playit: %w", err)
+	}
+	go func() {
+		cmd.Wait()
+		logFile.Close()
+	}()
+	return cmd.Process.Pid, nil
 }

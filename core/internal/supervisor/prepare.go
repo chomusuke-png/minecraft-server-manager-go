@@ -17,11 +17,12 @@ import (
 func defaultPrepare(s *Supervisor, name, dir string, meta *instance.InstanceMeta) {
 	mods.DisableClientMods(dir)
 
-	keepMin := s.cfg.BackupKeepMin
+	cfg := s.store.Get()
+	keepMin := cfg.BackupKeepMin
 	if meta.BackupKeepMin > 0 {
 		keepMin = meta.BackupKeepMin
 	}
-	manager := backup.New(dir, name, s.cfg.BackupRetentionDays, keepMin)
+	manager := backup.New(dir, name, cfg.BackupRetentionDays, keepMin)
 	if err := manager.CreateBackup(); err != nil {
 		s.emit(name, CodeBackupFailed, i18n.Params{"error": err})
 	}
@@ -42,10 +43,11 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 			_, err := os.Stat(path)
 			return err == nil
 		},
-		acquirePlayit: func() error { return playit.Acquire(s.cfg) },
+		acquirePlayit: func() error { return playit.Acquire(s.store.Get()) },
 		releasePlayit: playit.Release,
 		startNgrok: func(dir string, port int) (string, func(), error) {
-			tunnel, err := ngrok.Start(dir, s.cfg.NgrokPath, s.cfg.NgrokAuthToken, port)
+			cfg := s.store.Get()
+			tunnel, err := ngrok.Start(dir, cfg.NgrokPath, cfg.NgrokAuthToken, port)
 			if err != nil {
 				return "", nil, err
 			}
@@ -59,6 +61,7 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 // que en el CLI
 func (s *Supervisor) startTunnel(srv *server, provider string) func() {
 	noop := func() {}
+	cfg := s.store.Get()
 
 	switch provider {
 	case "none":
@@ -70,7 +73,7 @@ func (s *Supervisor) startTunnel(srv *server, provider string) func() {
 			s.emit(srv.name, CodeTunnelNoPort, i18n.Params{"provider": "ngrok"})
 			return noop
 		}
-		if !s.tunnels.exists(s.cfg.NgrokPath) {
+		if !s.tunnels.exists(cfg.NgrokPath) {
 			s.emit(srv.name, CodeTunnelMissing, i18n.Params{"provider": "ngrok"})
 			return noop
 		}
@@ -87,7 +90,7 @@ func (s *Supervisor) startTunnel(srv *server, provider string) func() {
 		}
 
 	default:
-		if !s.tunnels.exists(s.cfg.PlayitPath) {
+		if !s.tunnels.exists(cfg.PlayitPath) {
 			s.emit(srv.name, CodeTunnelMissing, i18n.Params{"provider": "Playit"})
 			return noop
 		}

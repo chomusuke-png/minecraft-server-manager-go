@@ -2,6 +2,10 @@ package web
 
 import (
 	"net/http"
+
+	"minecraft-manager/internal/config"
+	"minecraft-manager/internal/ngrok"
+	"minecraft-manager/internal/playit"
 	"strconv"
 
 	"minecraft-manager/internal/downloader"
@@ -23,6 +27,9 @@ type operations struct {
 	loaderVersions   func(loaderType, mcVersion string) (downloader.LoaderVersionList, error)
 	arclightBases    func(mcVersion string) ([]string, error)
 	arclightVersions func(mcVersion, base string) (downloader.LoaderVersionList, error)
+	playitStatus     func(cfg *config.Config) playit.Status
+	downloadPlayit   func(path string) error
+	downloadNgrok    func(path string) error
 }
 
 func defaultOperations() operations {
@@ -33,6 +40,9 @@ func defaultOperations() operations {
 		loaderVersions:   downloader.LoaderVersionsFor,
 		arclightBases:    downloader.ArclightBasesFor,
 		arclightVersions: downloader.ArclightVersionsFor,
+		playitStatus:     playit.CurrentStatus,
+		downloadPlayit:   downloadPlayit,
+		downloadNgrok:    ngrok.Download,
 	}
 }
 
@@ -65,6 +75,7 @@ func (s *Server) view(summary instance.Summary) instanceView {
 	if meta == nil {
 		meta = &instance.InstanceMeta{}
 	}
+	cfg := s.store.Get()
 
 	view := instanceView{
 		Name:            summary.Name,
@@ -72,12 +83,12 @@ func (s *Server) view(summary instance.Summary) instanceView {
 		MCVersion:       meta.MCVersion,
 		LoaderVersion:   meta.LoaderVersion,
 		RAMGB:           meta.RAMGB,
-		EffectiveRAMGB:  launch.RAM(s.cfg, meta),
+		EffectiveRAMGB:  launch.RAM(cfg, meta),
 		BackupKeepMin:   meta.BackupKeepMin,
 		Tunnel:          summary.Tunnel(),
 		Port:            summary.Port,
-		JavaPath:        launch.JavaPath(s.cfg, meta),
-		Installed:       launch.VerifyTarget(summary.Dir, s.cfg.JarName, meta) == nil,
+		JavaPath:        launch.JavaPath(cfg, meta),
+		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
 		PropertiesReady: properties.Exists(summary.Dir),
 		EULAAccepted:    eula.Accepted(summary.Dir),
 		Status:          s.servers.Status(summary.Name),
@@ -247,7 +258,7 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		LoaderVersion: body.LoaderVersion, ArclightBase: body.ArclightBase,
 	}
 	job, err := s.jobs.start(summary.Name, "install", languageOf(r), func() error {
-		_, err := s.ops.install(summary.Dir, request, s.cfg.JavaPath)
+		_, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)
 		return err
 	})
 	if err != nil {

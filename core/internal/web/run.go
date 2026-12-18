@@ -15,6 +15,7 @@ import (
 	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/logx"
+	"minecraft-manager/internal/playit"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -36,8 +37,13 @@ func Run(cfg *config.Config, version string, args []string) error {
 		return errors.New("--tls-cert y --tls-key van juntos")
 	}
 
-	sup := supervisor.New(cfg)
-	panel, err := NewServer(cfg, version, sup, approot.Path("panel_auth.json"))
+	// el panel lo puede usar alguien en otra maquina: playit va sin ventana y
+	// con su salida en playit.log, de donde sale el link de vinculacion
+	playit.Headless = true
+
+	store := config.NewStore(cfg, config.Path())
+	sup := supervisor.New(store)
+	panel, err := NewServer(store, version, sup, approot.Path("panel_auth.json"))
 	if err != nil {
 		return fmt.Errorf("no se pudo cargar la cuenta del panel: %w", err)
 	}

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api, type Instance } from '../api'
 import { ErrorAlert, Modal, StatusBadge } from '../components/ui'
 import { displayState, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { useStream } from '../stream'
 
 export function Dashboard() {
@@ -12,6 +13,7 @@ export function Dashboard() {
   const [error, setError] = useState<unknown>(null)
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
+  const playit = usePlayitStatus()
 
   const load = useCallback(async () => {
     try {
@@ -78,6 +80,7 @@ export function Dashboard() {
       </header>
 
       <ErrorAlert error={error} />
+      <PlayitClaim status={playit} />
 
       <section className="stats" aria-label={t('dashboard.title')}>
         <Stat label={t('stats.instances')} value={String(list.length)} />

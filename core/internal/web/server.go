@@ -27,7 +27,7 @@ type Servers interface {
 }
 
 type Server struct {
-	cfg     *config.Config
+	store   *config.Store
 	version string
 	servers Servers
 	auth    *auth
@@ -39,13 +39,13 @@ type Server struct {
 
 // NewServer arma el panel. authPath es donde se guarda la cuenta de
 // administrador
-func NewServer(cfg *config.Config, version string, servers Servers, authPath string) (*Server, error) {
+func NewServer(store *config.Store, version string, servers Servers, authPath string) (*Server, error) {
 	a, err := newAuth(authPath)
 	if err != nil {
 		return nil, err
 	}
 
-	s := &Server{cfg: cfg, version: version, servers: servers, auth: a, ops: defaultOperations(), mux: http.NewServeMux()}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), mux: http.NewServeMux()}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -97,6 +97,10 @@ func (s *Server) routes() {
 	private("GET /api/instances/{name}/logs", s.handleLogs)
 	private("GET /api/instances/{name}/events", s.handleEvents)
 	private("GET /api/jobs/{id}", s.handleJob)
+	private("GET /api/settings", s.handleGetSettings)
+	private("PATCH /api/settings", s.handleUpdateSettingsGlobal)
+	private("GET /api/tunnels/playit", s.handlePlayitStatus)
+	private("POST /api/tools/{tool}/download", s.handleDownloadTool)
 	private("GET /api/stream", s.handleStream)
 
 	public("GET /", s.handleFrontend)

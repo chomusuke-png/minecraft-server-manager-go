@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Line, type Loader, type LoaderVersions, type PropertiesForm, type ServerEvent } from '../api'
 import { ErrorAlert, StatusBadge } from '../components/ui'
 import { displayState, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { useStream } from '../stream'
 
 type Tab = 'console' | 'install' | 'settings' | 'danger'
@@ -86,6 +87,7 @@ export function InstancePage() {
     <>
       <Header instance={instance} onError={setError} onJavaProblem={setJavaProblem} />
       <ErrorAlert error={error} />
+      {instance.tunnel === 'playit' && <PlayitBanner />}
       <Readiness instance={instance} javaProblem={javaProblem} onChanged={load} onGoInstall={() => selectTab('install')} onJavaFixed={() => setJavaProblem(null)} />
 
       <nav className="tabs" role="tablist" aria-label={t('detail.tabs')}>
@@ -109,6 +111,12 @@ export function InstancePage() {
       {tab === 'danger' && <DangerTab instance={instance} />}
     </>
   )
+}
+
+// el aviso de Playit va aparte para consultar su estado solo en las
+// instancias que lo usan
+function PlayitBanner() {
+  return <PlayitClaim status={usePlayitStatus()} />
 }
 
 function Header({

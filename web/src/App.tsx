@@ -6,6 +6,7 @@ import { ErrorAlert, LanguageSwitch } from './components/ui'
 import { LoginPage, SetupPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
+import { SettingsPage } from './pages/Settings'
 
 type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'ready'; username: string; version: string } | { kind: 'error'; error: unknown }
 
@@ -96,6 +97,9 @@ function Shell({ username, version, onLogout }: { username: string; version: str
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'slot active' : '')}>
             {t('nav.servers')}
           </NavLink>
+          <NavLink to="/settings" className={({ isActive }) => (isActive ? 'slot active' : '')}>
+            {t('nav.settings')}
+          </NavLink>
         </div>
         <div className="panel" style={{ marginTop: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span>{username}</span>
@@ -110,6 +114,7 @@ function Shell({ username, version, onLogout }: { username: string; version: str
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/instances/:name" element={<InstancePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

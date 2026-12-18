@@ -97,7 +97,8 @@ const (
 )
 
 type Supervisor struct {
-	cfg *config.Config
+	// se lee en cada arranque, asi los cambios del panel aplican sin reiniciarlo
+	store *config.Store
 
 	mu      sync.Mutex
 	servers map[string]*server
@@ -153,9 +154,9 @@ func (srv *server) active() bool {
 	return false
 }
 
-func New(cfg *config.Config) *Supervisor {
+func New(store *config.Store) *Supervisor {
 	s := &Supervisor{
-		cfg:          cfg,
+		store:        store,
 		servers:      map[string]*server{},
 		subs:         map[int]chan Notice{},
 		command:      javaCommand,
@@ -239,13 +240,14 @@ func (s *Supervisor) Start(name string, opts StartOptions) error {
 // vuelve como error para que lo resuelva quien llamo
 func (s *Supervisor) check(summary instance.Summary, opts StartOptions) (plan, error) {
 	name := summary.Name
+	cfg := s.store.Get()
 	meta := summary.Meta
 	if meta == nil {
 		// las instancias viejas sin instance.json arrancan con -jar server.jar
 		meta = &instance.InstanceMeta{}
 	}
 
-	if err := launch.VerifyTarget(summary.Dir, s.cfg.JarName, meta); err != nil {
+	if err := launch.VerifyTarget(summary.Dir, cfg.JarName, meta); err != nil {
 		return plan{}, i18n.Wrap(err, CodeNotInstalled, i18n.Params{"name": name, "reason": err})
 	}
 	if !properties.Exists(summary.Dir) {
@@ -255,7 +257,7 @@ func (s *Supervisor) check(summary instance.Summary, opts StartOptions) (plan, e
 		return plan{}, i18n.NewError(CodeEULANotAccepted, i18n.Params{"name": name})
 	}
 
-	javaPath := launch.JavaPath(s.cfg, meta)
+	javaPath := launch.JavaPath(cfg, meta)
 	if java.Missing(javaPath) {
 		return plan{}, i18n.NewError(CodeJavaMissing, i18n.Params{"path": javaPath})
 	}
@@ -271,11 +273,11 @@ func (s *Supervisor) check(summary instance.Summary, opts StartOptions) (plan, e
 		}
 	}
 
-	ramGB := launch.RAM(s.cfg, meta)
+	ramGB := launch.RAM(cfg, meta)
 	return plan{
 		meta:     meta,
 		javaPath: javaPath,
-		args:     launch.JavaArgs(s.cfg.JarName, meta, ramGB),
+		args:     launch.JavaArgs(cfg.JarName, meta, ramGB),
 		ramGB:    ramGB,
 		tunnel:   summary.Tunnel(),
 	}, nil

@@ -20,6 +20,7 @@ import (
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
+	"minecraft-manager/internal/playit"
 	"minecraft-manager/internal/service"
 	"minecraft-manager/internal/supervisor"
 )
@@ -108,8 +109,11 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 	t.Chdir(t.TempDir())
 
 	fake := newFakeServers()
-	cfg := &config.Config{JavaPath: "java", JarName: "server.jar", RAMGB: 4}
-	panel, err := NewServer(cfg, "v-test", fake, filepath.Join(t.TempDir(), "panel_auth.json"))
+	cfg := &config.Config{
+		JavaPath: "java", JarName: "server.jar", RAMGB: 4, BackupRetentionDays: 7, BackupKeepMin: 3,
+		PlayitPath: filepath.Join(t.TempDir(), "playit.exe"), NgrokPath: filepath.Join(t.TempDir(), "ngrok.exe"),
+	}
+	panel, err := NewServer(config.NewStore(cfg, ""), "v-test", fake, filepath.Join(t.TempDir(), "panel_auth.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,6 +135,11 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		arclightVersions: func(string, base string) (downloader.LoaderVersionList, error) {
 			return downloader.LoaderVersionList{Latest: base + "-2"}, nil
 		},
+		playitStatus: func(*config.Config) playit.Status {
+			return playit.Status{Installed: true, Running: true, ClaimURL: "https://playit.gg/claim/abc", Tunnels: -1}
+		},
+		downloadPlayit: func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
+		downloadNgrok:  func(string) error { return errors.New("sin internet") },
 	}
 
 	httpServer := httptest.NewServer(panel)
@@ -183,7 +192,11 @@ func (c *client) loginAsAdmin(panel *Server) {
 }
 
 func TestEveryWebCodeIsTranslated(t *testing.T) {
-	for _, code := range append(webCodes, "loader_version.unavailable") {
+	extra := []string{
+		"loader_version.unavailable", "settings.java_empty", "settings.global_ram_invalid", "settings.retention_invalid",
+		"settings.language_invalid", "settings.save_failed", "tool.unknown", "tool.download_failed",
+	}
+	for _, code := range append(webCodes, extra...) {
 		if !i18n.Has(code) {
 			t.Errorf("falta la traduccion de %q", code)
 		}
@@ -572,5 +585,73 @@ func TestStreamSendsEventsAndLines(t *testing.T) {
 	}
 	if !strings.Contains(joined, "event: event") || !strings.Contains(joined, `"message":"Server stopped."`) {
 		t.Errorf("got %s", joined)
+	}
+}
+
+func TestGlobalSettings(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+
+	_, body := c.do("GET", "/api/settings", nil)
+	if body["ramGB"].(float64) != 4 || body["ngrokTokenSet"] != false {
+		t.Fatalf("got %v", body)
+	}
+	if _, ok := body["ngrokAuthToken"]; ok {
+		t.Error("el token nunca deberia devolverse")
+	}
+	if body["playit"].(map[string]any)["claimURL"] != "https://playit.gg/claim/abc" {
+		t.Errorf("got %v", body["playit"])
+	}
+
+	status, body := c.do("PATCH", "/api/settings", map[string]any{"ramGB": 6, "ngrokAuthToken": " secreto ", "language": "en"})
+	if status != http.StatusOK || body["ramGB"].(float64) != 6 || body["ngrokTokenSet"] != true || body["language"] != "en" {
+		t.Fatalf("got %d %v", status, body)
+	}
+	if got := panel.store.Get(); got.NgrokAuthToken != "secreto" || got.RAMGB != 6 {
+		t.Errorf("no quedo en la configuracion: %+v", got)
+	}
+
+	for code, patch := range map[string]map[string]any{
+		"settings.global_ram_invalid": {"ramGB": 0},
+		"settings.java_empty":         {"javaPath": "  "},
+		"settings.retention_invalid":  {"backupRetentionDays": 0},
+		"settings.keep_min_invalid":   {"backupKeepMin": -1},
+		"settings.language_invalid":   {"language": "fr"},
+	} {
+		if status, body := c.do("PATCH", "/api/settings", patch); status != http.StatusBadRequest || errorCode(body) != code {
+			t.Errorf("%v: got %d %v", patch, status, body)
+		}
+	}
+	if panel.store.Get().RAMGB != 6 {
+		t.Error("un cambio invalido no deberia tocar nada")
+	}
+
+	c.do("PATCH", "/api/settings", map[string]any{"ngrokAuthToken": ""})
+	if panel.store.Get().NgrokAuthToken != "" {
+		t.Error("vacio deberia borrar el token")
+	}
+}
+
+func TestDownloadTools(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+
+	_, body := c.do("POST", "/api/tools/playit/download", nil)
+	waitJob(t, c, body["id"].(string), "succeeded")
+	if !fileExists(panel.store.Get().PlayitPath) {
+		t.Error("deberia haber quedado playit donde dice config.json")
+	}
+
+	_, body = c.do("POST", "/api/tools/ngrok/download?lang=en", nil)
+	job := waitJob(t, c, body["id"].(string), "failed")
+	if job["error"].(map[string]any)["code"] != "tool.download_failed" {
+		t.Errorf("got %v", job["error"])
+	}
+
+	if status, body := c.do("POST", "/api/tools/tor/download", nil); status != http.StatusBadRequest || errorCode(body) != "tool.unknown" {
+		t.Errorf("got %d %v", status, body)
+	}
+	if status, body := c.do("GET", "/api/tunnels/playit", nil); status != http.StatusOK || body["running"] != true {
+		t.Errorf("got %d %v", status, body)
 	}
 }

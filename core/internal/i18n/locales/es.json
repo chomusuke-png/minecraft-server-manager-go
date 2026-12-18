@@ -65,5 +65,12 @@
     "job.not_found": "La tarea no existe.",
     "eula.must_accept": "Hay que aceptar el EULA de Minecraft para continuar.",
     "internal.error": "Error interno: {error}",
-    "loader_version.unavailable": "No se pudo consultar las versiones de {loader} para Minecraft {mcVersion}: {error}"
+    "loader_version.unavailable": "No se pudo consultar las versiones de {loader} para Minecraft {mcVersion}: {error}",
+    "settings.java_empty": "La ruta de Java no puede estar vacía.",
+    "settings.global_ram_invalid": "La RAM por defecto tiene que ser mayor a 0.",
+    "settings.retention_invalid": "Los días de retención de backups tienen que ser al menos 1.",
+    "settings.language_invalid": "Idioma no disponible: {language}.",
+    "settings.save_failed": "No se pudo guardar config.json: {error}",
+    "tool.unknown": "Herramienta desconocida: {tool}.",
+    "tool.download_failed": "No se pudo descargar {tool}: {error}"
 }

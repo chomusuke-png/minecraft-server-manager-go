@@ -21,6 +21,10 @@ var (
 	logPath      = approot.Path("playit.log")
 )
 
+// Headless hace que playit arranque sin ventana y con su salida en playit.log,
+// como lo necesita el panel web. en Linux siempre es asi
+var Headless bool
+
 type registry struct {
 	PlayitPID int   `json:"playit_pid"`
 	Clients   []int `json:"clients"`
