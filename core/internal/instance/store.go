@@ -2,7 +2,7 @@ package instance
 
 import (
 	"errors"
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,10 +24,10 @@ const DefaultTunnel = "playit"
 // por quien sea que tenga acceso
 func ValidateName(name string) error {
 	if name == "" {
-		return errors.New("el nombre no puede estar vacío")
+		return i18n.NewError("instance.name_empty", nil)
 	}
 	if name == "." || strings.Contains(name, "..") || strings.ContainsAny(name, ` /\:`) {
-		return errors.New("nombre inválido (usa solo letras, números, guiones)")
+		return i18n.NewError("instance.name_invalid", nil)
 	}
 	return nil
 }
@@ -45,13 +45,13 @@ func Create(name string, meta InstanceMeta) (string, error) {
 
 	path := Dir(name)
 	if _, err := os.Stat(path); err == nil {
-		return "", fmt.Errorf("'%s': %w", name, ErrExists)
+		return "", i18n.Wrap(ErrExists, "instance.exists", i18n.Params{"name": name})
 	}
 	if err := os.MkdirAll(path, 0755); err != nil {
-		return "", fmt.Errorf("error creando directorio: %w", err)
+		return "", i18n.Wrap(err, "instance.create_failed", i18n.Params{"error": err})
 	}
 	if err := SaveMeta(path, meta); err != nil {
-		return "", fmt.Errorf("error guardando instance.json: %w", err)
+		return "", i18n.Wrap(err, "instance.meta_save_failed", i18n.Params{"error": err})
 	}
 	return path, nil
 }
@@ -65,10 +65,10 @@ func Remove(name string) error {
 	path := Dir(name)
 	info, err := os.Stat(path)
 	if err != nil || !info.IsDir() {
-		return fmt.Errorf("'%s': %w", name, ErrNotFound)
+		return i18n.Wrap(ErrNotFound, "instance.not_found", i18n.Params{"name": name})
 	}
 	if err := os.RemoveAll(path); err != nil {
-		return fmt.Errorf("no se pudo borrar '%s': %w", path, err)
+		return i18n.Wrap(err, "instance.remove_failed", i18n.Params{"name": name, "error": err})
 	}
 	return nil
 }
@@ -98,7 +98,7 @@ func Get(name string) (Summary, error) {
 	}
 	path := Dir(name)
 	if info, err := os.Stat(path); err != nil || !info.IsDir() {
-		return Summary{}, fmt.Errorf("'%s': %w", name, ErrNotFound)
+		return Summary{}, i18n.Wrap(ErrNotFound, "instance.not_found", i18n.Params{"name": name})
 	}
 	return summaryOf(name), nil
 }

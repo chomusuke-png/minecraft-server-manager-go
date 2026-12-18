@@ -1,0 +1,504 @@
+package web
+
+import (
+	"net/http"
+	"strconv"
+
+	"minecraft-manager/internal/downloader"
+	"minecraft-manager/internal/eula"
+	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/java"
+	"minecraft-manager/internal/launch"
+	"minecraft-manager/internal/properties"
+	"minecraft-manager/internal/service"
+	"minecraft-manager/internal/supervisor"
+)
+
+// operations son las que salen a internet o tardan, reemplazables en los tests
+type operations struct {
+	install          func(dir string, req service.InstallRequest, globalJava string) (*instance.InstanceMeta, error)
+	resolveJava      func(req java.Requirement, candidate string) (string, error)
+	mcVersions       func(loaderType string) (downloader.MCVersionList, error)
+	loaderVersions   func(loaderType, mcVersion string) (downloader.LoaderVersionList, error)
+	arclightBases    func(mcVersion string) ([]string, error)
+	arclightVersions func(mcVersion, base string) (downloader.LoaderVersionList, error)
+}
+
+func defaultOperations() operations {
+	return operations{
+		install:          service.InstallServer,
+		resolveJava:      java.ResolveAuto,
+		mcVersions:       downloader.MCVersionsFor,
+		loaderVersions:   downloader.LoaderVersionsFor,
+		arclightBases:    downloader.ArclightBasesFor,
+		arclightVersions: downloader.ArclightVersionsFor,
+	}
+}
+
+// instanceView es una instancia como la ve el panel: su configuracion, si esta
+// lista para arrancar y como esta corriendo
+type instanceView struct {
+	Name          string `json:"name"`
+	LoaderType    string `json:"loaderType,omitempty"`
+	MCVersion     string `json:"mcVersion,omitempty"`
+	LoaderVersion string `json:"loaderVersion,omitempty"`
+	// RAMGB es la propia de la instancia, 0 si usa la global. EffectiveRAMGB
+	// es la que se va a usar
+	RAMGB          int    `json:"ramGB"`
+	EffectiveRAMGB int    `json:"effectiveRamGB"`
+	BackupKeepMin  int    `json:"backupKeepMin"`
+	Tunnel         string `json:"tunnel"`
+	Port           int    `json:"port,omitempty"`
+	JavaPath       string `json:"javaPath"`
+
+	Installed       bool `json:"installed"`
+	PropertiesReady bool `json:"propertiesReady"`
+	EULAAccepted    bool `json:"eulaAccepted"`
+
+	Status supervisor.Status `json:"status"`
+	Job    *Job              `json:"job,omitempty"`
+}
+
+func (s *Server) view(summary instance.Summary) instanceView {
+	meta := summary.Meta
+	if meta == nil {
+		meta = &instance.InstanceMeta{}
+	}
+
+	view := instanceView{
+		Name:            summary.Name,
+		LoaderType:      meta.LoaderType,
+		MCVersion:       meta.MCVersion,
+		LoaderVersion:   meta.LoaderVersion,
+		RAMGB:           meta.RAMGB,
+		EffectiveRAMGB:  launch.RAM(s.cfg, meta),
+		BackupKeepMin:   meta.BackupKeepMin,
+		Tunnel:          summary.Tunnel(),
+		Port:            summary.Port,
+		JavaPath:        launch.JavaPath(s.cfg, meta),
+		Installed:       launch.VerifyTarget(summary.Dir, s.cfg.JarName, meta) == nil,
+		PropertiesReady: properties.Exists(summary.Dir),
+		EULAAccepted:    eula.Accepted(summary.Dir),
+		Status:          s.servers.Status(summary.Name),
+	}
+	if job, ok := s.jobs.current(summary.Name); ok {
+		view.Job = &job
+	}
+	return view
+}
+
+func (s *Server) handleListInstances(w http.ResponseWriter, r *http.Request) {
+	summaries, err := instance.List()
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	views := make([]instanceView, 0, len(summaries))
+	for _, summary := range summaries {
+		views = append(views, s.view(summary))
+	}
+	writeJSON(w, http.StatusOK, views)
+}
+
+func (s *Server) handleGetInstance(w http.ResponseWriter, r *http.Request) {
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.view(summary))
+}
+
+func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name   string `json:"name"`
+		RAMGB  int    `json:"ramGB"`
+		Tunnel string `json:"tunnel"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	if body.RAMGB < 0 {
+		writeError(w, r, i18n.NewError("settings.ram_invalid", nil))
+		return
+	}
+	if body.Tunnel == "" {
+		body.Tunnel = instance.DefaultTunnel
+	}
+	if !instance.ValidTunnel(body.Tunnel) {
+		writeError(w, r, i18n.NewError("settings.tunnel_unknown", i18n.Params{"tunnel": body.Tunnel}))
+		return
+	}
+
+	if _, err := instance.Create(body.Name, instance.InstanceMeta{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel}); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	summary, err := instance.Get(body.Name)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, s.view(summary))
+}
+
+// idle revisa que la instancia exista y que no este corriendo ni tenga una
+// tarea en curso, que es lo que hace falta para tocar sus archivos
+func (s *Server) idle(name string) (instance.Summary, error) {
+	summary, err := instance.Get(name)
+	if err != nil {
+		return instance.Summary{}, err
+	}
+	if s.jobs.busy(name) || isActive(s.servers.Status(name).State) {
+		return instance.Summary{}, i18n.NewError(codeInstanceBusy, i18n.Params{"name": name})
+	}
+	return summary, nil
+}
+
+func isActive(state supervisor.State) bool {
+	switch state {
+	case supervisor.StateStopped, supervisor.StateCrashed, "":
+		return false
+	}
+	return true
+}
+
+func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	var body struct {
+		// el nombre escrito de nuevo, igual que pide el CLI
+		Confirm string `json:"confirm"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if body.Confirm != name {
+		writeError(w, r, i18n.NewError(codeConfirmMismatch, nil))
+		return
+	}
+	if _, err := s.idle(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := instance.Remove(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		RAMGB         *int    `json:"ramGB"`
+		BackupKeepMin *int    `json:"backupKeepMin"`
+		Tunnel        *string `json:"tunnel"`
+		Port          *int    `json:"port"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	summary, err := s.idle(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	settings := service.Settings{RAMGB: body.RAMGB, BackupKeepMin: body.BackupKeepMin, TunnelProvider: body.Tunnel, Port: body.Port}
+	if _, err := service.UpdateSettings(summary.Dir, settings); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	s.respondInstance(w, r, summary.Name)
+}
+
+func (s *Server) respondInstance(w http.ResponseWriter, r *http.Request, name string) {
+	summary, err := instance.Get(name)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.view(summary))
+}
+
+func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		LoaderType    string `json:"loaderType"`
+		MCVersion     string `json:"mcVersion"`
+		LoaderVersion string `json:"loaderVersion"`
+		ArclightBase  string `json:"arclightBase"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	summary, err := s.idle(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	request := service.InstallRequest{
+		LoaderType: body.LoaderType, MCVersion: body.MCVersion,
+		LoaderVersion: body.LoaderVersion, ArclightBase: body.ArclightBase,
+	}
+	job, err := s.jobs.start(summary.Name, "install", languageOf(r), func() error {
+		_, err := s.ops.install(summary.Dir, request, s.cfg.JavaPath)
+		return err
+	})
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, job)
+}
+
+// handleRepairJava consigue un java que cumpla lo que pide la instancia (uno ya
+// descargado o el de Adoptium) y lo deja guardado en su instance.json
+func (s *Server) handleRepairJava(w http.ResponseWriter, r *http.Request) {
+	summary, err := s.idle(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	job, err := s.jobs.start(summary.Name, "java", languageOf(r), func() error {
+		meta, err := instance.LoadMeta(summary.Dir)
+		if err != nil {
+			meta = &instance.InstanceMeta{}
+		}
+		resolved, err := s.ops.resolveJava(launch.Requirement(meta), "")
+		if err != nil {
+			return err
+		}
+		meta.JavaPath = resolved
+		if err := instance.SaveMeta(summary.Dir, *meta); err != nil {
+			return i18n.Wrap(err, "instance.meta_save_failed", i18n.Params{"error": err})
+		}
+		return nil
+	})
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, job)
+}
+
+func (s *Server) handlePropertiesDefaults(w http.ResponseWriter, r *http.Request) {
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	mcVersion := ""
+	if summary.Meta != nil {
+		mcVersion = summary.Meta.MCVersion
+	}
+	defaults := properties.DefaultSettings(mcVersion)
+	writeJSON(w, http.StatusOK, propertiesBody{
+		MOTD: defaults.MOTD, Difficulty: defaults.Difficulty, Hardcore: defaults.Hardcore,
+		WorldType: properties.WorldTypeKeys()[0], MaxPlayers: defaults.MaxPlayers,
+		OnlineMode: defaults.OnlineMode, Port: defaults.Port,
+	})
+}
+
+type propertiesBody struct {
+	MOTD       string `json:"motd"`
+	Difficulty string `json:"difficulty"`
+	Hardcore   bool   `json:"hardcore"`
+	WorldType  string `json:"worldType"`
+	MaxPlayers int    `json:"maxPlayers"`
+	OnlineMode bool   `json:"onlineMode"`
+	Port       int    `json:"port"`
+}
+
+func (s *Server) handleWriteProperties(w http.ResponseWriter, r *http.Request) {
+	var body propertiesBody
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	summary, err := s.idle(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	mcVersion := ""
+	if summary.Meta != nil {
+		mcVersion = summary.Meta.MCVersion
+	}
+	levelType, err := properties.LevelType(body.WorldType, mcVersion)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	settings := properties.Settings{
+		MOTD: body.MOTD, Difficulty: body.Difficulty, Hardcore: body.Hardcore, LevelType: levelType,
+		MaxPlayers: body.MaxPlayers, OnlineMode: body.OnlineMode, Port: body.Port,
+	}
+	if err := properties.WriteInitial(summary.Dir, settings); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	s.respondInstance(w, r, summary.Name)
+}
+
+func (s *Server) handleAcceptEULA(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Accepted bool `json:"accepted"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if !body.Accepted {
+		writeError(w, r, i18n.NewError(codeEULARequired, nil))
+		return
+	}
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := eula.Accept(summary.Dir); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	s.respondInstance(w, r, summary.Name)
+}
+
+type startBody struct {
+	IgnoreJavaMismatch bool `json:"ignoreJavaMismatch"`
+}
+
+// readOptionalJSON acepta un cuerpo vacio, para las acciones que casi nunca
+// llevan opciones
+func readOptionalJSON(w http.ResponseWriter, r *http.Request, target any) error {
+	if r.ContentLength == 0 {
+		return nil
+	}
+	return readJSON(w, r, target)
+}
+
+func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
+	var body startBody
+	if err := readOptionalJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	name := r.PathValue("name")
+	if s.jobs.busy(name) {
+		writeError(w, r, i18n.NewError(codeInstanceBusy, i18n.Params{"name": name}))
+		return
+	}
+	if err := s.servers.Start(name, supervisor.StartOptions{IgnoreJavaMismatch: body.IgnoreJavaMismatch}); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, s.servers.Status(name))
+}
+
+func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if err := s.servers.Stop(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, s.servers.Status(name))
+}
+
+func (s *Server) handleRestart(w http.ResponseWriter, r *http.Request) {
+	var body startBody
+	if err := readOptionalJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	name := r.PathValue("name")
+	if s.jobs.busy(name) {
+		writeError(w, r, i18n.NewError(codeInstanceBusy, i18n.Params{"name": name}))
+		return
+	}
+	// Restart espera a que termine el apagado, que puede tardar: se responde
+	// al toque y el resultado llega por el stream
+	go func() {
+		_ = s.servers.Restart(name, supervisor.StartOptions{IgnoreJavaMismatch: body.IgnoreJavaMismatch})
+	}()
+	writeJSON(w, http.StatusAccepted, s.servers.Status(name))
+}
+
+func (s *Server) handleCommand(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Command string `json:"command"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := s.servers.Send(r.PathValue("name"), body.Command); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if _, err := instance.Get(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var after uint64
+	if raw := r.URL.Query().Get("after"); raw != "" {
+		parsed, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil {
+			writeError(w, r, i18n.Wrap(err, codeBadRequest, i18n.Params{"error": err.Error()}))
+			return
+		}
+		after = parsed
+	}
+	lines := s.servers.Logs(name, after)
+	if lines == nil {
+		lines = []supervisor.Line{}
+	}
+	writeJSON(w, http.StatusOK, lines)
+}
+
+func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if _, err := instance.Get(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	language := languageOf(r)
+	events := s.servers.Events(name)
+	views := make([]eventView, 0, len(events))
+	for _, event := range events {
+		views = append(views, newEventView(event, language))
+	}
+	writeJSON(w, http.StatusOK, views)
+}
+
+func (s *Server) handleJob(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.jobs.get(r.PathValue("id"))
+	if !ok {
+		writeError(w, r, i18n.NewError(codeJobNotFound, nil))
+		return
+	}
+	writeJSON(w, http.StatusOK, job)
+}
+
+// eventView es un evento con el mensaje ya traducido, de respaldo
+type eventView struct {
+	supervisor.Event
+	Message string `json:"message"`
+}
+
+func newEventView(event supervisor.Event, language string) eventView {
+	return eventView{Event: event, Message: event.Message(language)}
+}

@@ -1,0 +1,130 @@
+package web
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+
+	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/supervisor"
+)
+
+// los codigos propios de la API. los de los demas paquetes vienen en sus errores
+const (
+	codeAuthRequired       = "auth.required"
+	codeInvalidCredentials = "auth.invalid_credentials"
+	codeTooManyAttempts    = "auth.too_many_attempts"
+	codeSetupDone          = "auth.setup_done"
+	codeSetupTokenInvalid  = "auth.setup_token_invalid"
+	codePasswordWeak       = "auth.password_weak"
+	codeUsernameInvalid    = "auth.username_invalid"
+	codeBadRequest         = "request.invalid"
+	codeForbiddenOrigin    = "request.origin"
+	codeInstanceBusy       = "instance.busy"
+	codeConfirmMismatch    = "instance.confirm_mismatch"
+	codeJobNotFound        = "job.not_found"
+	codeEULARequired       = "eula.must_accept"
+	codeInternal           = "internal.error"
+)
+
+var webCodes = []string{
+	codeAuthRequired, codeInvalidCredentials, codeTooManyAttempts, codeSetupDone,
+	codeSetupTokenInvalid, codePasswordWeak, codeUsernameInvalid, codeBadRequest,
+	codeForbiddenOrigin, codeInstanceBusy, codeConfirmMismatch, codeJobNotFound,
+	codeEULARequired, codeInternal,
+}
+
+// apiError es como viaja un error en las respuestas: el codigo y los datos
+// para que el panel lo traduzca, y el mensaje ya traducido como respaldo
+type apiError struct {
+	Code    string      `json:"code"`
+	Params  i18n.Params `json:"params,omitempty"`
+	Message string      `json:"message"`
+}
+
+// statusFor decide el codigo HTTP segun el codigo del error
+var statusFor = map[string]int{
+	codeAuthRequired:                 http.StatusUnauthorized,
+	codeInvalidCredentials:           http.StatusUnauthorized,
+	codeTooManyAttempts:              http.StatusTooManyRequests,
+	codeSetupDone:                    http.StatusConflict,
+	codeSetupTokenInvalid:            http.StatusForbidden,
+	codeForbiddenOrigin:              http.StatusForbidden,
+	codeInstanceBusy:                 http.StatusConflict,
+	codeJobNotFound:                  http.StatusNotFound,
+	codeInternal:                     http.StatusInternalServerError,
+	"instance.not_found":             http.StatusNotFound,
+	"instance.exists":                http.StatusConflict,
+	"server.already_running":         http.StatusConflict,
+	"server.not_running":             http.StatusConflict,
+	"server.port_in_use":             http.StatusConflict,
+	"properties.already_configured":  http.StatusConflict,
+	"install.failed":                 http.StatusBadGateway,
+	"mc_version.unavailable":         http.StatusBadGateway,
+	"instance.create_failed":         http.StatusInternalServerError,
+	"instance.meta_save_failed":      http.StatusInternalServerError,
+	"instance.remove_failed":         http.StatusInternalServerError,
+	"properties.write_failed":        http.StatusInternalServerError,
+	"install.meta_not_saved":         http.StatusInternalServerError,
+	supervisor.CodeNotInstalled:      http.StatusConflict,
+	supervisor.CodeEULANotAccepted:   http.StatusConflict,
+	supervisor.CodePropertiesMissing: http.StatusConflict,
+	supervisor.CodeJavaMissing:       http.StatusConflict,
+	supervisor.CodeJavaIncompatible:  http.StatusConflict,
+}
+
+// toAPIError traduce cualquier error. uno que no sea traducible se muestra
+// como error interno con su texto, para no esconderle nada al administrador
+func toAPIError(err error, language string) (int, apiError) {
+	var translatable *i18n.Error
+	if !errors.As(err, &translatable) {
+		translatable = i18n.NewError(codeInternal, i18n.Params{"error": err.Error()})
+	}
+
+	status, ok := statusFor[translatable.Code]
+	if !ok {
+		// el resto son validaciones de lo que mando el cliente
+		status = http.StatusBadRequest
+	}
+	return status, apiError{
+		Code:    translatable.Code,
+		Params:  translatable.Params,
+		Message: translatable.In(language),
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	status, body := toAPIError(err, languageOf(r))
+	writeJSON(w, status, map[string]apiError{"error": body})
+}
+
+// languageOf toma el idioma de ?lang= o de Accept-Language
+func languageOf(r *http.Request) string {
+	if language := r.URL.Query().Get("lang"); language != "" {
+		return i18n.Normalize(language)
+	}
+	header := r.Header.Get("Accept-Language")
+	first, _, _ := strings.Cut(header, ",")
+	first, _, _ = strings.Cut(first, ";")
+	return i18n.Normalize(first)
+}
+
+const maxBodyBytes = 1 << 20
+
+// readJSON lee el cuerpo en target y rechaza campos desconocidos, para que un
+// error de tipeo en el panel no pase en silencio
+func readJSON(w http.ResponseWriter, r *http.Request, target any) error {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(target); err != nil {
+		return i18n.Wrap(err, codeBadRequest, i18n.Params{"error": err.Error()})
+	}
+	return nil
+}

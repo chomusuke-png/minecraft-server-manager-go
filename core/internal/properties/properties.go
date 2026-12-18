@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
 	"os"
@@ -51,16 +52,16 @@ func (s Settings) Validate() error {
 		}
 	}
 	if !valid {
-		return fmt.Errorf("dificultad desconocida: %q", s.Difficulty)
+		return i18n.NewError("properties.difficulty_invalid", i18n.Params{"difficulty": s.Difficulty})
 	}
 	if s.MaxPlayers <= 0 {
-		return fmt.Errorf("los jugadores máximos tienen que ser mayores a 0")
+		return i18n.NewError("properties.max_players_invalid", nil)
 	}
 	if !validPort(s.Port) {
-		return fmt.Errorf("puerto inválido: %d (1-65535)", s.Port)
+		return i18n.NewError("properties.port_invalid", i18n.Params{"port": s.Port})
 	}
 	if strings.ContainsAny(s.MOTD, "\r\n") {
-		return fmt.Errorf("el MOTD no puede tener saltos de línea")
+		return i18n.NewError("properties.motd_invalid", nil)
 	}
 	return nil
 }
@@ -78,7 +79,7 @@ func WriteInitial(serverDir string, settings Settings) error {
 		return err
 	}
 	if Exists(serverDir) {
-		return ErrAlreadyConfigured
+		return i18n.Wrap(ErrAlreadyConfigured, "properties.already_configured", nil)
 	}
 
 	fileContent := fmt.Sprintf("motd=%s\n"+
@@ -93,7 +94,7 @@ func WriteInitial(serverDir string, settings Settings) error {
 		settings.MaxPlayers, settings.OnlineMode, settings.Port)
 
 	if err := os.WriteFile(filepath.Join(serverDir, "server.properties"), []byte(fileContent), 0644); err != nil {
-		return fmt.Errorf("error escribiendo server.properties: %w", err)
+		return i18n.Wrap(err, "properties.write_failed", i18n.Params{"error": err})
 	}
 	return nil
 }
@@ -242,7 +243,7 @@ func validPort(port int) bool {
 // devuelve false: el puerto se pide la primera vez que se arranca
 func SetPort(serverDir string, port int) (bool, error) {
 	if !validPort(port) {
-		return false, fmt.Errorf("puerto inválido: %d (1-65535)", port)
+		return false, i18n.NewError("properties.port_invalid", i18n.Params{"port": port})
 	}
 
 	propertiesPath := filepath.Join(serverDir, "server.properties")
@@ -265,7 +266,7 @@ func SetPort(serverDir string, port int) (bool, error) {
 	}
 
 	if err := os.WriteFile(propertiesPath, []byte(strings.Join(lines, "\n")), 0644); err != nil {
-		return false, fmt.Errorf("error actualizando server-port: %w", err)
+		return false, i18n.Wrap(err, "properties.write_failed", i18n.Params{"error": err})
 	}
 	return true, nil
 }

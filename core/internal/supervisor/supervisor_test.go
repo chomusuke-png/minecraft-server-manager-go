@@ -35,6 +35,14 @@ func TestHelperProcess(t *testing.T) {
 	case "selfstop":
 		fmt.Println(`[Server thread/INFO]: Done (1.000s)! For help, type "help"`)
 		os.Exit(0)
+	case "eof":
+		// como Paper: ignora el texto "stop" y recien termina cuando la
+		// entrada se cierra
+		fmt.Println(`[Server thread/INFO]: Done (1.000s)! For help, type "help"`)
+		scanner := bufio.NewScanner(os.Stdin)
+		for scanner.Scan() {
+		}
+		os.Exit(0)
 	case "hang":
 		fmt.Println(`[Server thread/INFO]: Done (1.000s)! For help, type "help"`)
 		// no hace caso al stop: hay que cerrarlo a la fuerza. un select vacio no
@@ -554,5 +562,45 @@ func TestEventsAreKeptPerServer(t *testing.T) {
 	}
 	if msg := events[len(events)-1].Message("en"); msg != "Server stopped." {
 		t.Errorf("got %q", msg)
+	}
+}
+
+func TestStopClosesStdinSoTheServerCanExit(t *testing.T) {
+	h := newHarness(t)
+	h.sup.stopTimeout = time.Hour
+	h.ready("mi_server", 25565, "eof")
+
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeRunning)
+
+	if err := h.sup.Stop("mi_server"); err != nil {
+		t.Fatal(err)
+	}
+	waitClosed(t, h.sup.Wait("mi_server"))
+	h.waitFor("mi_server", CodeStopped)
+	if h.count("mi_server", CodeKilled) != 0 {
+		t.Error("deberia terminar solo al cerrarle la entrada, sin matarlo")
+	}
+}
+
+func TestTypedStopGoesThroughStop(t *testing.T) {
+	h := newHarness(t)
+	h.sup.stopTimeout = time.Hour
+	h.ready("mi_server", 25565, "eof")
+
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeRunning)
+
+	if err := h.sup.Send("mi_server", "/STOP"); err != nil {
+		t.Fatal(err)
+	}
+	waitClosed(t, h.sup.Wait("mi_server"))
+	h.waitFor("mi_server", CodeStopped)
+	if h.count("mi_server", CodeCrashed) != 0 {
+		t.Errorf("got %v", h.codes("mi_server"))
 	}
 }

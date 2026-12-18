@@ -42,7 +42,7 @@ func GetAvailableInstances() ([]string, error) {
 func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
 	name, ok := prompt.Loop(reader, "\n[?] Nombre para la nueva instancia (sin espacios): ", func(input string) (string, bool, string) {
 		if err := ValidateName(input); err != nil {
-			return "", false, fmt.Sprintf("%s. Entrada incorrecta, reintente.", capitalize(err.Error()))
+			return "", false, err.Error() + " Entrada incorrecta, reintente."
 		}
 		if _, err := os.Stat(Dir(input)); err == nil {
 			return "", false, fmt.Sprintf("La instancia '%s' ya existe. Entrada incorrecta, reintente.", input)
@@ -63,11 +63,6 @@ func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
 
 	logx.Success("Instancia '%s' creada en '%s' con %dGB de RAM.", name, instancePath, ramGB)
 	return instancePath, nil
-}
-
-func capitalize(text string) string {
-	first, size := utf8.DecodeRuneInString(text)
-	return strings.ToUpper(string(first)) + text[size:]
 }
 
 func promptRAM(reader *bufio.Reader, defaultValue int) int {

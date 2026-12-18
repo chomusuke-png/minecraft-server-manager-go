@@ -76,7 +76,7 @@ type Status struct {
 	Name      string       `json:"name"`
 	State     State        `json:"state"`
 	PID       int          `json:"pid,omitempty"`
-	StartedAt time.Time    `json:"started_at,omitempty"`
+	StartedAt time.Time    `json:"started_at,omitzero"`
 	Restarts  int          `json:"restarts"`
 	Port      int          `json:"port,omitempty"`
 	Tunnel    TunnelStatus `json:"tunnel"`
@@ -387,7 +387,7 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	stopNow := srv.stopRequested
 	s.mu.Unlock()
 	if stopNow {
-		_, _ = io.WriteString(stdin, "stop\n")
+		sendStop(stdin)
 	}
 
 	readDone := make(chan struct{})
@@ -507,7 +507,7 @@ func (s *Supervisor) Stop(name string) error {
 	}
 
 	s.emit(name, CodeStopping, nil)
-	_, _ = io.WriteString(stdin, "stop\n")
+	sendStop(stdin)
 
 	go func() {
 		select {
@@ -523,6 +523,14 @@ func (s *Supervisor) Stop(name string) error {
 		}
 	}()
 	return nil
+}
+
+// sendStop manda "stop" y cierra la entrada. Paper guarda el mundo pero no
+// termina mientras su consola siga esperando lineas: sin el EOF el proceso
+// queda vivo hasta que lo mata el timeout
+func sendStop(stdin io.WriteCloser) {
+	_, _ = io.WriteString(stdin, "stop\n")
+	_ = stdin.Close()
 }
 
 // Wait devuelve un canal que se cierra cuando el servidor termino del todo.
@@ -580,6 +588,11 @@ func (s *Supervisor) Send(name, command string) error {
 	command = strings.TrimSpace(command)
 	if command == "" || strings.ContainsAny(command, "\r\n") {
 		return i18n.NewError(CodeCommandInvalid, nil)
+	}
+	// un "stop" escrito en la consola va por Stop, que ademas cierra la entrada
+	// y vigila que termine
+	if strings.EqualFold(strings.TrimPrefix(command, "/"), "stop") {
+		return s.Stop(name)
 	}
 
 	s.mu.Lock()

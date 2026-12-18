@@ -3,6 +3,7 @@ package properties
 import (
 	"bufio"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"strconv"
 	"strings"
 
@@ -40,7 +41,7 @@ func LevelType(key, mcVersion string) (string, error) {
 			return levelTypeFor(wt, mcVersion), nil
 		}
 	}
-	return "", fmt.Errorf("tipo de mundo desconocido: %q", key)
+	return "", i18n.NewError("properties.world_type_invalid", i18n.Params{"worldType": key})
 }
 
 func promptWorldType(reader *bufio.Reader, mcVersion string) string {

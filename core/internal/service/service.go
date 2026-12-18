@@ -4,7 +4,7 @@
 package service
 
 import (
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"strings"
 
 	"minecraft-manager/internal/downloader"
@@ -62,7 +62,7 @@ var (
 func ResolveInstall(req InstallRequest) (Plan, error) {
 	label, ok := downloader.LoaderLabel(req.LoaderType)
 	if !ok {
-		return Plan{}, fmt.Errorf("tipo de loader desconocido: %q", req.LoaderType)
+		return Plan{}, i18n.NewError("loader.unknown", i18n.Params{"loader": req.LoaderType})
 	}
 
 	mcVersion, err := resolveMCVersion(label, req.LoaderType, req.MCVersion)
@@ -87,7 +87,7 @@ func resolveMCVersion(label, loaderType, requested string) (string, error) {
 	available, err := mcVersionsFor(loaderType)
 	if err != nil {
 		if requested == "" {
-			return "", fmt.Errorf("no se pudo consultar qué versiones soporta %s, hay que indicar una: %w", label, err)
+			return "", i18n.Wrap(err, "mc_version.unavailable", i18n.Params{"loader": label, "error": err})
 		}
 		return requested, nil
 	}
@@ -96,15 +96,13 @@ func resolveMCVersion(label, loaderType, requested string) (string, error) {
 		if newest := available.Newest(); newest != "" {
 			return newest, nil
 		}
-		return "", fmt.Errorf("%s no publicó ninguna versión de Minecraft", label)
+		return "", i18n.NewError("mc_version.none_published", i18n.Params{"loader": label})
 	}
 
 	if !available.Supports(requested) {
-		message := fmt.Sprintf("%s no publicó %s", label, requested)
-		if closest := available.Closest(requested, 3); len(closest) > 0 {
-			message += ". Las más cercanas: " + strings.Join(closest, ", ")
-		}
-		return "", fmt.Errorf("%s", message)
+		return "", i18n.NewError("mc_version.unsupported", i18n.Params{
+			"loader": label, "version": requested, "closest": available.Closest(requested, 3),
+		})
 	}
 	return requested, nil
 }
@@ -133,10 +131,10 @@ func resolveLoaderVersion(label string, req InstallRequest, mcVersion string) (s
 		if version := available.Default(); version != "" {
 			return version, nil
 		}
-		return "", fmt.Errorf("%s no publicó ninguna versión para Minecraft %s", label, mcVersion)
+		return "", i18n.NewError("loader_version.none", i18n.Params{"loader": label, "mcVersion": mcVersion})
 	}
 	if !available.Accepts(req.LoaderVersion) {
-		return "", fmt.Errorf("%s no publicó la versión %s para Minecraft %s", label, req.LoaderVersion, mcVersion)
+		return "", i18n.NewError("loader_version.unsupported", i18n.Params{"loader": label, "version": req.LoaderVersion, "mcVersion": mcVersion})
 	}
 	return req.LoaderVersion, nil
 }
@@ -148,7 +146,7 @@ func arclightBase(req InstallRequest, mcVersion string) (string, error) {
 	if req.LoaderVersion != "" {
 		prefix, _, found := strings.Cut(req.LoaderVersion, "-")
 		if !found {
-			return "", fmt.Errorf("versión de Arclight inválida: %q (va con la base adelante, ej. neoforge-1.0.1)", req.LoaderVersion)
+			return "", i18n.NewError("arclight.version_invalid", i18n.Params{"version": req.LoaderVersion})
 		}
 		base = prefix
 	}
@@ -165,7 +163,7 @@ func arclightBase(req InstallRequest, mcVersion string) (string, error) {
 			return base, nil
 		}
 	}
-	return "", fmt.Errorf("Arclight no corre sobre %q en Minecraft %s", base, mcVersion)
+	return "", i18n.NewError("arclight.base_unavailable", i18n.Params{"base": base, "mcVersion": mcVersion})
 }
 
 // ApplyInstall descarga e instala el plan en la instancia y lo guarda en su
@@ -203,7 +201,7 @@ func ApplyInstall(dir string, plan Plan, globalJava string) (*instance.InstanceM
 
 	loaderVersion, launchArgs, err := install(dir, javaPath, plan.LoaderType, plan.MCVersion, plan.LoaderVersion)
 	if err != nil {
-		return nil, fmt.Errorf("error instalando %s %s: %w", plan.LoaderType, plan.MCVersion, err)
+		return nil, i18n.Wrap(err, "install.failed", i18n.Params{"loader": plan.LoaderType, "mcVersion": plan.MCVersion, "error": err})
 	}
 
 	meta.ApplyInstall(instance.Installed{
@@ -215,7 +213,7 @@ func ApplyInstall(dir string, plan Plan, globalJava string) (*instance.InstanceM
 		JavaMajor:     javaMajor,
 	})
 	if err := instance.SaveMeta(dir, *meta); err != nil {
-		return nil, fmt.Errorf("el servidor quedó instalado pero no se pudo guardar instance.json: %w", err)
+		return nil, i18n.Wrap(err, "install.meta_not_saved", i18n.Params{"error": err})
 	}
 	return meta, nil
 }
@@ -245,16 +243,16 @@ type Settings struct {
 // invalido, para no dejar la instancia a medio cambiar
 func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, error) {
 	if settings.RAMGB != nil && *settings.RAMGB < 0 {
-		return nil, fmt.Errorf("la RAM no puede ser negativa")
+		return nil, i18n.NewError("settings.ram_invalid", nil)
 	}
 	if settings.BackupKeepMin != nil && *settings.BackupKeepMin < 0 {
-		return nil, fmt.Errorf("el mínimo de backups no puede ser negativo")
+		return nil, i18n.NewError("settings.keep_min_invalid", nil)
 	}
 	if settings.TunnelProvider != nil && !instance.ValidTunnel(*settings.TunnelProvider) {
-		return nil, fmt.Errorf("túnel desconocido: %q", *settings.TunnelProvider)
+		return nil, i18n.NewError("settings.tunnel_unknown", i18n.Params{"tunnel": *settings.TunnelProvider})
 	}
 	if settings.Port != nil && (*settings.Port <= 0 || *settings.Port > 65535) {
-		return nil, fmt.Errorf("puerto inválido: %d (1-65535)", *settings.Port)
+		return nil, i18n.NewError("properties.port_invalid", i18n.Params{"port": *settings.Port})
 	}
 
 	meta, err := instance.LoadMeta(dir)
@@ -271,7 +269,7 @@ func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, erro
 		meta.TunnelProvider = *settings.TunnelProvider
 	}
 	if err := instance.SaveMeta(dir, *meta); err != nil {
-		return nil, fmt.Errorf("no se pudo guardar instance.json: %w", err)
+		return nil, i18n.Wrap(err, "instance.meta_save_failed", i18n.Params{"error": err})
 	}
 
 	if settings.Port != nil {
