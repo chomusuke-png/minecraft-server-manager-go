@@ -210,7 +210,9 @@ select.field { appearance: auto; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
 .modal { width: 100%; max-width: 480px; }
 
-.lang-switch { display: flex; gap: 6px; }
+/* el selector de idioma es mas bajo que un campo de formulario, como los botones chicos */
+.lang-switch { width: auto; min-width: 140px; height: 32px; padding: 0 8px; font-size: 13px; }
+.sidebar .lang-switch { width: 100%; }
 
 @media (prefers-reduced-motion: no-preference) {
   .btn { transition: background 0.1s; }

@@ -8,12 +8,16 @@ export type Language = (typeof languages)[number]
 
 const storageKey = 'msm.language'
 
+function isLanguage(value: string | null | undefined): value is Language {
+  return (languages as readonly string[]).includes(value ?? '')
+}
+
 // el idioma guardado gana, despues el del navegador y por ultimo el español
 function initialLanguage(): Language {
   const saved = localStorage.getItem(storageKey)
-  if (saved === 'es' || saved === 'en') return saved
+  if (isLanguage(saved)) return saved
   const browser = navigator.language.toLowerCase().split('-')[0]
-  return browser === 'en' ? 'en' : 'es'
+  return isLanguage(browser) ? browser : 'es'
 }
 
 void i18n.use(initReactI18next).init({
@@ -30,7 +34,7 @@ i18n.on('languageChanged', (language) => {
 document.documentElement.lang = i18n.language
 
 export function currentLanguage(): Language {
-  return i18n.language === 'en' ? 'en' : 'es'
+  return isLanguage(i18n.language) ? i18n.language : 'es'
 }
 
 export default i18n

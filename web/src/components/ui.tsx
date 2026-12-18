@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import { languages } from '../i18n'
+import { currentLanguage, languages } from '../i18n'
 
 // statusLook es como se ve cada estado: el color del texto y el de la lampara
 const statusLook: Record<string, { color: string; lamp: string }> = {
@@ -42,21 +42,20 @@ export function ErrorAlert({ error }: { error: unknown }) {
 
 export function LanguageSwitch() {
   const { t, i18n } = useTranslation()
+  // lista desplegable y no botones, para que quepa igual con mas idiomas
   return (
-    <div className="lang-switch" role="group" aria-label={t('language.label')}>
+    <select
+      className="field lang-switch"
+      aria-label={t('language.label')}
+      value={currentLanguage()}
+      onChange={(event) => void i18n.changeLanguage(event.target.value)}
+    >
       {languages.map((language) => (
-        <button
-          key={language}
-          type="button"
-          className="btn btn-small"
-          aria-pressed={i18n.language === language}
-          style={i18n.language === language ? { color: 'var(--yellow)' } : undefined}
-          onClick={() => void i18n.changeLanguage(language)}
-        >
+        <option key={language} value={language}>
           {t(`language.${language}`)}
-        </button>
+        </option>
       ))}
-    </div>
+    </select>
   )
 }
 
