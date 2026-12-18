@@ -13,6 +13,7 @@ import (
 
 	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/properties"
 )
 
 // Info es un backup de una instancia
@@ -81,9 +82,17 @@ func Delete(instanceName, name string) error {
 
 // Restore reemplaza el mundo de la instancia por el del backup. antes guarda
 // un backup del mundo actual, para poder volver atras si se eligio el que no
-// era. devuelve el nombre de ese backup de seguridad, o "" si no habia mundo
+// era. devuelve el nombre de ese backup de seguridad, o "" si no habia mundo.
+//
+// el backup puede ser de un mundo con otro level-name que el actual (se cambio
+// despues de hacerlo): en ese caso se restaura con su nombre y se ajusta
+// level-name, para que el servidor cargue el mundo restaurado y no uno vacio
 func (bm *BackupManager) Restore(name string) (string, error) {
 	path, err := Path(bm.instanceName, name)
+	if err != nil {
+		return "", err
+	}
+	current, err := LevelName(bm.serverDir)
 	if err != nil {
 		return "", err
 	}
@@ -96,10 +105,9 @@ func (bm *BackupManager) Restore(name string) (string, error) {
 
 	// se revisa todo el zip antes de tocar el mundo: si trae algo raro, el
 	// mundo actual queda intacto
-	for _, file := range reader.File {
-		if _, ok := worldEntryTarget(bm.serverDir, file.Name); !ok {
-			return "", i18n.NewError("backup.invalid_entry", i18n.Params{"name": name, "entry": file.Name})
-		}
+	level, tops, err := inspectBackup(reader.File, current)
+	if err != nil {
+		return "", i18n.Wrap(err, "backup.invalid_entry", i18n.Params{"name": name, "entry": err.Error()})
 	}
 
 	safety, err := bm.Create()
@@ -107,39 +115,82 @@ func (bm *BackupManager) Restore(name string) (string, error) {
 		return "", err
 	}
 
-	for _, dir := range worldDirs {
+	for _, dir := range append(worldDirsFor(current), tops...) {
 		if err := os.RemoveAll(filepath.Join(bm.serverDir, dir)); err != nil {
 			return safety, err
 		}
 	}
 	for _, file := range reader.File {
-		target, _ := worldEntryTarget(bm.serverDir, file.Name)
+		target := filepath.Join(bm.serverDir, filepath.FromSlash(cleanEntry(file.Name)))
 		if err := extract(file, target); err != nil {
 			return safety, i18n.Wrap(err, "backup.restore_failed", i18n.Params{"name": name, "error": err})
+		}
+	}
+
+	if level != current && properties.Exists(bm.serverDir) {
+		if err := properties.Set(bm.serverDir, map[string]string{"level-name": level}); err != nil {
+			return safety, err
 		}
 	}
 	return safety, nil
 }
 
-// worldEntryTarget acepta solo archivos dentro de las carpetas del mundo, sin
-// rutas absolutas ni "..": un zip armado a mano no puede escribir afuera
-func worldEntryTarget(serverDir, name string) (string, bool) {
-	clean := filepath.ToSlash(filepath.Clean(filepath.FromSlash(name)))
-	if strings.HasPrefix(clean, "/") || strings.HasPrefix(clean, "../") || clean == ".." || filepath.IsAbs(name) || strings.Contains(name, ":") {
-		return "", false
-	}
-	top, _, _ := strings.Cut(clean, "/")
-	known := false
-	for _, dir := range worldDirs {
-		if top == dir {
-			known = true
-			break
+func cleanEntry(name string) string {
+	return filepath.ToSlash(filepath.Clean(filepath.FromSlash(name)))
+}
+
+// inspectBackup revisa que el zip solo traiga carpetas de mundo y dice de que
+// mundo es. se aceptan las del mundo actual y las de un mundo que el propio zip
+// trae completo (con su level.dat), y nada mas: ni archivos sueltos ni otras
+// carpetas de la instancia como plugins o mods
+func inspectBackup(files []*zip.File, current string) (level string, tops []string, err error) {
+	hasLevelDat := map[string]bool{}
+	seen := map[string]bool{}
+	for _, file := range files {
+		clean := cleanEntry(file.Name)
+		if filepath.IsAbs(file.Name) || strings.HasPrefix(clean, "/") || strings.HasPrefix(clean, "../") ||
+			clean == ".." || clean == "." || strings.Contains(file.Name, ":") {
+			return "", nil, errors.New(file.Name)
+		}
+		top, rest, nested := strings.Cut(clean, "/")
+		if !nested || !validLevelName(top) {
+			return "", nil, errors.New(file.Name)
+		}
+		if rest == "level.dat" {
+			hasLevelDat[top] = true
+		}
+		if !seen[top] {
+			seen[top] = true
+			tops = append(tops, top)
 		}
 	}
-	if !known {
-		return "", false
+
+	level = current
+	var mains []string
+	for top := range hasLevelDat {
+		if !isDimensionDir(top) {
+			mains = append(mains, top)
+		}
 	}
-	return filepath.Join(serverDir, filepath.FromSlash(clean)), true
+	switch len(mains) {
+	case 0:
+	case 1:
+		level = mains[0]
+	default:
+		// dos mundos en un zip: no se sabe cual dejar en level-name
+		return "", nil, errors.New(strings.Join(mains, ", "))
+	}
+
+	allowed := map[string]bool{}
+	for _, dir := range append(worldDirsFor(current), worldDirsFor(level)...) {
+		allowed[dir] = true
+	}
+	for _, top := range tops {
+		if !allowed[top] {
+			return "", nil, errors.New(top)
+		}
+	}
+	return level, tops, nil
 }
 
 func extract(file *zip.File, target string) error {

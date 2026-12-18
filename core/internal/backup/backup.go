@@ -13,11 +13,6 @@ import (
 	"time"
 )
 
-// worldDirs son las carpetas de dimensión estándar que genera un servidor
-// vanilla/Paper/Fabric/Quilt/Forge/NeoForge/Arclight con la config por defecto (level-name=world).
-// Solo se incluyen en el backup las que realmente existan.
-var worldDirs = []string{"world", "world_nether", "world_the_end"}
-
 type BackupManager struct {
 	serverDir     string
 	backupDir     string
@@ -52,8 +47,13 @@ func (bm *BackupManager) CreateBackup() error {
 // Create hace el backup y devuelve el nombre del zip. si la instancia todavia
 // no tiene mundo no hace nada y devuelve ""
 func (bm *BackupManager) Create() (string, error) {
+	level, err := LevelName(bm.serverDir)
+	if err != nil {
+		return "", err
+	}
+
 	var existingDirs []string
-	for _, dir := range worldDirs {
+	for _, dir := range worldDirsFor(level) {
 		if info, err := os.Stat(filepath.Join(bm.serverDir, dir)); err == nil && info.IsDir() {
 			existingDirs = append(existingDirs, dir)
 		}
