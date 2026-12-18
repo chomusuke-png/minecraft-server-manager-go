@@ -15,7 +15,9 @@ import (
 // defaultPrepare es el mantenimiento que el CLI hace antes de cada arranque:
 // deshabilitar los mods de cliente y respaldar el mundo
 func defaultPrepare(s *Supervisor, name, dir string, meta *instance.InstanceMeta) {
-	mods.DisableClientMods(dir)
+	if disabled := mods.DisableClientMods(dir); disabled > 0 {
+		s.emit(name, CodeModsDisabled, i18n.Params{"count": disabled})
+	}
 
 	cfg := s.store.Get()
 	keepMin := cfg.BackupKeepMin
@@ -23,8 +25,12 @@ func defaultPrepare(s *Supervisor, name, dir string, meta *instance.InstanceMeta
 		keepMin = meta.BackupKeepMin
 	}
 	manager := backup.New(dir, name, cfg.BackupRetentionDays, keepMin)
-	if err := manager.CreateBackup(); err != nil {
+	file, err := manager.Create()
+	switch {
+	case err != nil:
 		s.emit(name, CodeBackupFailed, i18n.Params{"error": err})
+	case file != "":
+		s.emit(name, CodeBackupCreated, i18n.Params{"file": file})
 	}
 }
 

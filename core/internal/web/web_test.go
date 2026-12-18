@@ -21,6 +21,7 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/playit"
+	"minecraft-manager/internal/selfupdate"
 	"minecraft-manager/internal/service"
 	"minecraft-manager/internal/supervisor"
 )
@@ -94,6 +95,16 @@ func (f *fakeServers) Events(name string) []supervisor.Event {
 	return []supervisor.Event{{Instance: name, Code: supervisor.CodeStopped}}
 }
 
+func (f *fakeServers) Statuses() []supervisor.Status {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	statuses := []supervisor.Status{}
+	for name, state := range f.states {
+		statuses = append(statuses, supervisor.Status{Name: name, State: state})
+	}
+	return statuses
+}
+
 func (f *fakeServers) Subscribe() (<-chan supervisor.Notice, func()) {
 	return f.notices, func() {}
 }
@@ -140,6 +151,9 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		},
 		downloadPlayit: func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
 		downloadNgrok:  func(string) error { return errors.New("sin internet") },
+		latestRelease: func() (*selfupdate.Release, error) {
+			return &selfupdate.Release{Tag: "v9.0.0", URL: "https://github.com/x/y/releases/tag/v9.0.0"}, nil
+		},
 	}
 
 	httpServer := httptest.NewServer(panel)
@@ -654,4 +668,23 @@ func TestDownloadTools(t *testing.T) {
 	if status, body := c.do("GET", "/api/tunnels/playit", nil); status != http.StatusOK || body["running"] != true {
 		t.Errorf("got %d %v", status, body)
 	}
+}
+
+func jsonUnmarshal(data []byte, target any) error {
+	return json.Unmarshal(data, target)
+}
+
+// list hace un GET que devuelve un arreglo
+func (c *client) list(path string) []map[string]any {
+	c.t.Helper()
+	resp, err := c.http.Get(c.base + path)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var items []map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&items); err != nil {
+		c.t.Fatalf("%s: %v", path, err)
+	}
+	return items
 }

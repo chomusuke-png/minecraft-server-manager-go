@@ -11,6 +11,9 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -21,6 +24,7 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/launch"
+	"minecraft-manager/internal/procstats"
 	"minecraft-manager/internal/properties"
 )
 
@@ -80,6 +84,13 @@ type Status struct {
 	Restarts  int          `json:"restarts"`
 	Port      int          `json:"port,omitempty"`
 	Tunnel    TunnelStatus `json:"tunnel"`
+	// los conectados, en el orden en que entraron
+	Players    []string `json:"players"`
+	MaxPlayers int      `json:"max_players,omitempty"`
+	// lo que usa el proceso de Java, medido cada statsEvery. 0 si no corre o
+	// el sistema no deja medirlo
+	MemoryBytes uint64  `json:"memory_bytes,omitempty"`
+	CPUPercent  float64 `json:"cpu_percent"`
 }
 
 // StartOptions cambia las comprobaciones antes de arrancar
@@ -112,6 +123,8 @@ type Supervisor struct {
 
 	// todo lo que sigue se reemplaza en los tests
 	command      func(dir, javaPath string, args []string) *exec.Cmd
+	readStats    func(pid int) (procstats.Sample, error)
+	statsEvery   time.Duration
 	prepare      func(s *Supervisor, name, dir string, meta *instance.InstanceMeta)
 	detectMajor  func(javaPath string) (int, error)
 	tunnels      tunnelOps
@@ -134,6 +147,10 @@ type server struct {
 	restarts      int
 	port          int
 	tunnel        TunnelStatus
+	players       []string
+	maxPlayers    int
+	memory        uint64
+	cpu           float64
 	stopRequested bool
 	crashes       []time.Time
 	// se cierra al pedir detenerlo, para cortar la espera antes de reiniciar
@@ -160,6 +177,8 @@ func New(store *config.Store) *Supervisor {
 		servers:      map[string]*server{},
 		subs:         map[int]chan Notice{},
 		command:      javaCommand,
+		readStats:    procstats.Read,
+		statsEvery:   5 * time.Second,
 		prepare:      defaultPrepare,
 		detectMajor:  java.DetectMajor,
 		restartDelay: 10 * time.Second,
@@ -228,6 +247,10 @@ func (s *Supervisor) Start(name string, opts StartOptions) error {
 	srv.crashes = nil
 	srv.port = summary.Port
 	srv.tunnel = TunnelStatus{}
+	srv.maxPlayers = 0
+	if value, ok := properties.Value(summary.Dir, "max-players"); ok {
+		srv.maxPlayers, _ = strconv.Atoi(strings.TrimSpace(value))
+	}
 	srv.wake = make(chan struct{})
 	srv.done = make(chan struct{})
 	s.mu.Unlock()
@@ -384,6 +407,7 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	srv.stdin = stdin
 	srv.process = cmd.Process
 	srv.startedAt = time.Now()
+	srv.players = nil
 	// si lo detuvieron justo mientras arrancaba, Stop no tenia a quien
 	// mandarle el "stop"
 	stopNow := srv.stopRequested
@@ -398,13 +422,20 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 		s.readOutput(srv, reader)
 	}()
 
+	exited := make(chan struct{})
+	go s.watchStats(srv, cmd.Process.Pid, exited)
+
 	exitErr := cmd.Wait()
+	close(exited)
 	writer.Close()
 	<-readDone
 
 	s.mu.Lock()
 	srv.stdin = nil
 	srv.process = nil
+	srv.players = nil
+	srv.memory = 0
+	srv.cpu = 0
 	s.mu.Unlock()
 
 	return runResult{
@@ -421,6 +452,8 @@ func (s *Supervisor) readOutput(srv *server, reader io.Reader) {
 		text := strings.TrimRight(scanner.Text(), "\r")
 		s.appendLine(srv, text)
 
+		s.trackPlayers(srv, text)
+
 		if doneLine.MatchString(text) {
 			s.mu.Lock()
 			becameReady := srv.state == StateStarting
@@ -436,6 +469,65 @@ func (s *Supervisor) readOutput(srv *server, reader io.Reader) {
 	// una linea mas larga que maxLineBytes corta el scanner: hay que seguir
 	// vaciando la salida, si no el servidor se queda trabado escribiendo
 	_, _ = io.Copy(io.Discard, reader)
+}
+
+// las lineas con que Minecraft avisa que alguien entro o salio, en vanilla,
+// Paper, Fabric y Forge: "[12:00:00 INFO]: Steve joined the game". los nombres
+// con punto son los de Bedrock que entran por Geyser
+var playerLine = regexp.MustCompile(`\]: \.?([A-Za-z0-9_.]{1,20}) (joined|left) the game$`)
+
+func (s *Supervisor) trackPlayers(srv *server, text string) {
+	match := playerLine.FindStringSubmatch(text)
+	if match == nil {
+		return
+	}
+	name, joined := match[1], match[2] == "joined"
+
+	s.mu.Lock()
+	index := slices.Index(srv.players, name)
+	switch {
+	case joined && index < 0:
+		srv.players = append(srv.players, name)
+	case !joined && index >= 0:
+		srv.players = slices.Delete(srv.players, index, index+1)
+	}
+	s.mu.Unlock()
+
+	code := CodePlayerLeft
+	if joined {
+		code = CodePlayerJoined
+	}
+	s.emit(srv.name, code, i18n.Params{"player": name})
+}
+
+// watchStats mide la CPU y la memoria del proceso hasta que termina
+func (s *Supervisor) watchStats(srv *server, pid int, exited <-chan struct{}) {
+	previous, err := s.readStats(pid)
+	if err != nil {
+		return
+	}
+	lastAt := time.Now()
+	ticker := time.NewTicker(s.statsEvery)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-exited:
+			return
+		case now := <-ticker.C:
+			sample, err := s.readStats(pid)
+			if err != nil {
+				return
+			}
+			cpu := procstats.CPUPercent(previous, sample, now.Sub(lastAt), runtime.NumCPU())
+			previous, lastAt = sample, now
+
+			s.mu.Lock()
+			srv.memory = sample.Memory
+			srv.cpu = cpu
+			s.mu.Unlock()
+		}
+	}
 }
 
 func (s *Supervisor) appendLine(srv *server, text string) {
@@ -620,7 +712,7 @@ func (s *Supervisor) Status(name string) Status {
 	defer s.mu.Unlock()
 	srv := s.servers[name]
 	if srv == nil {
-		return Status{Name: name, State: StateStopped}
+		return Status{Name: name, State: StateStopped, Players: []string{}}
 	}
 	return srv.status()
 }
@@ -638,12 +730,16 @@ func (s *Supervisor) Statuses() []Status {
 
 func (srv *server) status() Status {
 	status := Status{
-		Name:      srv.name,
-		State:     srv.state,
-		StartedAt: srv.startedAt,
-		Restarts:  srv.restarts,
-		Port:      srv.port,
-		Tunnel:    srv.tunnel,
+		Name:        srv.name,
+		State:       srv.state,
+		StartedAt:   srv.startedAt,
+		Restarts:    srv.restarts,
+		Port:        srv.port,
+		Tunnel:      srv.tunnel,
+		Players:     append([]string{}, srv.players...),
+		MaxPlayers:  srv.maxPlayers,
+		MemoryBytes: srv.memory,
+		CPUPercent:  srv.cpu,
 	}
 	if srv.process != nil {
 		status.PID = srv.process.Pid

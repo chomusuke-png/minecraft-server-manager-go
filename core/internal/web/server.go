@@ -23,6 +23,7 @@ type Servers interface {
 	Status(name string) supervisor.Status
 	Logs(name string, after uint64) []supervisor.Line
 	Events(name string) []supervisor.Event
+	Statuses() []supervisor.Status
 	Subscribe() (<-chan supervisor.Notice, func())
 }
 
@@ -35,6 +36,7 @@ type Server struct {
 	hub     *hub
 	ops     operations
 	mux     *http.ServeMux
+	updates updateCache
 }
 
 // NewServer arma el panel. authPath es donde se guarda la cuenta de
@@ -50,6 +52,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
 	go s.hub.run()
+	go s.hub.pushStatuses()
 	return s, nil
 }
 
@@ -102,6 +105,18 @@ func (s *Server) routes() {
 	private("GET /api/tunnels/playit", s.handlePlayitStatus)
 	private("POST /api/tools/{tool}/download", s.handleDownloadTool)
 	private("GET /api/stream", s.handleStream)
+	private("GET /api/update", s.handleUpdateCheck)
+	private("GET /api/instances/{name}/backups", s.handleListBackups)
+	private("POST /api/instances/{name}/backups", s.handleCreateBackup)
+	private("GET /api/instances/{name}/backups/{file}", s.handleDownloadBackup)
+	private("POST /api/instances/{name}/backups/{file}/restore", s.handleRestoreBackup)
+	private("DELETE /api/instances/{name}/backups/{file}", s.handleDeleteBackup)
+	private("GET /api/instances/{name}/addons", s.handleListAddons)
+	private("POST /api/instances/{name}/addons/{kind}", s.handleUploadAddon)
+	private("PATCH /api/instances/{name}/addons/{kind}/{file}", s.handleToggleAddon)
+	private("DELETE /api/instances/{name}/addons/{kind}/{file}", s.handleDeleteAddon)
+	private("GET /api/instances/{name}/properties", s.handleGetProperties)
+	private("PATCH /api/instances/{name}/properties", s.handleUpdateProperties)
 
 	public("GET /", s.handleFrontend)
 }

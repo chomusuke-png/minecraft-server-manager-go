@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"minecraft-manager/internal/supervisor"
 )
 
 // hub junta lo que hay que mandar en vivo al panel: los avisos del supervisor y
@@ -79,6 +81,25 @@ func (h *hub) run() {
 }
 
 const heartbeatEvery = 25 * time.Second
+
+// statusEvery es cada cuanto se manda el estado de los servidores que estan
+// corriendo, para que el panel muestre su consumo y sus jugadores al dia
+const statusEvery = 5 * time.Second
+
+func (h *hub) pushStatuses() {
+	ticker := time.NewTicker(statusEvery)
+	defer ticker.Stop()
+	for range ticker.C {
+		for _, status := range h.servers.Statuses() {
+			switch status.State {
+			case supervisor.StateStopped, supervisor.StateCrashed:
+				continue
+			}
+			current := status
+			h.broadcast(streamItem{kind: "status", instance: current.Name, payload: func(string) any { return current }})
+		}
+	}
+}
 
 // handleStream manda en vivo, con Server-Sent Events, las lineas de consola,
 // los eventos (con el estado nuevo del servidor) y las tareas. ?instance=

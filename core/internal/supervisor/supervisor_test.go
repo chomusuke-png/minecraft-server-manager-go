@@ -15,6 +15,7 @@ import (
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/procstats"
 )
 
 // TestHelperProcess no es un test: es el servidor de Minecraft falso que
@@ -58,6 +59,14 @@ func TestHelperProcess(t *testing.T) {
 			fmt.Println("Stopping the server")
 			os.Exit(0)
 		}
+		if name, ok := strings.CutPrefix(line, "join "); ok {
+			fmt.Println("[12:00:00 INFO]: " + name + " joined the game")
+			continue
+		}
+		if name, ok := strings.CutPrefix(line, "leave "); ok {
+			fmt.Println("[12:00:00 INFO]: " + name + " left the game")
+			continue
+		}
 		fmt.Println("echo: " + line)
 	}
 	os.Exit(0)
@@ -90,6 +99,7 @@ func newHarness(t *testing.T) *harness {
 	h.sup.prepare = func(*Supervisor, string, string, *instance.InstanceMeta) {}
 	h.sup.detectMajor = func(string) (int, error) { return 0, errors.New("sin java en los tests") }
 	h.sup.restartDelay = 20 * time.Millisecond
+	h.sup.readStats = func(int) (procstats.Sample, error) { return procstats.Sample{}, errors.New("sin stats en los tests") }
 	h.sup.stopTimeout = 5 * time.Second
 
 	notices, cancel := h.sup.Subscribe()
@@ -602,5 +612,79 @@ func TestTypedStopGoesThroughStop(t *testing.T) {
 	h.waitFor("mi_server", CodeStopped)
 	if h.count("mi_server", CodeCrashed) != 0 {
 		t.Errorf("got %v", h.codes("mi_server"))
+	}
+}
+
+func waitUntil(t *testing.T, what string, done func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !done() {
+		if time.Now().After(deadline) {
+			t.Fatalf("no paso: %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestPlayersAreTrackedFromTheConsole(t *testing.T) {
+	h := newHarness(t)
+	h.ready("mi_server", 25565, "")
+	if err := os.WriteFile(filepath.Join(instance.Dir("mi_server"), "server.properties"), []byte("server-port=25565\nmax-players=8\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeRunning)
+
+	for _, command := range []string{"join Steve", "join .BedrockAlex", "join Steve", "leave Steve"} {
+		if err := h.sup.Send("mi_server", command); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waitUntil(t, "que salga Steve", func() bool { return h.count("mi_server", CodePlayerLeft) == 1 })
+
+	status := h.sup.Status("mi_server")
+	if len(status.Players) != 1 || status.Players[0] != "BedrockAlex" || status.MaxPlayers != 8 {
+		t.Errorf("got %+v", status)
+	}
+	if h.count("mi_server", CodePlayerJoined) != 3 {
+		t.Errorf("got %v", h.codes("mi_server"))
+	}
+
+	if err := h.sup.Stop("mi_server"); err != nil {
+		t.Fatal(err)
+	}
+	waitClosed(t, h.sup.Wait("mi_server"))
+	if got := h.sup.Status("mi_server").Players; len(got) != 0 {
+		t.Errorf("al detenerse no deberia quedar nadie conectado, got %v", got)
+	}
+}
+
+func TestStatsAreSampledWhileRunning(t *testing.T) {
+	h := newHarness(t)
+	h.sup.statsEvery = 20 * time.Millisecond
+	var cpu time.Duration
+	h.sup.readStats = func(int) (procstats.Sample, error) {
+		cpu += 10 * time.Millisecond
+		return procstats.Sample{CPU: cpu, Memory: 1 << 30}, nil
+	}
+	h.ready("mi_server", 25565, "")
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeRunning)
+
+	waitUntil(t, "que mida la memoria", func() bool { return h.sup.Status("mi_server").MemoryBytes == 1<<30 })
+	if h.sup.Status("mi_server").CPUPercent <= 0 {
+		t.Error("deberia calcular la CPU")
+	}
+
+	if err := h.sup.Stop("mi_server"); err != nil {
+		t.Fatal(err)
+	}
+	waitClosed(t, h.sup.Wait("mi_server"))
+	if status := h.sup.Status("mi_server"); status.MemoryBytes != 0 || status.CPUPercent != 0 {
+		t.Errorf("detenido no deberia mostrar consumo, got %+v", status)
 	}
 }

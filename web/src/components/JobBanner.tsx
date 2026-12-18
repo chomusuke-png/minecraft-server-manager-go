@@ -1,0 +1,40 @@
+import { useTranslation } from 'react-i18next'
+import type { Job } from '../api'
+import { formatBytes } from './helpers'
+
+// JobBanner muestra la tarea en curso de una instancia, con una barra cuando
+// esta descargando algo
+export function JobBanner({ job }: { job: Job }) {
+  const { t, i18n } = useTranslation()
+  const labels: Record<Job['kind'], string> = {
+    install: t('install.running'),
+    java: t('java.running'),
+    download: t('tool.downloading'),
+    backup: t('job.backup'),
+    restore: t('job.restore'),
+  }
+  const progress = job.progress
+  const percent = progress && progress.total > 0 ? Math.min(100, (progress.read / progress.total) * 100) : null
+
+  return (
+    <div className="alert alert-info" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <span>{labels[job.kind]}</span>
+      {progress && (
+        <>
+          <span className="small">
+            {t('job.progress', {
+              file: progress.file,
+              done: formatBytes(progress.read, i18n.language),
+              total: progress.total > 0 ? formatBytes(progress.total, i18n.language) : '?',
+            })}
+          </span>
+          {percent !== null && (
+            <div className="slot bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
+              <div style={{ width: `${percent}%` }} />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

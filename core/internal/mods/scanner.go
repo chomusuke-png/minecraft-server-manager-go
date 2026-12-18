@@ -16,11 +16,13 @@ type FabricModMetadata struct {
 	Environment string `json:"environment"`
 }
 
-func DisableClientMods(serverDir string) {
+// DisableClientMods desactiva los mods que solo sirven en el cliente y
+// devuelve cuantos desactivo
+func DisableClientMods(serverDir string) int {
 	modsDir := filepath.Join(serverDir, "mods")
 
 	if _, err := os.Stat(modsDir); os.IsNotExist(err) {
-		return
+		return 0
 	}
 
 	if err := ensureWhitelist(serverDir); err != nil {
@@ -36,7 +38,7 @@ func DisableClientMods(serverDir string) {
 	files, err := os.ReadDir(modsDir)
 	if err != nil {
 		logx.Error("Error leyendo carpeta mods: %v", err)
-		return
+		return 0
 	}
 
 	logx.Info("Escaneando mods incompatibles (Client-Side)...")
@@ -80,6 +82,7 @@ func DisableClientMods(serverDir string) {
 	} else {
 		logx.Detail("Se deshabilitaron %d mods incompatibles.", count)
 	}
+	return count
 }
 
 func disableMod(modFilePath string) bool {

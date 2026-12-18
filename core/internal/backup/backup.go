@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"time"
 )
 
@@ -44,6 +45,13 @@ func New(serverDir, instanceName string, retentionDays, keepMin int) *BackupMana
 }
 
 func (bm *BackupManager) CreateBackup() error {
+	_, err := bm.Create()
+	return err
+}
+
+// Create hace el backup y devuelve el nombre del zip. si la instancia todavia
+// no tiene mundo no hace nada y devuelve ""
+func (bm *BackupManager) Create() (string, error) {
 	var existingDirs []string
 	for _, dir := range worldDirs {
 		if info, err := os.Stat(filepath.Join(bm.serverDir, dir)); err == nil && info.IsDir() {
@@ -51,13 +59,12 @@ func (bm *BackupManager) CreateBackup() error {
 		}
 	}
 	if len(existingDirs) == 0 {
-		return nil
+		return "", nil
 	}
 
 	bm.cleanOldBackups()
 
-	timestamp := time.Now().Format("20060102_150405")
-	zipName := timestamp + ".zip"
+	zipName := uniqueName(bm.backupDir, time.Now().Format("20060102_150405"))
 	zipPath := filepath.Join(bm.backupDir, zipName)
 
 	logx.Info("Creando backup de '%s': %s...", bm.instanceName, zipName)
@@ -66,11 +73,23 @@ func (bm *BackupManager) CreateBackup() error {
 		// un zip a medio escribir no es un backup: si queda, la retencion lo
 		// cuenta como valido y puede desplazar a uno que si sirve
 		discardPartialBackup(zipPath)
-		return err
+		return "", err
 	}
 
 	logx.Success("Backup completado exitosamente.")
-	return nil
+	return zipName, nil
+}
+
+// uniqueName evita pisar un backup hecho en el mismo segundo, que pasa al
+// restaurar: primero se respalda el mundo actual
+func uniqueName(dir, base string) string {
+	name := base + ".zip"
+	for i := 2; ; i++ {
+		if _, err := os.Stat(filepath.Join(dir, name)); os.IsNotExist(err) {
+			return name
+		}
+		name = base + "_" + strconv.Itoa(i) + ".zip"
+	}
 }
 
 // writeBackup escribe el zip y solo devuelve nil cuando el backup quedo

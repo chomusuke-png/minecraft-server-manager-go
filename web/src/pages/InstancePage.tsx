@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Line, type Loader, type LoaderVersions, type PropertiesForm, type ServerEvent } from '../api'
 import { ErrorAlert, StatusBadge } from '../components/ui'
-import { displayState, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, formatBytes, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { useStream } from '../stream'
+import { JobBanner } from '../components/JobBanner'
+import { AddonsTab, BackupsTab, PropertiesTab } from './InstanceTabs'
 
-type Tab = 'console' | 'install' | 'settings' | 'danger'
-const tabs: Tab[] = ['console', 'install', 'settings', 'danger']
+type Tab = 'console' | 'install' | 'addons' | 'backups' | 'properties' | 'settings' | 'danger'
+const tabs: Tab[] = ['console', 'install', 'addons', 'backups', 'properties', 'settings', 'danger']
 
 // los errores de Java que se arreglan consiguiendo otro runtime
 const javaCodes = ['java.missing', 'java.incompatible', 'server.java_mismatch']
@@ -59,6 +61,7 @@ export function InstancePage() {
       if (job.state === 'running') setInstance((current) => (current ? { ...current, job } : current))
       else void load()
     },
+    onStatus: (status) => setInstance((current) => (current ? { ...current, status } : current)),
     onReconnect: () => {
       void load()
       void loadConsole()
@@ -107,6 +110,9 @@ export function InstancePage() {
 
       {tab === 'console' && <ConsoleTab instance={instance} lines={lines} events={events} />}
       {tab === 'install' && <InstallTab instance={instance} />}
+      {tab === 'addons' && <AddonsTab instance={instance} />}
+      {tab === 'backups' && <BackupsTab instance={instance} keepMin={instance.effectiveBackupKeepMin} />}
+      {tab === 'properties' && <PropertiesTab instance={instance} />}
       {tab === 'settings' && <SettingsTab instance={instance} onSaved={setInstance} />}
       {tab === 'danger' && <DangerTab instance={instance} />}
     </>
@@ -236,13 +242,7 @@ function Readiness({
     }
   }
 
-  if (job?.state === 'running') {
-    return (
-      <div className="alert alert-info" role="status">
-        {job.kind === 'java' ? t('java.running') : t('install.running')}
-      </div>
-    )
-  }
+  if (job?.state === 'running') return <JobBanner job={job} />
 
   return (
     <>
@@ -390,14 +390,36 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
           <h2 className="shadow" style={{ fontSize: 17 }}>
             {t('side.resources')}
           </h2>
+          <MemoryBar instance={instance} />
           <div className="kv">
-            <span className="muted">{t('card.ram')}</span>
-            <span>{instance.ramGB > 0 ? t('common.gb', { value: instance.ramGB }) : t('common.global', { value: instance.effectiveRamGB })}</span>
+            <span className="muted">{t('side.cpu')}</span>
+            <span>{isActive(instance.status.state) ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
           </div>
           <div className="kv">
             <span className="muted">{t('card.restarts')}</span>
             <span>{instance.status.restarts}</span>
           </div>
+        </div>
+
+        <div className="panel side-box">
+          <div className="kv">
+            <h2 className="shadow" style={{ fontSize: 17 }}>
+              {t('side.players')}
+            </h2>
+            <span className="muted">
+              {instance.status.players.length}
+              {instance.status.max_players ? ` / ${instance.status.max_players}` : ''}
+            </span>
+          </div>
+          {instance.status.players.length === 0 && <span className="muted small">{t('side.noPlayers')}</span>}
+          {instance.status.players.map((player) => (
+            <div key={player} className="slot" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 4px 4px' }}>
+              <span aria-hidden="true" style={{ width: 24, height: 24, border: '2px solid #000', background: avatarColor(player), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontWeight: 700, fontSize: 12 }}>
+                {player.charAt(0).toUpperCase()}
+              </span>
+              <span style={{ overflowWrap: 'anywhere' }}>{player}</span>
+            </div>
+          ))}
         </div>
 
         <div className="panel side-box">
@@ -848,4 +870,36 @@ function DangerTab({ instance }: { instance: Instance }) {
       </div>
     </form>
   )
+}
+
+// MemoryBar es la RAM que usa el proceso contra la que tiene asignada
+export function MemoryBar({ instance }: { instance: Instance }) {
+  const { t, i18n } = useTranslation()
+  const assigned = instance.effectiveRamGB * 1024 * 1024 * 1024
+  const used = isActive(instance.status.state) ? (instance.status.memory_bytes ?? 0) : 0
+  const percent = assigned > 0 ? Math.min(100, (used / assigned) * 100) : 0
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div className="kv">
+        <span className="muted">{t('side.memory')}</span>
+        <span>
+          {used > 0
+            ? t('card.memoryOf', { used: formatBytes(used, i18n.language), total: t('common.gb', { value: instance.effectiveRamGB }) })
+            : t('common.gb', { value: instance.effectiveRamGB })}
+        </span>
+      </div>
+      <div className="slot bar" role="progressbar" aria-label={t('side.memory')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
+        <div style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  )
+}
+
+const avatarColors = ['#55ff55', '#55ffff', '#ffff55', '#ff55ff', '#ffaa00', '#5555ff', '#ff5555']
+
+// avatarColor le da a cada jugador siempre el mismo color
+function avatarColor(name: string): string {
+  let hash = 0
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return avatarColors[hash % avatarColors.length]
 }

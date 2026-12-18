@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Instance } from '../api'
 import { ErrorAlert, Modal, StatusBadge } from '../components/ui'
-import { displayState, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, formatBytes, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { MemoryBar } from './InstancePage'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { useStream } from '../stream'
 
 export function Dashboard() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [instances, setInstances] = useState<Instance[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [search, setSearch] = useState('')
@@ -40,6 +41,9 @@ export function Dashboard() {
         void load()
       }
     },
+    onStatus: (status) => {
+      setInstances((current) => current?.map((item) => (item.name === status.name ? { ...item, status } : item)) ?? current)
+    },
     onReconnect: () => void load(),
   })
 
@@ -50,8 +54,10 @@ export function Dashboard() {
 
   const list = instances ?? []
   const online = list.filter((instance) => instance.status.state === 'running').length
-  const busy = list.filter((instance) => instance.job?.state === 'running').length
-  const ram = list.filter((instance) => isActive(instance.status.state)).reduce((sum, instance) => sum + instance.effectiveRamGB, 0)
+  const active = list.filter((instance) => isActive(instance.status.state))
+  const players = active.reduce((sum, instance) => sum + instance.status.players.length, 0)
+  const memory = active.reduce((sum, instance) => sum + (instance.status.memory_bytes ?? 0), 0)
+  const assigned = active.reduce((sum, instance) => sum + instance.effectiveRamGB, 0)
 
   return (
     <>
@@ -85,8 +91,12 @@ export function Dashboard() {
       <section className="stats" aria-label={t('dashboard.title')}>
         <Stat label={t('stats.instances')} value={String(list.length)} />
         <Stat label={t('stats.online')} value={String(online)} color="var(--green)" />
-        <Stat label={t('stats.busy')} value={String(busy)} />
-        <Stat label={t('stats.ram')} value={t('common.gb', { value: ram })} />
+        <Stat label={t('stats.players')} value={String(players)} />
+        <Stat
+          label={t('stats.memory')}
+          value={memory > 0 ? formatBytes(memory, i18n.language) : '0'}
+          detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
+        />
       </section>
 
       {instances === null && !error && <p className="shadow">{t('common.loading')}</p>}
@@ -111,12 +121,12 @@ export function Dashboard() {
   )
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
+function Stat({ label, value, color, detail }: { label: string; value: string; color?: string; detail?: string }) {
   return (
     <div className="panel stat">
       <span className="muted">{label}</span>
       <span className="stat-value" style={color ? { color } : undefined}>
-        {value}
+        {value} {detail && <span className="muted" style={{ fontSize: 16 }}>{detail}</span>}
       </span>
     </div>
   )
@@ -185,18 +195,24 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
 
         <div className="card-stats">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted small">{t('card.ram')}</span>
-            <span>{t('common.gb', { value: instance.effectiveRamGB })}</span>
+            <span className="muted small">{t('card.players')}</span>
+            <span>
+              {active
+                ? `${instance.status.players.length}${instance.status.max_players ? ` / ${instance.status.max_players}` : ''}`
+                : '—'}
+            </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span className="muted small">{t('card.uptime')}</span>
             <span>{instance.status.state === 'running' ? uptime(instance.status.started_at, now) : '—'}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted small">{t('card.restarts')}</span>
-            <span>{instance.status.restarts}</span>
+            <span className="muted small">{t('card.cpu')}</span>
+            <span>{active ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
           </div>
         </div>
+
+        <MemoryBar instance={instance} />
 
         <div className="slot address-row">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>

@@ -72,5 +72,22 @@
     "settings.language_invalid": "Language not available: {language}.",
     "settings.save_failed": "config.json could not be saved: {error}",
     "tool.unknown": "Unknown tool: {tool}.",
-    "tool.download_failed": "{tool} could not be downloaded: {error}"
+    "tool.download_failed": "{tool} could not be downloaded: {error}",
+    "player.joined": "{player} joined the server.",
+    "player.left": "{player} left the server.",
+    "backup.created": "Backup created: {file}",
+    "mods.disabled": "{count} client-only mods were disabled.",
+    "backup.not_found": "Backup {name} does not exist.",
+    "backup.unreadable": "Backup {name} could not be opened: {error}",
+    "backup.invalid_entry": "Backup {name} has a file outside the world ({entry}): nothing was restored.",
+    "backup.restore_failed": "{name} could not be restored: {error}",
+    "backup.no_world": "The instance has no world to back up yet.",
+    "addon.name_invalid": "Invalid file name: {name}. It must be a .jar.",
+    "addon.not_found": "{name} does not exist.",
+    "addon.too_large": "The file is too large (maximum {maxMB} MB).",
+    "addon.upload_failed": "The file could not be uploaded: {error}",
+    "addon.kind_invalid": "Unknown folder: {kind}.",
+    "properties.key_invalid": "Invalid key: {key}.",
+    "properties.value_invalid": "The value of {key} can't contain line breaks.",
+    "properties.missing": "The instance has no server.properties yet."
 }

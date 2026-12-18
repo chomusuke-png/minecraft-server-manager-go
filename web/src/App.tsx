@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { UpdateInfo } from './api'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
@@ -75,6 +76,11 @@ function ErrorScreen({ error, onRetry }: { error: unknown; onRetry: () => void }
 
 function Shell({ username, version, onLogout }: { username: string; version: string; onLogout: () => void }) {
   const { t } = useTranslation()
+  const [update, setUpdate] = useState<UpdateInfo | null>(null)
+
+  useEffect(() => {
+    api.updateInfo().then(setUpdate, () => undefined)
+  }, [])
 
   async function logout() {
     await api.logout().catch(() => undefined)
@@ -108,6 +114,11 @@ function Shell({ username, version, onLogout }: { username: string; version: str
             {t('nav.logout')}
           </button>
           <span className="muted small">{version}</span>
+          {update?.newer && (
+            <a className="small" style={{ color: 'var(--yellow)' }} href={update.url} target="_blank" rel="noreferrer">
+              {t('update.available', { latest: update.latest })} · {t('update.download')}
+            </a>
+          )}
         </div>
       </nav>
       <main className="content">

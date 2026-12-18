@@ -6,6 +6,8 @@ export interface StreamHandlers {
   onLine?: (instance: string, line: Line) => void
   onEvent?: (event: ServerEvent, status: Status) => void
   onJob?: (job: Job) => void
+  // el estado de los servidores que corren, cada pocos segundos: jugadores y consumo
+  onStatus?: (status: Status) => void
   // se llama cada vez que se reconecta, para recuperar lo que se perdio
   onReconnect?: () => void
 }
@@ -35,6 +37,9 @@ export function useStream(instance: string | undefined, handlers: StreamHandlers
     source.addEventListener('event', (message) => {
       const data = JSON.parse((message as MessageEvent).data)
       current.current.onEvent?.(data.event, data.status)
+    })
+    source.addEventListener('status', (message) => {
+      current.current.onStatus?.(JSON.parse((message as MessageEvent).data))
     })
     source.addEventListener('job', (message) => {
       current.current.onJob?.(JSON.parse((message as MessageEvent).data))

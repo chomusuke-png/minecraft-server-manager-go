@@ -1,4 +1,5 @@
 {
+    "\r[*] Descargando... [%s] %5.1f%%  %s/%s  %s": "\r[*] Downloading... [%s] %5.1f%%  %s/%s  %s",
     "  %d) Cancelar": "  %d) Cancel",
     "  %d) Escribir una versión": "  %d) Type a version",
     "  (no hay instancias creadas)": "  (no instances yet)",
@@ -277,6 +278,7 @@
     "descarga automática de playit no soportada en %s": "automatic playit download not supported on %s",
     "descarga cancelada": "download cancelled",
     "el Java descargado no se puede ejecutar: %w": "the downloaded Java can't be run: %w",
+    "el backup no existe": "the backup does not exist",
     "el instalador de Quilt falló: %w": "the Quilt installer failed: %w",
     "el instalador de Quilt terminó pero no dejó %s": "the Quilt installer finished but didn't leave %s",
     "el instalador falló: %w": "the installer failed: %w",

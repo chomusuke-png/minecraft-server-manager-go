@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 	"time"
+
+	"minecraft-manager/internal/i18n"
 )
 
 const (
@@ -15,6 +18,9 @@ const (
 type ProgressReader struct {
 	Reader io.Reader
 	Total  int64
+	// Path es el archivo que se esta descargando, para que quien escucha sepa
+	// de que descarga es cada aviso
+	Path string
 
 	read      int64
 	startedAt time.Time
@@ -37,6 +43,7 @@ func (pr *ProgressReader) Read(p []byte) (int, error) {
 	if err != nil || now.Sub(pr.lastPrint) >= progressRedrawInterval {
 		pr.lastPrint = now
 		fmt.Print(formatProgressLine(pr.read, pr.Total, now.Sub(pr.startedAt)))
+		notify(Progress{Path: pr.Path, Read: pr.read, Total: pr.Total})
 	}
 
 	return n, err
@@ -54,7 +61,7 @@ func formatProgressLine(read, total int64, elapsed time.Duration) string {
 	filled := int(fraction * progressBarWidth)
 	bar := strings.Repeat("█", filled) + strings.Repeat("░", progressBarWidth-filled)
 
-	return fmt.Sprintf("\r[*] Descargando... [%s] %5.1f%%  %s/%s  %s",
+	return i18n.S("\r[*] Descargando... [%s] %5.1f%%  %s/%s  %s",
 		bar, fraction*100, formatMB(read), formatMB(total), formatSpeed(read, elapsed))
 }
 
@@ -73,4 +80,47 @@ func formatSpeed(bytesRead int64, elapsed time.Duration) string {
 		return fmt.Sprintf("%.1f MB/s", bytesPerSec/(1024*1024))
 	}
 	return fmt.Sprintf("%.0f KB/s", bytesPerSec/1024)
+}
+
+// Progress es un aviso de avance de una descarga
+type Progress struct {
+	Path  string
+	Read  int64
+	Total int64
+}
+
+var (
+	listenersMu sync.Mutex
+	listeners   = map[int]func(Progress){}
+	nextID      int
+)
+
+// OnProgress recibe el avance de todas las descargas, cada pocas decimas de
+// segundo. el panel lo usa para mostrar la barra de las tareas: cada tarea se
+// queda con las de su carpeta. stop deja de escuchar
+func OnProgress(listener func(Progress)) (stop func()) {
+	listenersMu.Lock()
+	id := nextID
+	nextID++
+	listeners[id] = listener
+	listenersMu.Unlock()
+
+	return func() {
+		listenersMu.Lock()
+		delete(listeners, id)
+		listenersMu.Unlock()
+	}
+}
+
+func notify(progress Progress) {
+	listenersMu.Lock()
+	current := make([]func(Progress), 0, len(listeners))
+	for _, listener := range listeners {
+		current = append(current, listener)
+	}
+	listenersMu.Unlock()
+
+	for _, listener := range current {
+		listener(progress)
+	}
 }

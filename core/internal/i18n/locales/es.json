@@ -72,5 +72,22 @@
     "settings.language_invalid": "Idioma no disponible: {language}.",
     "settings.save_failed": "No se pudo guardar config.json: {error}",
     "tool.unknown": "Herramienta desconocida: {tool}.",
-    "tool.download_failed": "No se pudo descargar {tool}: {error}"
+    "tool.download_failed": "No se pudo descargar {tool}: {error}",
+    "player.joined": "{player} entró al servidor.",
+    "player.left": "{player} salió del servidor.",
+    "backup.created": "Backup creado: {file}",
+    "mods.disabled": "Se desactivaron {count} mods que solo sirven en el cliente.",
+    "backup.not_found": "El backup {name} no existe.",
+    "backup.unreadable": "No se pudo abrir el backup {name}: {error}",
+    "backup.invalid_entry": "El backup {name} trae un archivo fuera del mundo ({entry}): no se restauró nada.",
+    "backup.restore_failed": "No se pudo restaurar {name}: {error}",
+    "backup.no_world": "La instancia todavía no tiene mundo que respaldar.",
+    "addon.name_invalid": "Nombre de archivo inválido: {name}. Tiene que ser un .jar.",
+    "addon.not_found": "{name} no existe.",
+    "addon.too_large": "El archivo es demasiado grande (máximo {maxMB} MB).",
+    "addon.upload_failed": "No se pudo subir el archivo: {error}",
+    "addon.kind_invalid": "Carpeta desconocida: {kind}.",
+    "properties.key_invalid": "Clave inválida: {key}.",
+    "properties.value_invalid": "El valor de {key} no puede tener saltos de línea.",
+    "properties.missing": "La instancia todavía no tiene server.properties."
 }

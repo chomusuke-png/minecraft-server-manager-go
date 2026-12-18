@@ -145,7 +145,10 @@ func (s *Server) handleDownloadTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	job, err := s.jobs.start("tool:"+tool, "download", languageOf(r), func() error {
+	job, err := s.jobs.start("tool:"+tool, "download", languageOf(r), func(report func(JobProgress)) error {
+		// ngrok se baja a un temporal y despues se extrae: se sigue cualquier
+		// descarga mientras dure esta tarea
+		defer watchDownloads(report, "")()
 		if err := work(); err != nil {
 			return i18n.Wrap(err, "tool.download_failed", i18n.Params{"tool": tool, "error": err})
 		}

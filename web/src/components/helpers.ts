@@ -39,3 +39,19 @@ export function useNow(every = 1000): number {
   }, [every, setNow])
   return now
 }
+
+// formatBytes muestra memoria y tamaños de archivo en MB o GB, con la coma o
+// el punto decimal del idioma
+export function formatBytes(bytes: number, language: string): string {
+  const mb = bytes / (1024 * 1024)
+  const format = (value: number, digits: number) =>
+    new Intl.NumberFormat(language, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value)
+  if (mb >= 1024) return `${format(mb / 1024, 1)} GB`
+  if (mb >= 10) return `${format(mb, 0)} MB`
+  return `${format(mb, 1)} MB`
+}
+
+// formatDate muestra una fecha corta en el idioma del panel
+export function formatDate(value: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value))
+}

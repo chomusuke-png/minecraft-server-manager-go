@@ -25,7 +25,20 @@ type Job struct {
 	Error      *apiError `json:"error,omitempty"`
 	StartedAt  time.Time `json:"started_at"`
 	FinishedAt time.Time `json:"finished_at,omitzero"`
+	// lo que se esta descargando, mientras haya una descarga en curso
+	Progress *JobProgress `json:"progress,omitempty"`
 }
+
+// JobProgress es el avance de la descarga en curso de una tarea
+type JobProgress struct {
+	File  string `json:"file"`
+	Read  int64  `json:"read"`
+	Total int64  `json:"total"`
+}
+
+// reportEvery limita cuantos avisos de progreso salen por segundo hacia el
+// navegador: las descargas avisan cada decima de segundo
+const reportEvery = 400 * time.Millisecond
 
 type jobs struct {
 	mu   sync.Mutex
@@ -40,8 +53,9 @@ func newJobs(notify func(Job)) *jobs {
 }
 
 // start lanza work en segundo plano, salvo que la instancia ya tenga una tarea
-// en curso. language es el idioma en que queda el mensaje del error
-func (j *jobs) start(instance, kind, language string, work func() error) (Job, error) {
+// en curso. work recibe report, para contar el avance de lo que descarga.
+// language es el idioma en que queda el mensaje del error
+func (j *jobs) start(instance, kind, language string, work func(report func(JobProgress)) error) (Job, error) {
 	j.mu.Lock()
 	if _, busy := j.running[instance]; busy {
 		j.mu.Unlock()
@@ -55,11 +69,27 @@ func (j *jobs) start(instance, kind, language string, work func() error) (Job, e
 
 	j.notify(snapshot)
 
+	var lastReport time.Time
+	report := func(progress JobProgress) {
+		j.mu.Lock()
+		complete := progress.Total > 0 && progress.Read >= progress.Total
+		if !complete && time.Since(lastReport) < reportEvery {
+			j.mu.Unlock()
+			return
+		}
+		lastReport = time.Now()
+		job.Progress = &progress
+		snapshot := *job
+		j.mu.Unlock()
+		j.notify(snapshot)
+	}
+
 	go func() {
-		err := work()
+		err := work(report)
 
 		j.mu.Lock()
 		job.FinishedAt = time.Now()
+		job.Progress = nil
 		if err != nil {
 			_, body := toAPIError(err, language)
 			job.State = jobFailed

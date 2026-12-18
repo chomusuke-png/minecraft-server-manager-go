@@ -12,6 +12,10 @@ export interface Status {
   restarts: number
   port?: number
   tunnel: { provider: string; address?: string }
+  players: string[]
+  max_players?: number
+  memory_bytes?: number
+  cpu_percent: number
 }
 
 export interface ApiErrorBody {
@@ -23,9 +27,10 @@ export interface ApiErrorBody {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download'
+  kind: 'install' | 'java' | 'download' | 'backup' | 'restore'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
+  progress?: { file: string; read: number; total: number }
   started_at: string
   finished_at?: string
 }
@@ -38,6 +43,7 @@ export interface Instance {
   ramGB: number
   effectiveRamGB: number
   backupKeepMin: number
+  effectiveBackupKeepMin: number
   tunnel: 'playit' | 'ngrok' | 'none'
   port?: number
   javaPath: string
@@ -107,6 +113,39 @@ export interface Settings {
 
 export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'playit' | 'ngrok'>> & { ngrokAuthToken?: string }
 
+export interface Backup {
+  name: string
+  size: number
+  created: string
+}
+
+export interface Addon {
+  name: string
+  enabled: boolean
+  size: number
+  modified: string
+}
+
+export type AddonKind = 'plugins' | 'mods'
+
+export interface Addons {
+  kinds: AddonKind[]
+  plugins: Addon[]
+  mods: Addon[]
+}
+
+export interface PropertyEntry {
+  key: string
+  value: string
+}
+
+export interface UpdateInfo {
+  current: string
+  newer: boolean
+  latest?: string
+  url?: string
+}
+
 export class ApiError extends Error {
   status: number
   code: string
@@ -133,6 +172,7 @@ function withLanguage(path: string): string {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
+  const isForm = body instanceof FormData
   try {
     response = await fetch(withLanguage(path), {
       method,
@@ -140,9 +180,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       headers: {
         // sin este header el panel rechaza todo lo que cambia algo (CSRF)
         'X-Requested-With': 'msm',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // un FormData pone solo su Content-Type, con el separador de partes
+        ...(body === undefined || isForm ? {} : { 'Content-Type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, { code: 'network', message: '' })
@@ -208,6 +249,29 @@ export const api = {
   settings: () => request<Settings>('GET', '/api/settings'),
   updateGlobalSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
   playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
+  updateInfo: () => request<UpdateInfo>('GET', '/api/update'),
+
+  backups: (name: string) => request<Backup[]>('GET', `/api/instances/${encode(name)}/backups`),
+  createBackup: (name: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`),
+  restoreBackup: (name: string, file: string) =>
+    request<Job>('POST', `/api/instances/${encode(name)}/backups/${encode(file)}/restore`),
+  deleteBackup: (name: string, file: string) => request<void>('DELETE', `/api/instances/${encode(name)}/backups/${encode(file)}`),
+  backupURL: (name: string, file: string) => `/api/instances/${encode(name)}/backups/${encode(file)}`,
+
+  addons: (name: string) => request<Addons>('GET', `/api/instances/${encode(name)}/addons`),
+  uploadAddons: (name: string, kind: AddonKind, files: File[]) => {
+    const form = new FormData()
+    for (const file of files) form.append('file', file, file.name)
+    return request<Addons>('POST', `/api/instances/${encode(name)}/addons/${kind}`, form)
+  },
+  toggleAddon: (name: string, kind: AddonKind, file: string, enabled: boolean) =>
+    request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),
+  deleteAddon: (name: string, kind: AddonKind, file: string) =>
+    request<Addons>('DELETE', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`),
+
+  properties: (name: string) => request<PropertyEntry[]>('GET', `/api/instances/${encode(name)}/properties`),
+  updateProperties: (name: string, changes: Record<string, string>) =>
+    request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
   downloadTool: (tool: 'playit' | 'ngrok') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
 

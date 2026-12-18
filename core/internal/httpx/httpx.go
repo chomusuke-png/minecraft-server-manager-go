@@ -52,6 +52,7 @@ func DownloadVerified(url, destinationPath, algo, expectedHex string) error {
 	progressReader := &ProgressReader{
 		Reader: response.Body,
 		Total:  response.ContentLength,
+		Path:   destinationPath,
 	}
 
 	var writer io.Writer = outputFile

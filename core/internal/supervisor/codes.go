@@ -29,6 +29,10 @@ const (
 	CodeTunnelMissing     = "tunnel.missing"
 	CodeTunnelFailed      = "tunnel.failed"
 	CodeTunnelNoPort      = "tunnel.no_port"
+	CodePlayerJoined      = "player.joined"
+	CodePlayerLeft        = "player.left"
+	CodeBackupCreated     = "backup.created"
+	CodeModsDisabled      = "mods.disabled"
 )
 
 var allCodes = []string{
@@ -38,4 +42,5 @@ var allCodes = []string{
 	CodeStopped, CodeKilled, CodeCrashed, CodeRestarting, CodeRestartGaveUp,
 	CodeStartFailed, CodeJavaMismatch, CodeBackupFailed, CodeTunnelStarted,
 	CodeTunnelPlayit, CodeTunnelMissing, CodeTunnelFailed, CodeTunnelNoPort,
+	CodePlayerJoined, CodePlayerLeft, CodeBackupCreated, CodeModsDisabled,
 }

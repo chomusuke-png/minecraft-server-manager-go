@@ -14,7 +14,9 @@ import (
 const releasesAPI = "https://api.github.com/repos/chomusuke-png/minecraft-server-manager-go/releases/latest"
 
 type Release struct {
-	Tag    string `json:"tag_name"`
+	Tag string `json:"tag_name"`
+	// la pagina del release en GitHub
+	URL    string `json:"html_url"`
 	Assets []struct {
 		Name            string `json:"name"`
 		BrowserDownload string `json:"browser_download_url"`

@@ -6,6 +6,7 @@ import (
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/ngrok"
 	"minecraft-manager/internal/playit"
+	"minecraft-manager/internal/selfupdate"
 	"strconv"
 
 	"minecraft-manager/internal/downloader"
@@ -30,6 +31,7 @@ type operations struct {
 	playitStatus     func(cfg *config.Config) playit.Status
 	downloadPlayit   func(path string) error
 	downloadNgrok    func(path string) error
+	latestRelease    func() (*selfupdate.Release, error)
 }
 
 func defaultOperations() operations {
@@ -43,6 +45,7 @@ func defaultOperations() operations {
 		playitStatus:     playit.CurrentStatus,
 		downloadPlayit:   downloadPlayit,
 		downloadNgrok:    ngrok.Download,
+		latestRelease:    selfupdate.FetchLatest,
 	}
 }
 
@@ -55,12 +58,14 @@ type instanceView struct {
 	LoaderVersion string `json:"loaderVersion,omitempty"`
 	// RAMGB es la propia de la instancia, 0 si usa la global. EffectiveRAMGB
 	// es la que se va a usar
-	RAMGB          int    `json:"ramGB"`
-	EffectiveRAMGB int    `json:"effectiveRamGB"`
-	BackupKeepMin  int    `json:"backupKeepMin"`
-	Tunnel         string `json:"tunnel"`
-	Port           int    `json:"port,omitempty"`
-	JavaPath       string `json:"javaPath"`
+	RAMGB          int `json:"ramGB"`
+	EffectiveRAMGB int `json:"effectiveRamGB"`
+	BackupKeepMin  int `json:"backupKeepMin"`
+	// el minimo que se usa de verdad: el propio o el global
+	EffectiveBackupKeepMin int    `json:"effectiveBackupKeepMin"`
+	Tunnel                 string `json:"tunnel"`
+	Port                   int    `json:"port,omitempty"`
+	JavaPath               string `json:"javaPath"`
 
 	Installed       bool `json:"installed"`
 	PropertiesReady bool `json:"propertiesReady"`
@@ -78,20 +83,24 @@ func (s *Server) view(summary instance.Summary) instanceView {
 	cfg := s.store.Get()
 
 	view := instanceView{
-		Name:            summary.Name,
-		LoaderType:      meta.LoaderType,
-		MCVersion:       meta.MCVersion,
-		LoaderVersion:   meta.LoaderVersion,
-		RAMGB:           meta.RAMGB,
-		EffectiveRAMGB:  launch.RAM(cfg, meta),
-		BackupKeepMin:   meta.BackupKeepMin,
-		Tunnel:          summary.Tunnel(),
-		Port:            summary.Port,
-		JavaPath:        launch.JavaPath(cfg, meta),
-		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
-		PropertiesReady: properties.Exists(summary.Dir),
-		EULAAccepted:    eula.Accepted(summary.Dir),
-		Status:          s.servers.Status(summary.Name),
+		Name:                   summary.Name,
+		LoaderType:             meta.LoaderType,
+		MCVersion:              meta.MCVersion,
+		LoaderVersion:          meta.LoaderVersion,
+		RAMGB:                  meta.RAMGB,
+		EffectiveRAMGB:         launch.RAM(cfg, meta),
+		BackupKeepMin:          meta.BackupKeepMin,
+		EffectiveBackupKeepMin: cfg.BackupKeepMin,
+		Tunnel:                 summary.Tunnel(),
+		Port:                   summary.Port,
+		JavaPath:               launch.JavaPath(cfg, meta),
+		Installed:              launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
+		PropertiesReady:        properties.Exists(summary.Dir),
+		EULAAccepted:           eula.Accepted(summary.Dir),
+		Status:                 s.servers.Status(summary.Name),
+	}
+	if meta.BackupKeepMin > 0 {
+		view.EffectiveBackupKeepMin = meta.BackupKeepMin
 	}
 	if job, ok := s.jobs.current(summary.Name); ok {
 		view.Job = &job
@@ -257,7 +266,9 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		LoaderType: body.LoaderType, MCVersion: body.MCVersion,
 		LoaderVersion: body.LoaderVersion, ArclightBase: body.ArclightBase,
 	}
-	job, err := s.jobs.start(summary.Name, "install", languageOf(r), func() error {
+	job, err := s.jobs.start(summary.Name, "install", languageOf(r), func(report func(JobProgress)) error {
+		// el loader se baja en la instancia y el JDK, si hace falta, en runtimes/
+		defer watchDownloads(report, summary.Dir, java.RuntimesRootDir)()
 		_, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)
 		return err
 	})
@@ -277,7 +288,8 @@ func (s *Server) handleRepairJava(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	job, err := s.jobs.start(summary.Name, "java", languageOf(r), func() error {
+	job, err := s.jobs.start(summary.Name, "java", languageOf(r), func(report func(JobProgress)) error {
+		defer watchDownloads(report, java.RuntimesRootDir)()
 		meta, err := instance.LoadMeta(summary.Dir)
 		if err != nil {
 			meta = &instance.InstanceMeta{}

@@ -245,27 +245,11 @@ func SetPort(serverDir string, port int) (bool, error) {
 		return false, i18n.NewError("properties.port_invalid", i18n.Params{"port": port})
 	}
 
-	propertiesPath := filepath.Join(serverDir, "server.properties")
-	data, err := os.ReadFile(propertiesPath)
-	if err != nil {
+	if !Exists(serverDir) {
 		return false, nil
 	}
-
-	lines := strings.Split(string(data), "\n")
-	replaced := false
-	for i, line := range lines {
-		if strings.HasPrefix(strings.TrimSpace(line), "server-port=") {
-			lines[i] = fmt.Sprintf("server-port=%d", port)
-			replaced = true
-			break
-		}
-	}
-	if !replaced {
-		lines = append(lines, fmt.Sprintf("server-port=%d", port))
-	}
-
-	if err := os.WriteFile(propertiesPath, []byte(strings.Join(lines, "\n")), 0644); err != nil {
-		return false, i18n.Wrap(err, "properties.write_failed", i18n.Params{"error": err})
+	if err := Set(serverDir, map[string]string{"server-port": strconv.Itoa(port)}); err != nil {
+		return false, err
 	}
 	return true, nil
 }
