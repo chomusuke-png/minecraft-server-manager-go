@@ -81,11 +81,15 @@ func (bm *BackupManager) Create() (string, error) {
 }
 
 // uniqueName evita pisar un backup hecho en el mismo segundo, que pasa al
-// restaurar: primero se respalda el mundo actual
+// restaurar: primero se respalda el mundo actual. solo sigue probando si el
+// archivo existe de verdad: con cualquier otro error (la carpeta no es una
+// carpeta, falta permiso) devuelve el nombre y deja que falle al crear el zip,
+// que es donde se informa. en Linux ese error no es "no existe" y el bucle no
+// terminaba nunca
 func uniqueName(dir, base string) string {
 	name := base + ".zip"
 	for i := 2; ; i++ {
-		if _, err := os.Stat(filepath.Join(dir, name)); os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
 			return name
 		}
 		name = base + "_" + strconv.Itoa(i) + ".zip"

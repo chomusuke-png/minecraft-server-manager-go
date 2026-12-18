@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestCreateListRestoreAndDelete(t *testing.T) {
@@ -96,5 +97,27 @@ func TestRestoreRejectsZipWithEntriesOutsideTheWorld(t *testing.T) {
 	}
 	if _, err := os.Stat("config.json"); err == nil {
 		t.Error("no deberia escribir afuera de la instancia")
+	}
+}
+
+func TestUniqueNameStopsOnErrorsOtherThanMissing(t *testing.T) {
+	dir := t.TempDir()
+	notADir := filepath.Join(dir, "archivo")
+	os.WriteFile(notADir, []byte("x"), 0644)
+
+	done := make(chan string, 1)
+	go func() { done <- uniqueName(notADir, "20261218_150405") }()
+	select {
+	case name := <-done:
+		if name != "20261218_150405.zip" {
+			t.Errorf("got %q", name)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("uniqueName no termino: el bucle no corta con errores que no son 'no existe'")
+	}
+
+	os.WriteFile(filepath.Join(dir, "20261218_150405.zip"), nil, 0644)
+	if got := uniqueName(dir, "20261218_150405"); got != "20261218_150405_2.zip" {
+		t.Errorf("con uno ya hecho en ese segundo deberia agregar _2, got %q", got)
 	}
 }
