@@ -94,10 +94,14 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 ### Qué puedes hacer desde el panel
 
 - **Servidores**: ver todos con su estado, iniciarlos, detenerlos, reiniciarlos y crear instancias nuevas.
-- **Instalación**: elegir el tipo de servidor, la versión de Minecraft y la del loader, con las mismas listas y validaciones que el menú. La descarga sigue en segundo plano aunque cierres la pestaña.
+- **Instalación**: elegir el tipo de servidor, la versión de Minecraft y la del loader, con las mismas listas y validaciones que el menú. La descarga muestra su avance y sigue en segundo plano aunque cierres la pestaña.
 - **Consola**: la salida en vivo y un campo para mandar comandos. Lo que no se pueda arrancar todavía (falta instalar, configurar el mundo, aceptar el EULA o un Java compatible) aparece arriba con el botón que lo resuelve.
+- **Jugadores y consumo**: quién está conectado y cuánta RAM y CPU usa cada servidor, al día cada pocos segundos.
+- **Extensiones**: subir plugins y mods (`.jar`), activarlos, desactivarlos y borrarlos. Subir se puede con el servidor andando; se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
+- **Backups**: verlos, crear uno en el momento, descargarlos, borrarlos y restaurarlos. Antes de restaurar se guarda un backup del mundo actual, por si te equivocas de fecha. Crear y restaurar piden el servidor detenido.
+- **server.properties**: editar cualquier clave del archivo, que conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
 - **Ajustes de cada instancia**: RAM, mínimo de backups, túnel y puerto.
-- **Ajustes generales**: lo mismo que `config.json` (Java y RAM por defecto, backups, idioma del menú, aviso de versiones nuevas), descargar Playit y ngrok, el token de ngrok y el estado de Playit. Los cambios se aplican la próxima vez que inicies cada servidor.
+- **Ajustes generales**: lo mismo que `config.json` (Java y RAM por defecto, backups, idioma del menú, aviso de versiones nuevas), descargar Playit y ngrok, el token de ngrok y el estado de Playit. Los cambios se aplican la próxima vez que inicies cada servidor. Si hay una versión nueva del programa, el panel la avisa abajo a la izquierda.
 
 Si el servidor se cae, el panel lo reinicia solo a los 10 segundos, igual que el menú. Si se cae 5 veces en 10 minutos deja de intentarlo hasta que lo inicies a mano, y si la caída fue por la versión de Java no lo reintenta y te ofrece conseguir uno compatible.
 
