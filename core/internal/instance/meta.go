@@ -40,3 +40,25 @@ func LoadMeta(instanceDir string) (*InstanceMeta, error) {
 	}
 	return &meta, nil
 }
+
+// Installed son los datos que deja una instalacion de loader, los que hay que
+// guardar en instance.json para poder arrancarla despues
+type Installed struct {
+	LoaderType    string
+	MCVersion     string
+	LoaderVersion string
+	LaunchArgs    []string
+	JavaPath      string
+	JavaMajor     int
+}
+
+// ApplyInstall pisa los datos de la instalacion anterior y deja intacto lo
+// demas (RAM, tunel, minimo de backups)
+func (m *InstanceMeta) ApplyInstall(installed Installed) {
+	m.LoaderType = installed.LoaderType
+	m.MCVersion = installed.MCVersion
+	m.LoaderVersion = installed.LoaderVersion
+	m.LaunchArgs = installed.LaunchArgs
+	m.JavaPath = installed.JavaPath
+	m.JavaMajor = installed.JavaMajor
+}

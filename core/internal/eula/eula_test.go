@@ -68,3 +68,23 @@ func TestEnsureEulaAcceptedReAsksIfFileSaysFalse(t *testing.T) {
 		t.Errorf("got %q", content)
 	}
 }
+
+func TestAcceptedIsFalseWithoutFile(t *testing.T) {
+	if Accepted(t.TempDir()) {
+		t.Error("sin eula.txt no deberia estar aceptado")
+	}
+}
+
+func TestAcceptWritesTrueOverFalse(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "eula.txt"), []byte("eula=false\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Accept(dir); err != nil {
+		t.Fatal(err)
+	}
+	if !Accepted(dir) {
+		t.Error("deberia quedar aceptado")
+	}
+}

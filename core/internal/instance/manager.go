@@ -6,7 +6,6 @@ import (
 	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
-	"minecraft-manager/internal/properties"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -38,42 +37,37 @@ func GetAvailableInstances() ([]string, error) {
 	return instances, nil
 }
 
-type nameChoice struct {
-	name string
-	path string
-}
-
-func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, int, string, error) {
-	choice, ok := prompt.Loop(reader, "\n[?] Nombre para la nueva instancia (sin espacios): ", func(input string) (nameChoice, bool, string) {
-		if input == "" {
-			return nameChoice{}, false, "El nombre no puede estar vacío. Entrada incorrecta, reintente."
+// CreateInstance pregunta el nombre, la RAM y el tunel, y crea la instancia
+// con eso ya guardado en su instance.json
+func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
+	name, ok := prompt.Loop(reader, "\n[?] Nombre para la nueva instancia (sin espacios): ", func(input string) (string, bool, string) {
+		if err := ValidateName(input); err != nil {
+			return "", false, fmt.Sprintf("%s. Entrada incorrecta, reintente.", capitalize(err.Error()))
 		}
-
-		if strings.Contains(input, " ") || strings.Contains(input, "..") || strings.Contains(input, "/") || strings.Contains(input, "\\") {
-			return nameChoice{}, false, "Nombre inválido (usa solo letras, números, guiones). Entrada incorrecta, reintente."
+		if _, err := os.Stat(Dir(input)); err == nil {
+			return "", false, fmt.Sprintf("La instancia '%s' ya existe. Entrada incorrecta, reintente.", input)
 		}
-
-		path := filepath.Join(InstancesRootDir, input)
-		if _, err := os.Stat(path); err == nil {
-			return nameChoice{}, false, fmt.Sprintf("La instancia '%s' ya existe. Entrada incorrecta, reintente.", input)
-		}
-
-		return nameChoice{name: input, path: path}, true, ""
+		return input, true, ""
 	})
 	if !ok {
-		return "", 0, "", fmt.Errorf("no se pudo leer la entrada")
+		return "", fmt.Errorf("no se pudo leer la entrada")
 	}
-	name, instancePath := choice.name, choice.path
 
 	ramGB := promptRAM(reader, defaultRAMGB)
 	tunnelProvider := PromptTunnelProvider(reader)
 
-	if err := os.MkdirAll(instancePath, 0755); err != nil {
-		return "", 0, "", fmt.Errorf("error creando directorio: %w", err)
+	instancePath, err := Create(name, InstanceMeta{RAMGB: ramGB, TunnelProvider: tunnelProvider})
+	if err != nil {
+		return "", err
 	}
 
 	logx.Success("Instancia '%s' creada en '%s' con %dGB de RAM.", name, instancePath, ramGB)
-	return instancePath, ramGB, tunnelProvider, nil
+	return instancePath, nil
+}
+
+func capitalize(text string) string {
+	first, size := utf8.DecodeRuneInString(text)
+	return strings.ToUpper(string(first)) + text[size:]
 }
 
 func promptRAM(reader *bufio.Reader, defaultValue int) int {
@@ -145,12 +139,10 @@ func FormatInstanceTable(names []string) (string, []string) {
 // instanceCells lee los datos de una instancia y devuelve el valor de cada
 // columna, con "-" en los que todavia no existen
 func instanceCells(name string) []string {
-	instanceDir := filepath.Join(InstancesRootDir, name)
-	// sin proveedor guardado se usa Playit, haya o no instance.json, igual que
-	// hace setupTunnel al arrancar
-	loader, version, loaderVersion, ram, tunnel := "-", "-", "-", "-", "playit"
+	summary := summaryOf(name)
+	loader, version, loaderVersion, ram := "-", "-", "-", "-"
 
-	if meta, err := LoadMeta(instanceDir); err == nil {
+	if meta := summary.Meta; meta != nil {
 		if meta.LoaderType != "" {
 			loader = meta.LoaderType
 		}
@@ -165,17 +157,14 @@ func instanceCells(name string) []string {
 		if meta.RAMGB > 0 {
 			ram = fmt.Sprintf("%dGB", meta.RAMGB)
 		}
-		if meta.TunnelProvider != "" {
-			tunnel = meta.TunnelProvider
-		}
 	}
 
 	port := "-"
-	if value, ok := properties.ReadPort(instanceDir); ok {
-		port = strconv.Itoa(value)
+	if summary.Port > 0 {
+		port = strconv.Itoa(summary.Port)
 	}
 
-	return []string{name, version, loader, loaderVersion, ram, port, tunnel}
+	return []string{name, version, loader, loaderVersion, ram, port, summary.Tunnel()}
 }
 
 // joinColumns pega los valores de una fila rellenando cada uno hasta el ancho
@@ -220,7 +209,7 @@ var tunnelProviders = []struct {
 	{"none", "Ninguno"},
 }
 
-const recommendedTunnel = "playit"
+const recommendedTunnel = DefaultTunnel
 
 func PromptTunnelProvider(reader *bufio.Reader) string {
 	fmt.Println("\n[?] Túnel para exponer el servidor a internet:")

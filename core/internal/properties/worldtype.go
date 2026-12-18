@@ -10,16 +10,37 @@ import (
 )
 
 type worldType struct {
+	key    string
 	label  string
 	modern string
 	legacy string
 }
 
 var worldTypes = []worldType{
-	{"Normal", "minecraft:normal", "default"},
-	{"Plano (superflat)", "minecraft:flat", "flat"},
-	{"Biomas grandes", "minecraft:large_biomes", "largeBiomes"},
-	{"Amplificado", "minecraft:amplified", "amplified"},
+	{"normal", "Normal", "minecraft:normal", "default"},
+	{"flat", "Plano (superflat)", "minecraft:flat", "flat"},
+	{"large_biomes", "Biomas grandes", "minecraft:large_biomes", "largeBiomes"},
+	{"amplified", "Amplificado", "minecraft:amplified", "amplified"},
+}
+
+// WorldTypeKeys son los tipos de mundo que se pueden elegir, en el orden del menu
+func WorldTypeKeys() []string {
+	keys := make([]string, len(worldTypes))
+	for i, wt := range worldTypes {
+		keys[i] = wt.key
+	}
+	return keys
+}
+
+// LevelType traduce un tipo de mundo ("normal", "flat", "large_biomes" o
+// "amplified") al valor de level-type que entiende esa version de Minecraft
+func LevelType(key, mcVersion string) (string, error) {
+	for _, wt := range worldTypes {
+		if wt.key == key {
+			return levelTypeFor(wt, mcVersion), nil
+		}
+	}
+	return "", fmt.Errorf("tipo de mundo desconocido: %q", key)
 }
 
 func promptWorldType(reader *bufio.Reader, mcVersion string) string {

@@ -10,14 +10,21 @@ import (
 	"strings"
 )
 
-func EnsureEulaAccepted(reader *bufio.Reader, serverDir string) error {
-	eulaPath := filepath.Join(serverDir, "eula.txt")
+// Accepted dice si la instancia ya tiene el EULA aceptado en su eula.txt
+func Accepted(serverDir string) bool {
+	content, err := os.ReadFile(filepath.Join(serverDir, "eula.txt"))
+	return err == nil && strings.Contains(string(content), "eula=true")
+}
 
-	content, err := os.ReadFile(eulaPath)
-	if err == nil {
-		if strings.Contains(string(content), "eula=true") {
-			return nil
-		}
+// Accept deja el EULA aceptado sin preguntar. quien llama es el que tiene que
+// haberle mostrado el EULA al usuario y recibido su respuesta
+func Accept(serverDir string) error {
+	return os.WriteFile(filepath.Join(serverDir, "eula.txt"), []byte("eula=true\n"), 0644)
+}
+
+func EnsureEulaAccepted(reader *bufio.Reader, serverDir string) error {
+	if Accepted(serverDir) {
+		return nil
 	}
 
 	logx.Warn("\nEl EULA de Minecraft no ha sido aceptado.")
@@ -39,12 +46,5 @@ func EnsureEulaAccepted(reader *bufio.Reader, serverDir string) error {
 		return fmt.Errorf("EULA rechazado por el usuario")
 	}
 
-	eulaFile, err := os.Create(eulaPath)
-	if err != nil {
-		return err
-	}
-	defer eulaFile.Close()
-
-	_, err = eulaFile.WriteString("eula=true\n")
-	return err
+	return Accept(serverDir)
 }

@@ -264,6 +264,36 @@ func resolve(ask AskLine, req Requirement, candidate string) (string, error) {
 	return obtain(ask, req)
 }
 
+// ResolveAuto es Resolve sin preguntar nada, para el panel web: se queda con el
+// candidato si cumple, si no con un runtime ya descargado, y si tampoco hay
+// descarga el que corresponde de Adoptium. la ruta que devuelve queda como
+// Portable, igual que la de Resolve
+func ResolveAuto(req Requirement, candidate string) (string, error) {
+	if req.Min == 0 {
+		return candidate, nil
+	}
+
+	if candidate != "" {
+		if major, err := DetectMajor(candidate); err == nil && req.Satisfies(major) {
+			return Portable(candidate), nil
+		}
+	}
+
+	if found := findInRuntimes(req); found != "" {
+		return Portable(found), nil
+	}
+
+	if !AutoDownloadSupported() {
+		return "", fmt.Errorf("hace falta %s y la descarga automática no está implementada para %s/%s", req, runtime.GOOS, runtime.GOARCH)
+	}
+
+	path, err := download(req.Min)
+	if err != nil {
+		return "", err
+	}
+	return Portable(path), nil
+}
+
 // Repair consigue un runtime después de que el arranque falló. Recibe el AskLine
 // porque el runner no puede abrir un reader sobre stdin.
 func Repair(ask AskLine, req Requirement) (string, error) {

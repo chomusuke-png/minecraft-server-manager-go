@@ -2,6 +2,7 @@ package properties
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
@@ -11,21 +12,74 @@ import (
 	"strings"
 )
 
-func SetupInitialProperties(reader *bufio.Reader, serverDir string, mcVersion string) error {
-	propertiesPath := filepath.Join(serverDir, "server.properties")
+// Settings son los valores con que se genera el server.properties inicial
+type Settings struct {
+	MOTD       string
+	Difficulty string // "peaceful", "easy", "normal" o "hard"
+	Hardcore   bool
+	LevelType  string // el valor tal cual va al archivo, ver LevelType
+	MaxPlayers int
+	OnlineMode bool
+	Port       int
+}
 
-	if _, err := os.Stat(propertiesPath); err == nil {
-		return nil
+// DefaultSettings son los mismos valores que toma Enter en cada pregunta del CLI
+func DefaultSettings(mcVersion string) Settings {
+	selected := difficultyOptions[defaultDifficultyChoice-1]
+	return Settings{
+		MOTD:       "Un servidor de Minecraft",
+		Difficulty: selected.value,
+		Hardcore:   selected.hardcore,
+		LevelType:  levelTypeFor(worldTypes[0], mcVersion),
+		MaxPlayers: 20,
+		OnlineMode: true,
+		Port:       DefaultPort,
 	}
+}
 
-	logx.Info("\nConfiguración Inicial del Mundo (server.properties)")
+const DefaultPort = 25565
 
-	motd := promptString(reader, "[?] Nombre/Mensaje del servidor (MOTD)", "Un servidor de Minecraft")
-	difficulty, hardcore := promptDifficulty(reader)
-	levelType := promptWorldType(reader, mcVersion)
-	maxPlayers := promptInt(reader, "[?] Jugadores máximos", 20)
-	onlineMode := promptBoolean(reader, "[?] ¿Habilitar online-mode (requiere cuenta premium)? (true/false)", true)
-	port := promptPort(reader, "[?] Puerto del servidor", prompt.OriginDefault, 25565)
+var ErrAlreadyConfigured = errors.New("la instancia ya tiene server.properties")
+
+// Validate revisa lo mismo que validan las preguntas del CLI
+func (s Settings) Validate() error {
+	valid := false
+	for _, option := range difficultyOptions {
+		if option.value == s.Difficulty {
+			valid = true
+			break
+		}
+	}
+	if !valid {
+		return fmt.Errorf("dificultad desconocida: %q", s.Difficulty)
+	}
+	if s.MaxPlayers <= 0 {
+		return fmt.Errorf("los jugadores máximos tienen que ser mayores a 0")
+	}
+	if !validPort(s.Port) {
+		return fmt.Errorf("puerto inválido: %d (1-65535)", s.Port)
+	}
+	if strings.ContainsAny(s.MOTD, "\r\n") {
+		return fmt.Errorf("el MOTD no puede tener saltos de línea")
+	}
+	return nil
+}
+
+// Exists dice si la instancia ya tiene server.properties
+func Exists(serverDir string) bool {
+	_, err := os.Stat(filepath.Join(serverDir, "server.properties"))
+	return err == nil
+}
+
+// WriteInitial genera el server.properties de una instancia que todavia no
+// tiene uno. nunca pisa uno existente, porque ahi puede haber cambios a mano
+func WriteInitial(serverDir string, settings Settings) error {
+	if err := settings.Validate(); err != nil {
+		return err
+	}
+	if Exists(serverDir) {
+		return ErrAlreadyConfigured
+	}
 
 	fileContent := fmt.Sprintf("motd=%s\n"+
 		"difficulty=%s\n"+
@@ -35,11 +89,33 @@ func SetupInitialProperties(reader *bufio.Reader, serverDir string, mcVersion st
 		"online-mode=%t\n"+
 		"allow-flight=true\n"+
 		"server-port=%d\n",
-		motd, difficulty, hardcore, escapePropertyValue(levelType), maxPlayers, onlineMode, port)
+		settings.MOTD, settings.Difficulty, settings.Hardcore, escapePropertyValue(settings.LevelType),
+		settings.MaxPlayers, settings.OnlineMode, settings.Port)
 
-	err := os.WriteFile(propertiesPath, []byte(fileContent), 0644)
-	if err != nil {
+	if err := os.WriteFile(filepath.Join(serverDir, "server.properties"), []byte(fileContent), 0644); err != nil {
 		return fmt.Errorf("error escribiendo server.properties: %w", err)
+	}
+	return nil
+}
+
+func SetupInitialProperties(reader *bufio.Reader, serverDir string, mcVersion string) error {
+	if Exists(serverDir) {
+		return nil
+	}
+
+	logx.Info("\nConfiguración Inicial del Mundo (server.properties)")
+
+	defaults := DefaultSettings(mcVersion)
+	settings := Settings{}
+	settings.MOTD = promptString(reader, "[?] Nombre/Mensaje del servidor (MOTD)", defaults.MOTD)
+	settings.Difficulty, settings.Hardcore = promptDifficulty(reader)
+	settings.LevelType = promptWorldType(reader, mcVersion)
+	settings.MaxPlayers = promptInt(reader, "[?] Jugadores máximos", defaults.MaxPlayers)
+	settings.OnlineMode = promptBoolean(reader, "[?] ¿Habilitar online-mode (requiere cuenta premium)? (true/false)", defaults.OnlineMode)
+	settings.Port = promptPort(reader, "[?] Puerto del servidor", prompt.OriginDefault, defaults.Port)
+
+	if err := WriteInitial(serverDir, settings); err != nil {
+		return err
 	}
 
 	logx.Success("Archivo server.properties generado exitosamente.")
@@ -127,7 +203,7 @@ func promptPort(reader *bufio.Reader, message, origin string, defaultValue int) 
 	promptText := message + prompt.Default(origin, defaultValue) + ": "
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
-		if err != nil || value <= 0 || value > 65535 {
+		if err != nil || !validPort(value) {
 			return 0, false, "Error: ingresa un puerto válido (1-65535)."
 		}
 		return value, true, ""
@@ -157,41 +233,60 @@ func ReadPort(serverDir string) (int, bool) {
 	return 0, false
 }
 
-// UpdatePort deja cambiar el puerto de una instancia ya configurada,
-// reescribiendo solo la línea "server-port=" y dejando el resto del
-// archivo intacto. Si la instancia todavía no tiene server.properties
-// (nunca se llegó a lanzar), avisa y no hace nada.
-func UpdatePort(reader *bufio.Reader, serverDir string) error {
-	propertiesPath := filepath.Join(serverDir, "server.properties")
+func validPort(port int) bool {
+	return port > 0 && port <= 65535
+}
 
+// SetPort reescribe solo la linea "server-port=" y deja el resto del archivo
+// intacto. si la instancia todavia no tiene server.properties no hace nada y
+// devuelve false: el puerto se pide la primera vez que se arranca
+func SetPort(serverDir string, port int) (bool, error) {
+	if !validPort(port) {
+		return false, fmt.Errorf("puerto inválido: %d (1-65535)", port)
+	}
+
+	propertiesPath := filepath.Join(serverDir, "server.properties")
 	data, err := os.ReadFile(propertiesPath)
 	if err != nil {
+		return false, nil
+	}
+
+	lines := strings.Split(string(data), "\n")
+	replaced := false
+	for i, line := range lines {
+		if strings.HasPrefix(strings.TrimSpace(line), "server-port=") {
+			lines[i] = fmt.Sprintf("server-port=%d", port)
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		lines = append(lines, fmt.Sprintf("server-port=%d", port))
+	}
+
+	if err := os.WriteFile(propertiesPath, []byte(strings.Join(lines, "\n")), 0644); err != nil {
+		return false, fmt.Errorf("error actualizando server-port: %w", err)
+	}
+	return true, nil
+}
+
+// UpdatePort deja cambiar el puerto de una instancia ya configurada. Si la
+// instancia todavía no tiene server.properties (nunca se llegó a lanzar),
+// avisa y no hace nada.
+func UpdatePort(reader *bufio.Reader, serverDir string) error {
+	if !Exists(serverDir) {
 		logx.Warn("Esta instancia todavía no tiene server.properties; el puerto se configurará la primera vez que la inicies.")
 		return nil
 	}
 
 	current, _ := ReadPort(serverDir)
 	if current == 0 {
-		current = 25565
+		current = DefaultPort
 	}
 
 	newPort := promptPort(reader, "[?] Puerto del servidor", prompt.OriginCurrent, current)
-
-	lines := strings.Split(string(data), "\n")
-	replaced := false
-	for i, line := range lines {
-		if strings.HasPrefix(strings.TrimSpace(line), "server-port=") {
-			lines[i] = fmt.Sprintf("server-port=%d", newPort)
-			replaced = true
-			break
-		}
-	}
-	if !replaced {
-		lines = append(lines, fmt.Sprintf("server-port=%d", newPort))
-	}
-
-	if err := os.WriteFile(propertiesPath, []byte(strings.Join(lines, "\n")), 0644); err != nil {
-		return fmt.Errorf("error actualizando server-port: %w", err)
+	if _, err := SetPort(serverDir, newPort); err != nil {
+		return err
 	}
 
 	logx.Success("Puerto actualizado a %d.", newPort)

@@ -10,6 +10,7 @@ import (
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
 	"minecraft-manager/internal/properties"
+	"minecraft-manager/internal/service"
 )
 
 func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) error {
@@ -81,24 +82,24 @@ func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) err
 		return err
 	}
 
-	serverDownloader := downloader.New(instanceDir, resolvedJava)
-
 	logx.Info("Descargando %s %s...", newLoaderType, newVersion)
-	newLoaderVersion, newLaunchArgs, err := serverDownloader.Install(newLoaderType, newVersion, chosenLoaderVersion)
-	if err != nil {
-		return fmt.Errorf("error descargando: %w", err)
+	plan := service.Plan{
+		LoaderType:    newLoaderType,
+		MCVersion:     newVersion,
+		LoaderVersion: chosenLoaderVersion,
+		JavaPath:      resolvedJava,
+		JavaMajor:     javaMajor,
+	}
+	if _, err := service.ApplyInstall(instanceDir, plan, javaPath); err != nil {
+		return err
 	}
 
-	meta.MCVersion = newVersion
-	meta.LoaderType = newLoaderType
-	meta.LoaderVersion = newLoaderVersion
-	meta.RAMGB = updatedRAMGB
-	meta.BackupKeepMin = updatedBackupKeepMin
-	meta.TunnelProvider = updatedTunnelProvider
-	meta.LaunchArgs = newLaunchArgs
-	meta.JavaPath = resolvedJava
-	meta.JavaMajor = javaMajor
-	if err := instance.SaveMeta(instanceDir, *meta); err != nil {
+	settings := service.Settings{
+		RAMGB:          &updatedRAMGB,
+		BackupKeepMin:  &updatedBackupKeepMin,
+		TunnelProvider: &updatedTunnelProvider,
+	}
+	if _, err := service.UpdateSettings(instanceDir, settings); err != nil {
 		logx.Warn("Advertencia: no se pudo actualizar instance.json: %v", err)
 	}
 

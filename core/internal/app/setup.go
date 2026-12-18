@@ -76,12 +76,14 @@ func ensureServerJar(reader *bufio.Reader, dir string, cfg *config.Config, dl *d
 	if err != nil {
 		meta = &instance.InstanceMeta{}
 	}
-	meta.LoaderType = result.LoaderType
-	meta.MCVersion = result.MCVersion
-	meta.LoaderVersion = result.LoaderVersion
-	meta.LaunchArgs = result.LaunchArgs
-	meta.JavaPath = result.JavaPath
-	meta.JavaMajor = result.JavaMajor
+	meta.ApplyInstall(instance.Installed{
+		LoaderType:    result.LoaderType,
+		MCVersion:     result.MCVersion,
+		LoaderVersion: result.LoaderVersion,
+		LaunchArgs:    result.LaunchArgs,
+		JavaPath:      result.JavaPath,
+		JavaMajor:     result.JavaMajor,
+	})
 
 	if err := instance.SaveMeta(dir, *meta); err != nil {
 		logx.Warn("Advertencia: no se pudo guardar instance.json: %v", err)

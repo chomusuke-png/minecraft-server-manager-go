@@ -344,3 +344,45 @@ func TestObtainPermiteCancelarDespuesDeUnaDescargaFallida(t *testing.T) {
 		t.Errorf("descargas = %d, want 1", *calls)
 	}
 }
+
+func emptyRuntimes(t *testing.T) {
+	t.Helper()
+	original := RuntimesRootDir
+	RuntimesRootDir = t.TempDir()
+	t.Cleanup(func() { RuntimesRootDir = original })
+}
+
+func TestResolveAutoSinRequisitoDevuelveElCandidato(t *testing.T) {
+	got, err := ResolveAuto(Requirement{}, "java")
+	if err != nil || got != "java" {
+		t.Errorf("got %q, %v", got, err)
+	}
+}
+
+func TestResolveAutoDescargaSiNoHayNadaQueCumpla(t *testing.T) {
+	if !AutoDownloadSupported() {
+		t.Skip("sin descarga automática en esta plataforma")
+	}
+	emptyRuntimes(t)
+
+	calls := fakeDownload(t, nil)
+	got, err := ResolveAuto(Requirement{Min: 21}, filepath.Join(t.TempDir(), "no", "java"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "runtimes/jdk-21/bin/java" || *calls != 1 {
+		t.Errorf("got %q con %d descargas", got, *calls)
+	}
+}
+
+func TestResolveAutoDevuelveElErrorDeLaDescarga(t *testing.T) {
+	if !AutoDownloadSupported() {
+		t.Skip("sin descarga automática en esta plataforma")
+	}
+	emptyRuntimes(t)
+
+	fakeDownload(t, errors.New("sin internet"))
+	if _, err := ResolveAuto(Requirement{Min: 21}, ""); err == nil {
+		t.Error("deberia devolver el error de la descarga en vez de preguntar")
+	}
+}
