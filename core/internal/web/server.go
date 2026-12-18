@@ -99,7 +99,7 @@ func (s *Server) routes() {
 	private("GET /api/jobs/{id}", s.handleJob)
 	private("GET /api/stream", s.handleStream)
 
-	public("GET /", s.handleIndex)
+	public("GET /", s.handleFrontend)
 }
 
 // ServeHTTP agrega los headers de seguridad y la revision de origen antes de
@@ -223,14 +223,4 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	username, _ := s.auth.sessionFor(r)
 	writeJSON(w, http.StatusOK, map[string]any{"username": username, "version": s.version})
-}
-
-// handleIndex es provisorio hasta que llegue el frontend en la etapa 4
-func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = w.Write([]byte("Minecraft Server Manager " + s.version + "\nAPI en /api\n"))
 }
