@@ -17,6 +17,8 @@ type Config struct {
 	BackupRetentionDays int    `json:"backup_retention_days"`
 	BackupKeepMin       int    `json:"backup_keep_min"`
 	DisableUpdateCheck  bool   `json:"disable_update_check,omitempty"`
+	// "es" o "en". vacio = español
+	Language string `json:"language,omitempty"`
 }
 
 func DefaultConfig() *Config {

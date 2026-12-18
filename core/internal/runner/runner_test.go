@@ -1,7 +1,6 @@
 package runner
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -68,51 +67,6 @@ func TestBuildJavaArgsForgeWithoutUserJvmArgs(t *testing.T) {
 
 // El sniffer tiene que reconocer las dos formas en que falla un Java equivocado, y
 // dejar pasar la salida intacta.
-func TestJavaMismatchSniffer(t *testing.T) {
-	cases := []struct {
-		name string
-		line string
-		want bool
-	}{
-		{
-			"java viejo",
-			"java.lang.UnsupportedClassVersionError: net/minecraft/server/Main has been compiled by a more recent version of the Java Runtime",
-			true,
-		},
-		{
-			// Verificado con Forge 1.16.5 sobre Java 17.
-			"java nuevo para un loader pre-1.17",
-			"Exception in thread \"main\" java.lang.IllegalAccessError: class cpw.mods.modlauncher.SecureJarHandler cannot access class sun.security.util.ManifestEntryVerifier (in module java.base) because module java.base does not export sun.security.util to unnamed module",
-			true,
-		},
-		{
-			"arranque normal",
-			"[Server thread/INFO]: Done (53.281s)! For help, type \"help\"",
-			false,
-		},
-		{
-			"crash no relacionado con Java",
-			"java.lang.OutOfMemoryError: Java heap space",
-			false,
-		},
-	}
-
-	for _, c := range cases {
-		var passedThrough bytes.Buffer
-		sniffer := &javaMismatchSniffer{out: &passedThrough}
-
-		if _, err := sniffer.Write([]byte(c.line)); err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		if sniffer.detected != c.want {
-			t.Errorf("%s: detected = %v, want %v", c.name, sniffer.detected, c.want)
-		}
-		if passedThrough.String() != c.line {
-			t.Errorf("%s: la salida no pasó intacta", c.name)
-		}
-	}
-}
-
 // buildJavaArgs no debe mutar el meta que después se persiste en instance.json.
 func TestBuildJavaArgsDoesNotMutateMeta(t *testing.T) {
 	original := []string{"@user_jvm_args.txt", "@libraries/forge/win_args.txt", "nogui"}

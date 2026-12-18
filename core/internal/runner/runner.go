@@ -2,14 +2,11 @@ package runner
 
 import (
 	"bufio"
-	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
-	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -17,6 +14,7 @@ import (
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
+	"minecraft-manager/internal/launch"
 	"minecraft-manager/internal/logx"
 )
 
@@ -68,7 +66,7 @@ func (r *Runner) Start(instanceDir string) {
 	for {
 		logx.Info("INICIANDO SERVIDOR (%dGB RAM) en '%s'...", ramGB, instanceDir)
 
-		sniffer := &javaMismatchSniffer{out: os.Stdout}
+		sniffer := &launch.MismatchSniffer{Out: os.Stdout}
 		wasStoppedIntentionally := r.runServerInstance(instanceDir, javaPath, javaArgs, sniffer, signalChannel, stdinLines)
 
 		if wasStoppedIntentionally {
@@ -76,7 +74,7 @@ func (r *Runner) Start(instanceDir string) {
 			break
 		}
 
-		if r.offerJavaFix(instanceDir, meta, javaPath, sniffer.detected, stdinLines) {
+		if r.offerJavaFix(instanceDir, meta, javaPath, sniffer.Detected(), stdinLines) {
 			javaPath, _ = r.resolveJava(meta)
 			logx.Info("Reintentando con el nuevo runtime...")
 			continue
@@ -168,12 +166,6 @@ func askYesNo(ask java.AskLine, question string) bool {
 	}
 }
 
-// javaRequirement es el Java que necesita la instancia: el de la tabla, subido
-// al que declaro Mojang al instalarla si ese es mas alto
-func javaRequirement(meta *instance.InstanceMeta) java.Requirement {
-	return java.RequireFor(meta.LoaderType, meta.MCVersion).WithMojangMinimum(meta.JavaMajor)
-}
-
 // offerJavaFix ofrece conseguir el runtime correcto cuando el arranque falló por
 // una incompatibilidad de Java, y persiste la elección. Devuelve true si algo
 // cambió y vale la pena reintentar ya, sin esperar los 10 segundos.
@@ -251,102 +243,25 @@ func askFromStdinLines(lines <-chan string) java.AskLine {
 	}
 }
 
-// javaMismatchSniffer deja pasar la salida del servidor a la consola y de paso
-// detecta el error que tira la JVM cuando el major no corresponde. Es una
-// heurística: si el marcador llegara partido entre dos Write no se detecta, y ahí
-// cae el chequeo de DetectMajor de offerJavaFix.
-type javaMismatchSniffer struct {
-	out      io.Writer
-	detected bool
-}
-
-var javaMismatchMarkers = [][]byte{
-	// Java demasiado viejo para los .class del servidor.
-	[]byte("UnsupportedClassVersionError"),
-	[]byte("has been compiled by a more recent version of the Java Runtime"),
-	[]byte("Unsupported class file major version"),
-	// Java demasiado nuevo: correr un loader pre-1.17 en 17+ no falla por versión
-	// de clase sino con un IllegalAccessError, porque el sistema de módulos ya no
-	// exporta los internals de los que dependía modlauncher.
-	[]byte("does not export sun.security.util"),
-	[]byte("because module java.base does not export"),
-}
-
-func (s *javaMismatchSniffer) Write(p []byte) (int, error) {
-	if !s.detected {
-		for _, marker := range javaMismatchMarkers {
-			if bytes.Contains(p, marker) {
-				s.detected = true
-				break
-			}
-		}
-	}
-	return s.out.Write(p)
-}
-
 func (r *Runner) resolveRAM(meta *instance.InstanceMeta) int {
 	if meta.RAMGB > 0 {
 		logx.Info("RAM configurada por instancia: %dGB", meta.RAMGB)
-		return meta.RAMGB
+	} else {
+		logx.Info("RAM configurada globalmente: %dGB", r.cfg.RAMGB)
 	}
-	logx.Info("RAM configurada globalmente: %dGB", r.cfg.RAMGB)
-	return r.cfg.RAMGB
+	return launch.RAM(r.cfg, meta)
 }
 
-// verifyLaunchTarget confirma que exista lo que hace falta para arrancar antes de
-// invocar a Java, que para un @argfile faltante falla con un error opaco.
 func (r *Runner) verifyLaunchTarget(instanceDir string, meta *instance.InstanceMeta) error {
-	if len(meta.LaunchArgs) == 0 {
-		jarPath := filepath.Join(instanceDir, r.cfg.JarName)
-		if _, err := os.Stat(jarPath); err != nil {
-			return fmt.Errorf("no se encuentra %s. Ejecuta el downloader primero", jarPath)
-		}
-		return nil
-	}
-
-	for i, arg := range meta.LaunchArgs {
-		var required string
-		switch {
-		case strings.HasPrefix(arg, "@"):
-			required = strings.TrimPrefix(arg, "@")
-		case arg == "-jar" && i+1 < len(meta.LaunchArgs):
-			// Quilt arranca con su propio lanzador en vez de un args file
-			required = meta.LaunchArgs[i+1]
-		default:
-			continue
-		}
-		// Java resuelve las rutas relativas al cwd, que es el dir de la instancia.
-		requiredPath := filepath.Join(instanceDir, filepath.FromSlash(required))
-		if _, err := os.Stat(requiredPath); err != nil {
-			return fmt.Errorf(
-				"falta '%s', requerido por launch_args de instance.json.\nReinstala el loader desde el menú de actualización",
-				requiredPath,
-			)
-		}
-	}
-	return nil
+	return launch.VerifyTarget(instanceDir, r.cfg.JarName, meta)
 }
 
-// buildJavaArgs arma la línea completa de argumentos de la JVM.
 func (r *Runner) buildJavaArgs(meta *instance.InstanceMeta, ramGB int) []string {
-	ramArgs := []string{
-		fmt.Sprintf("-Xmx%dG", ramGB),
-		fmt.Sprintf("-Xms%dG", ramGB),
-	}
+	return launch.JavaArgs(r.cfg.JarName, meta, ramGB)
+}
 
-	if len(meta.LaunchArgs) == 0 {
-		return append(ramArgs, "-jar", r.cfg.JarName, "nogui")
-	}
-
-	// La RAM va después de @user_jvm_args.txt, para que el valor del manager gane
-	// si el usuario descomentó un -Xmx ahí, y antes del args file del loader,
-	// porque ese declara la main class y todo lo que le sigue ya es argumento del
-	// programa y no de la JVM.
-	insertAt := 0
-	if meta.LaunchArgs[0] == "@user_jvm_args.txt" {
-		insertAt = 1
-	}
-	return slices.Insert(slices.Clone(meta.LaunchArgs), insertAt, ramArgs...)
+func javaRequirement(meta *instance.InstanceMeta) java.Requirement {
+	return launch.Requirement(meta)
 }
 
 func (r *Runner) runServerInstance(dir string, javaPath string, javaArgs []string, output io.Writer, signalChannel chan os.Signal, stdinLines <-chan string) bool {
