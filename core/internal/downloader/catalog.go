@@ -1,8 +1,7 @@
 package downloader
 
 import (
-	"errors"
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"slices"
 )
 
@@ -23,7 +22,7 @@ type MCVersionList struct {
 func MCVersionsFor(loaderType string) (MCVersionList, error) {
 	resolver, ok := mcVersionResolvers[loaderType]
 	if !ok {
-		return MCVersionList{}, fmt.Errorf("tipo de loader desconocido: %s", loaderType)
+		return MCVersionList{}, i18n.Errorf("tipo de loader desconocido: %s", loaderType)
 	}
 	available, err := resolver()
 	if err != nil {
@@ -59,7 +58,7 @@ type LoaderVersionList struct {
 	Known []string
 }
 
-var ErrNeedsArclightBase = errors.New("Arclight necesita la base: usa ArclightVersionsFor")
+var ErrNeedsArclightBase = i18n.Static("Arclight necesita la base: usa ArclightVersionsFor")
 
 // LoaderVersionsFor consulta las versiones del loader para esa version de
 // Minecraft. vanilla no tiene version propia y devuelve la lista vacia

@@ -2,8 +2,8 @@ package downloader
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,7 +13,7 @@ import (
 	"minecraft-manager/internal/prompt"
 )
 
-var ErrCancelled = errors.New("descarga cancelada")
+var ErrCancelled = i18n.Static("descarga cancelada")
 
 type loaderVersions struct {
 	latest string
@@ -29,10 +29,14 @@ type versionChoice struct {
 
 func joinDescriptors(descriptors []string) string {
 	if len(descriptors) == 1 {
-		return descriptors[0]
+		return i18n.Translate(descriptors[0])
 	}
 	last := len(descriptors) - 1
-	return fmt.Sprintf("%s y %s", strings.Join(descriptors[:last], ", "), descriptors[last])
+	translated := make([]string, len(descriptors))
+	for i, descriptor := range descriptors {
+		translated[i] = i18n.Translate(descriptor)
+	}
+	return i18n.S("%s y %s", strings.Join(translated[:last], ", "), translated[last])
 }
 
 // ChooseLoaderVersion pregunta que version del loader instalar
@@ -47,7 +51,7 @@ func ChooseLoaderVersion(reader *bufio.Reader, loaderType, mcVersion, current st
 
 	label, ok := LoaderLabel(loaderType)
 	if !ok {
-		return "", fmt.Errorf("tipo de loader desconocido: %s", loaderType)
+		return "", i18n.Errorf("tipo de loader desconocido: %s", loaderType)
 	}
 
 	logx.Info("\nBuscando versiones de %s para %s...", label, mcVersion)
@@ -72,7 +76,7 @@ var loaderVersionResolvers = map[string]func(mcVersion string) (loaderVersions, 
 func resolveLoaderVersions(loaderType, mcVersion string) (loaderVersions, error) {
 	resolver, ok := loaderVersionResolvers[loaderType]
 	if !ok {
-		return loaderVersions{}, fmt.Errorf("tipo de loader desconocido: %s", loaderType)
+		return loaderVersions{}, i18n.Errorf("tipo de loader desconocido: %s", loaderType)
 	}
 	return resolver(mcVersion)
 }
@@ -80,7 +84,7 @@ func resolveLoaderVersions(loaderType, mcVersion string) (loaderVersions, error)
 func paperVersions(mcVersion string) (loaderVersions, error) {
 	var builds []PaperBuild
 	if err := getJSON(paperBuildsURL(mcVersion), &builds); err != nil {
-		return loaderVersions{}, fmt.Errorf("error obteniendo las builds de Paper: %w", err)
+		return loaderVersions{}, i18n.Errorf("error obteniendo las builds de Paper: %w", err)
 	}
 	return paperVersionsFrom(builds, mcVersion)
 }
@@ -89,7 +93,7 @@ func paperVersions(mcVersion string) (loaderVersions, error) {
 // mas nueva a la mas vieja
 func paperVersionsFrom(builds []PaperBuild, mcVersion string) (loaderVersions, error) {
 	if len(builds) == 0 {
-		return loaderVersions{}, fmt.Errorf("no se encontraron builds de Paper para la versión %s", mcVersion)
+		return loaderVersions{}, i18n.Errorf("no se encontraron builds de Paper para la versión %s", mcVersion)
 	}
 
 	versions := loaderVersions{latest: strconv.Itoa(builds[0].ID)}
@@ -106,14 +110,14 @@ func paperVersionsFrom(builds []PaperBuild, mcVersion string) (loaderVersions, e
 func fabricVersions() (loaderVersions, error) {
 	var loaders []FabricLoader
 	if err := getJSON(fabricLoadersURL, &loaders); err != nil {
-		return loaderVersions{}, fmt.Errorf("error obteniendo los loaders de Fabric: %w", err)
+		return loaderVersions{}, i18n.Errorf("error obteniendo los loaders de Fabric: %w", err)
 	}
 	return fabricVersionsFrom(loaders)
 }
 
 func fabricVersionsFrom(loaders []FabricLoader) (loaderVersions, error) {
 	if len(loaders) == 0 {
-		return loaderVersions{}, errors.New("la API de Fabric no devolvió ningún loader")
+		return loaderVersions{}, i18n.Errorf("la API de Fabric no devolvió ningún loader")
 	}
 
 	versions := loaderVersions{latest: loaders[0].Version}
@@ -129,7 +133,7 @@ func fabricVersionsFrom(loaders []FabricLoader) (loaderVersions, error) {
 func forgeVersions(mcVersion string) (loaderVersions, error) {
 	var promos ForgePromotions
 	if err := getJSON(forgePromotionsURL, &promos); err != nil {
-		return loaderVersions{}, fmt.Errorf("error obteniendo las versiones publicadas de Forge: %w", err)
+		return loaderVersions{}, i18n.Errorf("error obteniendo las versiones publicadas de Forge: %w", err)
 	}
 	return forgeVersionsFrom(promos, mcVersion)
 }
@@ -141,7 +145,7 @@ func forgeVersionsFrom(promos ForgePromotions, mcVersion string) (loaderVersions
 	}
 
 	if versions.latest == "" && versions.stable == "" {
-		return loaderVersions{}, fmt.Errorf("no se encontró una versión de Forge para Minecraft %s", mcVersion)
+		return loaderVersions{}, i18n.Errorf("no se encontró una versión de Forge para Minecraft %s", mcVersion)
 	}
 	return versions, nil
 }
@@ -149,12 +153,12 @@ func forgeVersionsFrom(promos ForgePromotions, mcVersion string) (loaderVersions
 func neoForgeVersions(mcVersion string) (loaderVersions, error) {
 	prefix, ok := neoForgeVersionPrefix(mcVersion)
 	if !ok {
-		return loaderVersions{}, fmt.Errorf("no se pudo interpretar la versión de Minecraft %s", mcVersion)
+		return loaderVersions{}, i18n.Errorf("no se pudo interpretar la versión de Minecraft %s", mcVersion)
 	}
 
 	var metadata NeoForgeMavenMetadata
 	if err := httpx.GetXML(neoForgeMavenMetadataURL, &metadata); err != nil {
-		return loaderVersions{}, fmt.Errorf("error obteniendo versiones de NeoForge: %w", err)
+		return loaderVersions{}, i18n.Errorf("error obteniendo versiones de NeoForge: %w", err)
 	}
 	return neoForgeVersionsFrom(metadata.Versioning.Versions.Version, prefix, mcVersion)
 }
@@ -173,7 +177,7 @@ func neoForgeVersionsFrom(published []string, prefix, mcVersion string) (loaderV
 	}
 
 	if versions.latest == "" {
-		return loaderVersions{}, fmt.Errorf("no se encontró ninguna versión de NeoForge para Minecraft %s", mcVersion)
+		return loaderVersions{}, i18n.Errorf("no se encontró ninguna versión de NeoForge para Minecraft %s", mcVersion)
 	}
 	return versions, nil
 }
@@ -201,9 +205,9 @@ func versionChoices(available loaderVersions, current string) []versionChoice {
 		choices = append(choices, versionChoice{descriptors: []string{descriptor}, value: value})
 	}
 
-	add("la actual", current)
-	add("la más reciente", available.latest)
-	add("la estable", available.stable)
+	add(i18n.Mark("la actual"), current)
+	add(i18n.Mark("la más reciente"), available.latest)
+	add(i18n.Mark("la estable"), available.stable)
 
 	return choices
 }
@@ -220,13 +224,13 @@ func promptLoaderVersion(reader *bufio.Reader, label string, available loaderVer
 		notes[i] = joinDescriptors(choice.descriptors)
 	}
 
-	fmt.Printf("\n[?] Versión de %s:\n", label)
+	i18n.Printf("\n[?] Versión de %s:\n", label)
 	fmt.Print(prompt.Options("  ", labels, notes))
-	fmt.Printf("  %d) Escribir una versión\n", customOption)
-	fmt.Printf("  %d) Cancelar\n", cancelOption)
+	i18n.Printf("  %d) Escribir una versión\n", customOption)
+	i18n.Printf("  %d) Cancelar\n", cancelOption)
 
 	// Enter elige la primera, que es la actual si se ofrece
-	enterHint := "Enter elige " + choices[0].descriptors[0]
+	enterHint := i18n.S("Enter elige %s", i18n.Translate(choices[0].descriptors[0]))
 	if choices[0].descriptors[0] == "la actual" {
 		enterHint = prompt.EnterKeepsCurrent
 	}
@@ -235,7 +239,7 @@ func promptLoaderVersion(reader *bufio.Reader, label string, available loaderVer
 	choice := prompt.LoopDefault(reader, promptText, 1, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
 		if err != nil || value < 1 || value > cancelOption {
-			return 0, false, fmt.Sprintf("Opción inválida. Elige un número entre 1 y %d.", cancelOption)
+			return 0, false, i18n.S("Opción inválida. Elige un número entre 1 y %d.", cancelOption)
 		}
 		return value, true, ""
 	})
@@ -250,9 +254,9 @@ func promptLoaderVersion(reader *bufio.Reader, label string, available loaderVer
 }
 
 func promptCustomVersion(reader *bufio.Reader, label string, available loaderVersions) (string, error) {
-	promptText := fmt.Sprintf("[?] Versión de %s", label)
+	promptText := i18n.S("[?] Versión de %s", label)
 	if available.latest != "" {
-		promptText += fmt.Sprintf(" (ej. %s)", available.latest)
+		promptText += i18n.S(" (ej. %s)", available.latest)
 	}
 	promptText += ": "
 
@@ -261,7 +265,7 @@ func promptCustomVersion(reader *bufio.Reader, label string, available loaderVer
 			return "", false, "Ingresa una versión."
 		}
 		if len(available.known) > 0 && !slices.Contains(available.known, input) {
-			return "", false, fmt.Sprintf("%s no publicó esa versión para esta versión de Minecraft.", label)
+			return "", false, i18n.S("%s no publicó esa versión para esta versión de Minecraft.", label)
 		}
 		return input, true, ""
 	})
@@ -295,5 +299,5 @@ func (d *Downloader) Install(loaderType, mcVersion, loaderVersion string) (strin
 		version, err := d.DownloadVanilla(mcVersion)
 		return version, nil, err
 	}
-	return "", nil, fmt.Errorf("tipo de loader desconocido: %s", loaderType)
+	return "", nil, i18n.Errorf("tipo de loader desconocido: %s", loaderType)
 }

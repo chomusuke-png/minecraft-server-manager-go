@@ -6,6 +6,7 @@ import (
 
 	"minecraft-manager/internal/app"
 	"minecraft-manager/internal/config"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/web"
 )
 
@@ -16,6 +17,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("[-] Error cargando configuración global: %v", err)
 	}
+
+	i18n.SetLanguage(cfg.Language)
 
 	// "msm serve" levanta el panel web; sin argumentos sigue el menu de siempre
 	if len(os.Args) > 1 && os.Args[1] == "serve" {

@@ -126,10 +126,10 @@ func Wrap(err error, code string, params Params) *Error {
 	return &Error{Code: code, Params: params, Err: err}
 }
 
-// Error es el texto en el idioma default, para logs y para lo que todavia no
-// sabe traducir
+// Error es el texto en el idioma del programa (SetLanguage), que es el de la
+// consola. el panel no lo usa: traduce con In al idioma de cada navegador
 func (e *Error) Error() string {
-	return e.In(Default)
+	return e.In(Language())
 }
 
 // In es el texto en un idioma

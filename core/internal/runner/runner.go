@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -152,7 +153,7 @@ func (r *Runner) fixMismatchedJava(instanceDir string, meta *instance.InstanceMe
 // os.Stdin a forwardStdin. Sin respuesta se asume que no
 func askYesNo(ask java.AskLine, question string) bool {
 	for {
-		answer, ok := ask(fmt.Sprintf("%s (y/n): ", question))
+		answer, ok := ask(i18n.Translate(question) + " (y/n): ")
 		if !ok {
 			return false
 		}
@@ -234,7 +235,7 @@ func (r *Runner) repairJava(instanceDir string, meta *instance.InstanceMeta, req
 // está consumiendo el canal.
 func askFromStdinLines(lines <-chan string) java.AskLine {
 	return func(promptText string) (string, bool) {
-		fmt.Print(promptText)
+		fmt.Print(i18n.Translate(promptText))
 		line, ok := <-lines
 		if !ok {
 			return "", false

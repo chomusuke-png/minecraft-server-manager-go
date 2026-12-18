@@ -1,8 +1,8 @@
 package downloader
 
 import (
-	"errors"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,12 +37,12 @@ func quiltVersions(mcVersion string) (loaderVersions, error) {
 	// version si lo dice pero viene desordenado. se cruzan los dos
 	var all []QuiltLoader
 	if err := getJSON(quiltLoadersURL, &all); err != nil {
-		return loaderVersions{}, fmt.Errorf("error obteniendo los loaders de Quilt: %w", err)
+		return loaderVersions{}, i18n.Errorf("error obteniendo los loaders de Quilt: %w", err)
 	}
 
 	var compatible []QuiltLoaderForMC
 	if err := getJSON(quiltLoadersForMCURL(mcVersion), &compatible); err != nil {
-		return loaderVersions{}, fmt.Errorf("Quilt no tiene loaders para Minecraft %s: %w", mcVersion, err)
+		return loaderVersions{}, i18n.Errorf("Quilt no tiene loaders para Minecraft %s: %w", mcVersion, err)
 	}
 
 	supported := make(map[string]bool, len(compatible))
@@ -68,7 +68,7 @@ func quiltVersionsFrom(all []QuiltLoader, supported map[string]bool, mcVersion s
 	}
 
 	if versions.latest == "" {
-		return loaderVersions{}, fmt.Errorf("no se encontró ninguna versión de Quilt para Minecraft %s", mcVersion)
+		return loaderVersions{}, i18n.Errorf("no se encontró ninguna versión de Quilt para Minecraft %s", mcVersion)
 	}
 	return versions, nil
 }
@@ -84,7 +84,7 @@ func (d *Downloader) DownloadQuilt(mcVersion string, loaderVersion string) (stri
 
 	var installers []QuiltInstaller
 	if err := getJSON(quiltInstallersURL, &installers); err != nil {
-		return "", nil, fmt.Errorf("error obteniendo los instaladores de Quilt: %w", err)
+		return "", nil, i18n.Errorf("error obteniendo los instaladores de Quilt: %w", err)
 	}
 	installer, err := latestQuiltInstaller(installers)
 	if err != nil {
@@ -112,7 +112,7 @@ func (d *Downloader) DownloadQuilt(mcVersion string, loaderVersion string) (stri
 	// al cambiar desde Paper o Fabric queda su server.jar: se borra antes para
 	// que la verificacion de abajo no lo tome por el vanilla si la descarga falla
 	if err := os.Remove(filepath.Join(d.serverDir, "server.jar")); err != nil && !os.IsNotExist(err) {
-		return "", nil, fmt.Errorf("no se pudo reemplazar el server.jar existente: %w", err)
+		return "", nil, i18n.Errorf("no se pudo reemplazar el server.jar existente: %w", err)
 	}
 
 	if err := d.runQuiltInstaller(mcVersion, loaderVersion); err != nil {
@@ -121,7 +121,7 @@ func (d *Downloader) DownloadQuilt(mcVersion string, loaderVersion string) (stri
 
 	for _, required := range []string{quiltLaunchJar, "server.jar"} {
 		if !fileExists(filepath.Join(d.serverDir, required)) {
-			return "", nil, fmt.Errorf("el instalador de Quilt terminó pero no dejó %s", required)
+			return "", nil, i18n.Errorf("el instalador de Quilt terminó pero no dejó %s", required)
 		}
 	}
 
@@ -136,7 +136,7 @@ func latestQuiltInstaller(installers []QuiltInstaller) (QuiltInstaller, error) {
 			return installer, nil
 		}
 	}
-	return QuiltInstaller{}, errors.New("la API de Quilt no devolvió ningún instalador")
+	return QuiltInstaller{}, i18n.Errorf("la API de Quilt no devolvió ningún instalador")
 }
 
 func (d *Downloader) runQuiltInstaller(mcVersion, loaderVersion string) error {
@@ -153,7 +153,7 @@ func (d *Downloader) runQuiltInstaller(mcVersion, loaderVersion string) error {
 	installer.Stderr = os.Stderr
 
 	if err := installer.Run(); err != nil {
-		return fmt.Errorf("el instalador de Quilt falló: %w", err)
+		return i18n.Errorf("el instalador de Quilt falló: %w", err)
 	}
 	return nil
 }

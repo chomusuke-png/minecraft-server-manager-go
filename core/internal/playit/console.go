@@ -2,8 +2,8 @@ package playit
 
 import (
 	"bytes"
-	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"regexp"
 	"strconv"
 	"strings"
@@ -87,7 +87,7 @@ func (f *consoleFilter) filter(rawLine string) string {
 			return ""
 		}
 		f.shownClaims[url] = true
-		return "[!] Playit: abre este link para vincular el agente a tu cuenta: " + url
+		return i18n.Translate("[!] Playit: abre este link para vincular el agente a tu cuenta: ") + url
 	}
 
 	if strings.Contains(strings.ToLower(message), "approved") {
@@ -95,7 +95,7 @@ func (f *consoleFilter) filter(rawLine string) string {
 			return ""
 		}
 		f.approved = true
-		return "[+] Playit: agente vinculado a tu cuenta."
+		return i18n.Translate("[+] Playit: agente vinculado a tu cuenta.")
 	}
 
 	if count := tunnelCount.FindStringSubmatch(message); count != nil {
@@ -105,9 +105,9 @@ func (f *consoleFilter) filter(rawLine string) string {
 		}
 		f.tunnels = tunnels
 		if tunnels == 0 {
-			return "[!] Playit: conectado, pero tu cuenta no tiene túneles. Crea uno para Minecraft Java desde el panel de playit.gg."
+			return i18n.Translate("[!] Playit: conectado, pero tu cuenta no tiene túneles. Crea uno para Minecraft Java desde el panel de playit.gg.")
 		}
-		return fmt.Sprintf("[+] Playit: conectado, %d túnel(es) activo(s).", tunnels)
+		return i18n.S("[+] Playit: conectado, %d túnel(es) activo(s).", tunnels)
 	}
 
 	if level != "WARN" && level != "ERROR" {

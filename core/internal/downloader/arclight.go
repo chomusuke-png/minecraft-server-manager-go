@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"path"
 	"regexp"
 	"slices"
@@ -87,9 +88,9 @@ func arclightBases(mcVersion string) ([]string, error) {
 	var listing ArclightListing
 	if err := getJSON(arclightLoadersURL(mcVersion), &listing); err != nil {
 		if errors.Is(err, httpx.ErrNotFound) {
-			return nil, fmt.Errorf("Arclight no tiene versiones para Minecraft %s", mcVersion)
+			return nil, i18n.Errorf("Arclight no tiene versiones para Minecraft %s", mcVersion)
 		}
-		return nil, fmt.Errorf("error obteniendo las bases de Arclight: %w", err)
+		return nil, i18n.Errorf("error obteniendo las bases de Arclight: %w", err)
 	}
 	return arclightBasesFrom(listing, mcVersion)
 }
@@ -107,7 +108,7 @@ func arclightBasesFrom(listing ArclightListing, mcVersion string) ([]string, err
 		}
 	}
 	if len(bases) == 0 {
-		return nil, fmt.Errorf("Arclight no tiene versiones para Minecraft %s", mcVersion)
+		return nil, i18n.Errorf("Arclight no tiene versiones para Minecraft %s", mcVersion)
 	}
 	return bases, nil
 }
@@ -132,15 +133,15 @@ func promptArclightBase(reader *bufio.Reader, bases []string, current string) (s
 	}
 	notes[defaultOption-1] = note
 
-	fmt.Printf("\n[?] Base de Arclight:\n")
+	i18n.Printf("\n[?] Base de Arclight:\n")
 	fmt.Print(prompt.Options("  ", labels, notes))
-	fmt.Printf("  %d) Cancelar\n", cancelOption)
+	i18n.Printf("  %d) Cancelar\n", cancelOption)
 
 	promptText := prompt.MenuQuestion(cancelOption, enterHint)
 	choice := prompt.LoopDefault(reader, promptText, defaultOption, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
 		if err != nil || value < 1 || value > cancelOption {
-			return 0, false, fmt.Sprintf("Opción inválida. Elige un número entre 1 y %d.", cancelOption)
+			return 0, false, i18n.S("Opción inválida. Elige un número entre 1 y %d.", cancelOption)
 		}
 		return value, true, ""
 	})
@@ -170,7 +171,7 @@ func arclightChannels(mcVersion, base string) (stable, snapshot []ArclightEntry,
 			continue
 		}
 		if err != nil {
-			return nil, nil, fmt.Errorf("error obteniendo las versiones de Arclight: %w", err)
+			return nil, nil, i18n.Errorf("error obteniendo las versiones de Arclight: %w", err)
 		}
 		*target = listing.Files
 	}
@@ -200,7 +201,7 @@ func arclightVersionsFrom(base string, stable, snapshot []ArclightEntry, mcVersi
 	}
 
 	if latest.Name == "" {
-		return loaderVersions{}, fmt.Errorf("no se encontró ninguna versión de Arclight sobre %s para Minecraft %s", arclightBaseLabels[base], mcVersion)
+		return loaderVersions{}, i18n.Errorf("no se encontró ninguna versión de Arclight sobre %s para Minecraft %s", arclightBaseLabels[base], mcVersion)
 	}
 
 	versions.latest = arclightVersionValue(base, latest.Name)
@@ -213,7 +214,7 @@ func arclightVersionsFrom(base string, stable, snapshot []ArclightEntry, mcVersi
 func (d *Downloader) DownloadArclight(mcVersion, version string) (string, error) {
 	base, build, ok := splitArclightVersion(version)
 	if !ok {
-		return "", fmt.Errorf("versión de Arclight inválida: %s (se espera <base>-<versión>, ej. neoforge-1.0.1-8ec9529)", version)
+		return "", i18n.Errorf("versión de Arclight inválida: %s (se espera <base>-<versión>, ej. neoforge-1.0.1-8ec9529)", version)
 	}
 
 	logx.Info("Buscando Arclight %s sobre %s para %s...", build, arclightBaseLabels[base], mcVersion)
@@ -224,7 +225,7 @@ func (d *Downloader) DownloadArclight(mcVersion, version string) (string, error)
 	}
 	entry, found := findArclightEntry(build, stable, snapshot)
 	if !found {
-		return "", fmt.Errorf("Arclight no publicó la versión %s sobre %s para Minecraft %s", build, arclightBaseLabels[base], mcVersion)
+		return "", i18n.Errorf("Arclight no publicó la versión %s sobre %s para Minecraft %s", build, arclightBaseLabels[base], mcVersion)
 	}
 
 	// el permlink apunta al objeto por su sha1, asi que sirve como checksum

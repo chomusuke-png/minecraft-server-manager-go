@@ -2,6 +2,7 @@ package downloader
 
 import (
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"strconv"
 
 	"minecraft-manager/internal/prompt"
@@ -17,13 +18,13 @@ type Loader struct {
 }
 
 var Loaders = []Loader{
-	{Type: "paper", Label: "Paper", Supports: "plugins"},
-	{Type: "fabric", Label: "Fabric", Supports: "mods"},
-	{Type: "quilt", Label: "Quilt", Supports: "mods (también de Fabric)"},
-	{Type: "forge", Label: "Forge", Supports: "mods"},
-	{Type: "neoforge", Label: "NeoForge", Supports: "mods"},
-	{Type: "arclight", Label: "Arclight", Supports: "plugins y mods"},
-	{Type: "vanilla", Label: "Vanilla", Supports: "sin plugins ni mods"},
+	{Type: "paper", Label: "Paper", Supports: i18n.Mark("plugins")},
+	{Type: "fabric", Label: "Fabric", Supports: i18n.Mark("mods")},
+	{Type: "quilt", Label: "Quilt", Supports: i18n.Mark("mods (también de Fabric)")},
+	{Type: "forge", Label: "Forge", Supports: i18n.Mark("mods")},
+	{Type: "neoforge", Label: "NeoForge", Supports: i18n.Mark("mods")},
+	{Type: "arclight", Label: "Arclight", Supports: i18n.Mark("plugins y mods")},
+	{Type: "vanilla", Label: "Vanilla", Supports: i18n.Mark("sin plugins ni mods")},
 }
 
 // LoaderLabel devuelve el nombre para mostrar de un loader
@@ -72,7 +73,7 @@ func loaderOptions(indent, current string) string {
 	labels := make([]string, len(Loaders))
 	notes := make([]string, len(Loaders))
 	for i, loader := range Loaders {
-		labels[i] = fmt.Sprintf("%-*s   %s", width, loader.Label, loader.Supports)
+		labels[i] = fmt.Sprintf("%-*s   %s", width, loader.Label, i18n.Translate(loader.Supports))
 		if loader.Type == current {
 			notes[i] = prompt.OriginCurrent
 		}

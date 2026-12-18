@@ -1,7 +1,6 @@
 package instance
 
 import (
-	"errors"
 	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
@@ -11,8 +10,8 @@ import (
 )
 
 var (
-	ErrExists   = errors.New("la instancia ya existe")
-	ErrNotFound = errors.New("la instancia no existe")
+	ErrExists   = i18n.Static("la instancia ya existe")
+	ErrNotFound = i18n.Static("la instancia no existe")
 )
 
 // DefaultTunnel es el tunel de una instancia que no guardo ninguno, ya sea

@@ -4,6 +4,7 @@ package playit
 
 import (
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"os"
 	"os/exec"
@@ -32,12 +33,12 @@ func launch(absolutePlayitPath string) (int, error) {
 
 	output, err := cmd.Output()
 	if err != nil {
-		return 0, fmt.Errorf("error al lanzar ventana de playit: %w", err)
+		return 0, i18n.Errorf("error al lanzar ventana de playit: %w", err)
 	}
 
 	pid, err := strconv.Atoi(strings.TrimSpace(string(output)))
 	if err != nil {
-		return 0, fmt.Errorf("no se pudo obtener el PID de playit: %w", err)
+		return 0, i18n.Errorf("no se pudo obtener el PID de playit: %w", err)
 	}
 	return pid, nil
 }
@@ -68,7 +69,7 @@ func launchHeadless(absolutePlayitPath string) (int, error) {
 
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
 	if err != nil {
-		return 0, fmt.Errorf("no se pudo abrir %s: %w", logPath, err)
+		return 0, i18n.Errorf("no se pudo abrir %s: %w", logPath, err)
 	}
 
 	cmd := exec.Command(absolutePlayitPath, "--stdout")
@@ -79,7 +80,7 @@ func launchHeadless(absolutePlayitPath string) (int, error) {
 
 	if err := cmd.Start(); err != nil {
 		logFile.Close()
-		return 0, fmt.Errorf("error al lanzar playit: %w", err)
+		return 0, i18n.Errorf("error al lanzar playit: %w", err)
 	}
 	go func() {
 		cmd.Wait()

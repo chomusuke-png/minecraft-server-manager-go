@@ -94,6 +94,11 @@ func TestErrorKeepsCauseAndTranslates(t *testing.T) {
 		t.Errorf("got %q", err.In("en"))
 	}
 	if err.Error() != err.In(Default) {
-		t.Error("Error() deberia ser el idioma default")
+		t.Error("sin SetLanguage, Error() deberia ser el idioma default")
+	}
+	SetLanguage("en")
+	defer SetLanguage(Default)
+	if err.Error() != err.In("en") {
+		t.Errorf("Error() deberia seguir el idioma del programa, got %q", err.Error())
 	}
 }

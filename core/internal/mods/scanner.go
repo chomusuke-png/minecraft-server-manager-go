@@ -3,8 +3,8 @@ package mods
 import (
 	"archive/zip"
 	"encoding/json"
-	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"os"
 	"path/filepath"
@@ -145,7 +145,7 @@ func readJarEntry(jarPath, name string) ([]byte, error) {
 		defer entryReader.Close()
 		return io.ReadAll(entryReader)
 	}
-	return nil, fmt.Errorf("%s no encontrado", name)
+	return nil, i18n.Errorf("%s no encontrado", name)
 }
 
 func getFabricModEnvironment(jarPath string) (string, error) {

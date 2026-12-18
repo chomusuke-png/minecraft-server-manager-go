@@ -2,9 +2,9 @@ package playit
 
 import (
 	"encoding/json"
-	"fmt"
 	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/config"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
 	"time"
@@ -47,7 +47,7 @@ func Acquire(cfg *config.Config) error {
 	if reg.PlayitPID == 0 {
 		absolutePlayitPath, err := filepath.Abs(cfg.PlayitPath)
 		if err != nil {
-			return fmt.Errorf("error obteniendo ruta absoluta: %w", err)
+			return i18n.Errorf("error obteniendo ruta absoluta: %w", err)
 		}
 
 		pid, err := launch(absolutePlayitPath)
@@ -152,7 +152,7 @@ func lock() (unlock func(), err error) {
 		}
 
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("no se pudo obtener el lock de %s", lockPath)
+			return nil, i18n.Errorf("no se pudo obtener el lock de %s", lockPath)
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

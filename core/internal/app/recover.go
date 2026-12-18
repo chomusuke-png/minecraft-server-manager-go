@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"minecraft-manager/internal/i18n"
 
 	"minecraft-manager/internal/downloader"
 	"minecraft-manager/internal/instance"
@@ -52,9 +53,9 @@ func recoverLoaderInstall(reader *bufio.Reader, dir string) bool {
 }
 
 func describeDetectedLoader(detected *downloader.DetectedLoader, missingMeta bool) {
-	situation := "Esta instancia no tiene instance.json"
+	situation := i18n.Translate("Esta instancia no tiene instance.json")
 	if !missingMeta {
-		situation = "El instance.json de esta instancia no tiene el comando de arranque"
+		situation = i18n.Translate("El instance.json de esta instancia no tiene el comando de arranque")
 	}
 
 	label, known := downloader.LoaderLabel(detected.LoaderType)

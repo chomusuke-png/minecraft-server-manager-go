@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"minecraft-manager/internal/downloader"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/logx"
@@ -16,14 +17,14 @@ import (
 func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) error {
 	meta, err := instance.LoadMeta(instanceDir)
 	if err != nil {
-		return fmt.Errorf(
+		return i18n.Errorf(
 			"instancia sin metadata: %w\nTip: las instancias creadas antes de esta versión no tienen instance.json.\nPuedes crearlo manualmente con el formato: {\"loader_type\": \"paper\", \"mc_version\": \"1.20.1\", \"ram_gb\": 4}",
 			err,
 		)
 	}
 
 	if meta.LoaderType == "" || meta.MCVersion == "" {
-		return fmt.Errorf(
+		return i18n.Errorf(
 			"metadata incompleta: loader_type='%s', mc_version='%s'\n"+
 				"La instancia puede haberse creado sin completar la descarga del JAR.\n"+
 				"Edita instance.json manualmente o elimina la instancia y vuelve a crearla.",
@@ -119,7 +120,7 @@ func preferredJava(meta *instance.InstanceMeta, globalJavaPath string) string {
 }
 
 func promptLoaderType(reader *bufio.Reader, current string) string {
-	fmt.Printf("\n[?] Tipo de loader:\n")
+	i18n.Printf("\n[?] Tipo de loader:\n")
 	downloader.PrintLoaderOptions("  ", current)
 
 	parse := func(input string) (string, bool, string) {

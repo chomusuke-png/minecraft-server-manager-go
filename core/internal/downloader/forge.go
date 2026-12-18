@@ -1,7 +1,7 @@
 package downloader
 
 import (
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,7 +49,7 @@ func (d *Downloader) installForgeLike(spec forgeLikeSpec, fullVersion string) ([
 	installer.Stderr = os.Stderr
 
 	if err := installer.Run(); err != nil {
-		return nil, fmt.Errorf("el instalador falló: %w", err)
+		return nil, i18n.Errorf("el instalador falló: %w", err)
 	}
 
 	launchArgs, err := d.resolveForgeLikeLaunch(spec, fullVersion)
@@ -78,12 +78,12 @@ func (d *Downloader) resolveForgeLikeLaunch(spec forgeLikeSpec, fullVersion stri
 	}
 
 	if spec.legacyJarPrefix == "" {
-		return nil, fmt.Errorf("el instalador terminó pero no se encontró el args file de %s", fullVersion)
+		return nil, i18n.Errorf("el instalador terminó pero no se encontró el args file de %s", fullVersion)
 	}
 
 	legacyJar := d.findForgeLikeLegacyJar(spec, fullVersion)
 	if legacyJar == "" {
-		return nil, fmt.Errorf(
+		return nil, i18n.Errorf(
 			"el instalador terminó pero no se encontró ni el args file ni un jar ejecutable de %s",
 			fullVersion,
 		)
@@ -94,10 +94,10 @@ func (d *Downloader) resolveForgeLikeLaunch(spec forgeLikeSpec, fullVersion stri
 	target := filepath.Join(d.serverDir, "server.jar")
 	// os.Rename no sobreescribe en Windows
 	if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
-		return nil, fmt.Errorf("no se pudo reemplazar el server.jar existente: %w", err)
+		return nil, i18n.Errorf("no se pudo reemplazar el server.jar existente: %w", err)
 	}
 	if err := os.Rename(filepath.Join(d.serverDir, legacyJar), target); err != nil {
-		return nil, fmt.Errorf("no se pudo renombrar %s a server.jar: %w", legacyJar, err)
+		return nil, i18n.Errorf("no se pudo renombrar %s a server.jar: %w", legacyJar, err)
 	}
 
 	logx.Detail("Renombrado a server.jar.")

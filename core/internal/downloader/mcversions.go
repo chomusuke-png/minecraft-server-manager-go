@@ -2,7 +2,7 @@ package downloader
 
 import (
 	"bufio"
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"regexp"
 	"slices"
 	"strconv"
@@ -46,12 +46,12 @@ var mcVersionResolvers = map[string]func() (mcVersions, error){
 func ChooseMCVersion(reader *bufio.Reader, loaderType, current string) (string, error) {
 	label, ok := LoaderLabel(loaderType)
 	if !ok {
-		return "", fmt.Errorf("tipo de loader desconocido: %s", loaderType)
+		return "", i18n.Errorf("tipo de loader desconocido: %s", loaderType)
 	}
 
 	resolver, ok := mcVersionResolvers[loaderType]
 	if !ok {
-		return "", fmt.Errorf("tipo de loader desconocido: %s", loaderType)
+		return "", i18n.Errorf("tipo de loader desconocido: %s", loaderType)
 	}
 
 	logx.Info("\nBuscando las versiones de Minecraft que soporta %s...", label)
@@ -75,7 +75,7 @@ func promptMCVersion(reader *bufio.Reader, label string, available mcVersions, c
 		logx.Warn("%s no soporta la versión actual (%s): hay que escribir otra.", label, current)
 	}
 
-	promptText := fmt.Sprintf("[?] Versión de Minecraft para %s%s", label, mcVersionRange(available))
+	promptText := i18n.S("[?] Versión de Minecraft para %s%s", label, mcVersionRange(available))
 	if defaultVersion != "" {
 		origin := prompt.OriginNewest
 		if current != "" {
@@ -130,15 +130,15 @@ func mcVersionRange(available mcVersions) string {
 	newest := available.stable[0]
 	oldest := available.stable[len(available.stable)-1]
 	if newest == oldest {
-		return fmt.Sprintf(" (sólo %s)", newest)
+		return i18n.S(" (sólo %s)", newest)
 	}
-	return fmt.Sprintf(" (%s a %s)", oldest, newest)
+	return i18n.S(" (%s a %s)", oldest, newest)
 }
 
 func unsupportedMCVersionMessage(label, input string, available mcVersions) string {
-	message := fmt.Sprintf("%s no publicó %s.", label, input)
+	message := i18n.S("%s no publicó %s.", label, input)
 	if closest := closestMCVersions(input, available.stable, 3); len(closest) > 0 {
-		message += " Las más cercanas: " + strings.Join(closest, ", ")
+		message += i18n.Translate(" Las más cercanas: ") + strings.Join(closest, ", ")
 	}
 	return message
 }
@@ -189,7 +189,7 @@ func mcVersionLine(version string) string {
 // promptFreeMCVersion es el camino de siempre, sin lista contra la cual validar
 func promptFreeMCVersion(reader *bufio.Reader, current string) (string, error) {
 	if current != "" {
-		promptText := "[?] Versión de Minecraft" + prompt.Default(prompt.OriginCurrent, current) + ": "
+		promptText := i18n.Translate("[?] Versión de Minecraft") + prompt.Default(prompt.OriginCurrent, current) + ": "
 		return prompt.LoopDefault(reader, promptText, current, func(input string) (string, bool, string) {
 			return input, true, ""
 		}), nil
@@ -284,7 +284,7 @@ func flaggedMCVersionsFrom(games []FlaggedGameVersion, label string) (mcVersions
 		}
 	}
 	if len(versions.stable) == 0 {
-		return mcVersions{}, fmt.Errorf("%s no publicó ninguna versión estable de Minecraft", label)
+		return mcVersions{}, i18n.Errorf("%s no publicó ninguna versión estable de Minecraft", label)
 	}
 	return versions, nil
 }
@@ -392,7 +392,7 @@ func vanillaMCVersionsFrom(manifest MojangManifest) (mcVersions, error) {
 		}
 	}
 	if len(versions.stable) == 0 {
-		return mcVersions{}, fmt.Errorf("el manifest de Mojang no trae ninguna release")
+		return mcVersions{}, i18n.Errorf("el manifest de Mojang no trae ninguna release")
 	}
 	return versions, nil
 }
@@ -405,7 +405,7 @@ func releasesAsMCVersions(all []string, label string) (mcVersions, error) {
 	slices.Sort(known)
 	versions := mcVersions{stable: sortedMCReleases(all), known: slices.Compact(known)}
 	if len(versions.stable) == 0 {
-		return mcVersions{}, fmt.Errorf("%s no publicó ninguna versión de Minecraft", label)
+		return mcVersions{}, i18n.Errorf("%s no publicó ninguna versión de Minecraft", label)
 	}
 	return versions, nil
 }

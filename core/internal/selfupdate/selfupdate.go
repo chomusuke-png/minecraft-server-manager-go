@@ -1,7 +1,7 @@
 package selfupdate
 
 import (
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -73,7 +73,7 @@ func parseVersion(tag string) (major, minor, patch int, ok bool) {
 // assetName devuelve el nombre del binario que corresponde a este SO
 func assetName() (string, error) {
 	if runtime.GOARCH != "amd64" {
-		return "", fmt.Errorf("no hay build automática de msm para %s/%s, compila desde el código fuente", runtime.GOOS, runtime.GOARCH)
+		return "", i18n.Errorf("no hay build automática de msm para %s/%s, compila desde el código fuente", runtime.GOOS, runtime.GOARCH)
 	}
 
 	switch runtime.GOOS {
@@ -82,7 +82,7 @@ func assetName() (string, error) {
 	case "linux":
 		return "msm-linux-amd64", nil
 	default:
-		return "", fmt.Errorf("autoactualización no soportada en %s", runtime.GOOS)
+		return "", i18n.Errorf("autoactualización no soportada en %s", runtime.GOOS)
 	}
 }
 
@@ -100,7 +100,7 @@ func Apply(rel *Release) error {
 		}
 	}
 	if downloadURL == "" {
-		return fmt.Errorf("el release %s no tiene un binario '%s'", rel.Tag, name)
+		return i18n.Errorf("el release %s no tiene un binario '%s'", rel.Tag, name)
 	}
 
 	currentExe, err := os.Executable()
@@ -128,7 +128,7 @@ func Apply(rel *Release) error {
 	if runtime.GOOS != "windows" {
 		if err := os.Chmod(newPath, 0755); err != nil {
 			os.Remove(newPath)
-			return fmt.Errorf("no se pudo marcar el binario nuevo como ejecutable: %w", err)
+			return i18n.Errorf("no se pudo marcar el binario nuevo como ejecutable: %w", err)
 		}
 	}
 
@@ -139,12 +139,12 @@ func swap(currentExe, newPath, oldPath string) error {
 	os.Remove(oldPath)
 
 	if err := os.Rename(currentExe, oldPath); err != nil {
-		return fmt.Errorf("no se pudo mover el binario en uso: %w", err)
+		return i18n.Errorf("no se pudo mover el binario en uso: %w", err)
 	}
 
 	if err := os.Rename(newPath, currentExe); err != nil {
 		os.Rename(oldPath, currentExe)
-		return fmt.Errorf("no se pudo instalar el binario nuevo: %w", err)
+		return i18n.Errorf("no se pudo instalar el binario nuevo: %w", err)
 	}
 
 	return nil

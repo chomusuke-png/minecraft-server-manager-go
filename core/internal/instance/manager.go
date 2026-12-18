@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"minecraft-manager/internal/approot"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
 	"os"
@@ -42,15 +43,15 @@ func GetAvailableInstances() ([]string, error) {
 func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
 	name, ok := prompt.Loop(reader, "\n[?] Nombre para la nueva instancia (sin espacios): ", func(input string) (string, bool, string) {
 		if err := ValidateName(input); err != nil {
-			return "", false, err.Error() + " Entrada incorrecta, reintente."
+			return "", false, err.Error() + i18n.Translate(" Entrada incorrecta, reintente.")
 		}
 		if _, err := os.Stat(Dir(input)); err == nil {
-			return "", false, fmt.Sprintf("La instancia '%s' ya existe. Entrada incorrecta, reintente.", input)
+			return "", false, i18n.S("La instancia '%s' ya existe. Entrada incorrecta, reintente.", input)
 		}
 		return input, true, ""
 	})
 	if !ok {
-		return "", fmt.Errorf("no se pudo leer la entrada")
+		return "", i18n.Errorf("no se pudo leer la entrada")
 	}
 
 	ramGB := promptRAM(reader, defaultRAMGB)
@@ -66,7 +67,7 @@ func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
 }
 
 func promptRAM(reader *bufio.Reader, defaultValue int) int {
-	promptText := "[?] RAM asignada en GB" + prompt.Default(prompt.OriginDefault, defaultValue) + ": "
+	promptText := i18n.Translate("[?] RAM asignada en GB") + prompt.Default(prompt.OriginDefault, defaultValue) + ": "
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
 		if err != nil || value <= 0 {
@@ -80,7 +81,7 @@ func DeleteInstance(reader *bufio.Reader, instancePath string) error {
 	name := filepath.Base(instancePath)
 
 	logx.Warn("\nEsto borra '%s' por completo (mundo, backups, todo). No se puede deshacer.", instancePath)
-	confirmed, ok := prompt.Loop(reader, fmt.Sprintf("[?] Escribe '%s' para confirmar (Enter para cancelar): ", name), func(input string) (bool, bool, string) {
+	confirmed, ok := prompt.Loop(reader, i18n.S("[?] Escribe '%s' para confirmar (Enter para cancelar): ", name), func(input string) (bool, bool, string) {
 		if input == "" {
 			return false, true, ""
 		}
@@ -95,7 +96,7 @@ func DeleteInstance(reader *bufio.Reader, instancePath string) error {
 	}
 
 	if err := os.RemoveAll(instancePath); err != nil {
-		return fmt.Errorf("no se pudo borrar '%s': %w", instancePath, err)
+		return i18n.Errorf("no se pudo borrar '%s': %w", instancePath, err)
 	}
 
 	logx.Success("Instancia '%s' borrada.", name)
@@ -103,7 +104,7 @@ func DeleteInstance(reader *bufio.Reader, instancePath string) error {
 }
 
 // instanceColumns son los encabezados de la tabla de instancias del menu
-var instanceColumns = []string{"NOMBRE", "MINECRAFT", "LOADER", "VERSION", "RAM", "PUERTO", "TUNEL"}
+var instanceColumns = []string{i18n.Mark("NOMBRE"), "MINECRAFT", "LOADER", i18n.Mark("VERSION"), "RAM", i18n.Mark("PUERTO"), i18n.Mark("TUNEL")}
 
 // FormatInstanceTable arma la tabla de instancias
 func FormatInstanceTable(names []string) (string, []string) {
@@ -112,9 +113,14 @@ func FormatInstanceTable(names []string) (string, []string) {
 		cells = append(cells, instanceCells(name))
 	}
 
-	widths := make([]int, len(instanceColumns))
+	columns := make([]string, len(instanceColumns))
 	for i, column := range instanceColumns {
-		widths[i] = len(column)
+		columns[i] = i18n.Translate(column)
+	}
+
+	widths := make([]int, len(columns))
+	for i, column := range columns {
+		widths[i] = utf8.RuneCountInString(column)
 	}
 	for _, row := range cells {
 		for i, value := range row {
@@ -128,7 +134,7 @@ func FormatInstanceTable(names []string) (string, []string) {
 	for _, row := range cells {
 		rows = append(rows, joinColumns(row, widths))
 	}
-	return joinColumns(instanceColumns, widths), rows
+	return joinColumns(columns, widths), rows
 }
 
 // instanceCells lee los datos de una instancia y devuelve el valor de cada
@@ -180,9 +186,9 @@ func joinColumns(values []string, widths []int) string {
 
 func PromptRAMUpdate(reader *bufio.Reader, current int) int {
 	// 0 es usar el valor global de config.json
-	promptText := "[?] RAM asignada en GB" + prompt.Default(prompt.OriginCurrent, current) + ": "
+	promptText := i18n.Translate("[?] RAM asignada en GB") + prompt.Default(prompt.OriginCurrent, current) + ": "
 	if current == 0 {
-		promptText = "[?] RAM asignada en GB [global de config.json]: "
+		promptText = i18n.Mark("[?] RAM asignada en GB [global de config.json]: ")
 	}
 
 	return prompt.LoopDefault(reader, promptText, current, func(input string) (int, bool, string) {
@@ -201,13 +207,13 @@ var tunnelProviders = []struct {
 }{
 	{"playit", "Playit"},
 	{"ngrok", "ngrok"},
-	{"none", "Ninguno"},
+	{"none", i18n.Mark("Ninguno")},
 }
 
 const recommendedTunnel = DefaultTunnel
 
 func PromptTunnelProvider(reader *bufio.Reader) string {
-	fmt.Println("\n[?] Túnel para exponer el servidor a internet:")
+	i18n.Println("\n[?] Túnel para exponer el servidor a internet:")
 	return promptTunnel(reader, "")
 }
 
@@ -216,7 +222,7 @@ func PromptTunnelProviderUpdate(reader *bufio.Reader, current string) string {
 		current = recommendedTunnel
 	}
 
-	fmt.Println("\n[?] Túnel:")
+	i18n.Println("\n[?] Túnel:")
 	return promptTunnel(reader, current)
 }
 
@@ -229,11 +235,11 @@ func promptTunnel(reader *bufio.Reader, current string) string {
 		labels[i] = provider.label
 		switch {
 		case provider.value == recommendedTunnel && provider.value == current:
-			notes[i] = "recomendado y actual"
+			notes[i] = i18n.Mark("recomendado y actual")
 		case provider.value == recommendedTunnel:
-			notes[i] = "recomendado"
+			notes[i] = i18n.Mark("recomendado")
 		case provider.value == current:
-			notes[i] = "actual"
+			notes[i] = i18n.Mark("actual")
 		}
 	}
 	fmt.Print(prompt.Options("  ", labels, notes))
@@ -254,9 +260,9 @@ func promptTunnel(reader *bufio.Reader, current string) string {
 }
 
 func PromptBackupKeepMinUpdate(reader *bufio.Reader, current int) int {
-	promptText := "[?] Mínimo de backups a conservar (0 = el global)" + prompt.Default(prompt.OriginCurrent, current) + ": "
+	promptText := i18n.Translate("[?] Mínimo de backups a conservar (0 = el global)") + prompt.Default(prompt.OriginCurrent, current) + ": "
 	if current == 0 {
-		promptText = "[?] Mínimo de backups a conservar (0 = el global) [global de config.json]: "
+		promptText = i18n.Mark("[?] Mínimo de backups a conservar (0 = el global) [global de config.json]: ")
 	}
 
 	return prompt.LoopDefault(reader, promptText, current, func(input string) (int, bool, string) {

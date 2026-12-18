@@ -2,9 +2,9 @@ package backup
 
 import (
 	"archive/zip"
-	"fmt"
 	"io"
 	"minecraft-manager/internal/approot"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"os"
 	"path/filepath"
@@ -78,7 +78,7 @@ func (bm *BackupManager) CreateBackup() error {
 func (bm *BackupManager) writeBackup(zipPath string, existingDirs []string) error {
 	file, err := os.Create(zipPath)
 	if err != nil {
-		return fmt.Errorf("no se pudo crear archivo zip: %w", err)
+		return i18n.Errorf("no se pudo crear archivo zip: %w", err)
 	}
 
 	zipWriter := zip.NewWriter(file)
@@ -120,7 +120,7 @@ func (bm *BackupManager) writeBackup(zipPath string, existingDirs []string) erro
 		if err != nil {
 			zipWriter.Close()
 			file.Close()
-			return fmt.Errorf("error comprimiendo '%s': %w", dir, err)
+			return i18n.Errorf("error comprimiendo '%s': %w", dir, err)
 		}
 	}
 
@@ -129,18 +129,18 @@ func (bm *BackupManager) writeBackup(zipPath string, existingDirs []string) erro
 	// en disco es un archivo truncado
 	if err := zipWriter.Close(); err != nil {
 		file.Close()
-		return fmt.Errorf("no se pudo finalizar el zip: %w", err)
+		return i18n.Errorf("no se pudo finalizar el zip: %w", err)
 	}
 
 	// sin Sync el zip puede estar solo en el cache del sistema operativo, y a un
 	// backup le importa sobrevivir un corte de luz
 	if err := file.Sync(); err != nil {
 		file.Close()
-		return fmt.Errorf("no se pudo escribir el backup a disco: %w", err)
+		return i18n.Errorf("no se pudo escribir el backup a disco: %w", err)
 	}
 
 	if err := file.Close(); err != nil {
-		return fmt.Errorf("no se pudo cerrar el backup: %w", err)
+		return i18n.Errorf("no se pudo cerrar el backup: %w", err)
 	}
 	return nil
 }

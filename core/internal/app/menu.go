@@ -3,6 +3,7 @@ package app
 import (
 	"bufio"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -83,13 +84,13 @@ func selectInstanceFlow(reader *bufio.Reader, cfg *config.Config, version string
 			if len(instances) == 0 {
 				return menuChoice{}, false, "No hay instancias disponibles para actualizar."
 			}
-			return menuChoice{path: selectExistingInstance(reader, instances, "actualizar"), action: "update"}, true, ""
+			return menuChoice{path: selectExistingInstance(reader, instances, i18n.Mark("actualizar")), action: "update"}, true, ""
 
 		case "D":
 			if len(instances) == 0 {
 				return menuChoice{}, false, "No hay instancias disponibles para borrar."
 			}
-			return menuChoice{path: selectExistingInstance(reader, instances, "borrar"), action: "delete"}, true, ""
+			return menuChoice{path: selectExistingInstance(reader, instances, i18n.Mark("borrar")), action: "delete"}, true, ""
 
 		default:
 			idx, err := strconv.Atoi(choice)
@@ -123,16 +124,16 @@ func printHeader(version string) {
 	}
 
 	fmt.Println("\n" + line)
-	fmt.Printf("%s%s%s\n", title, strings.Repeat(" ", padding), version)
-	fmt.Printf("%spor %s\n", headerMargin, appAuthor)
+	i18n.Printf("%s%s%s\n", title, strings.Repeat(" ", padding), version)
+	i18n.Printf("%spor %s\n", headerMargin, appAuthor)
 	fmt.Println(line)
 }
 
 func printInstances(instances []string) {
-	fmt.Println("\nINSTANCIAS")
+	i18n.Println("\nINSTANCIAS")
 
 	if len(instances) == 0 {
-		fmt.Println("  (no hay instancias creadas)")
+		i18n.Println("  (no hay instancias creadas)")
 		return
 	}
 
@@ -145,18 +146,18 @@ func printInstanceTable(instances []string, indent string) {
 	header, rows := instance.FormatInstanceTable(instances)
 	numberWidth := len(strconv.Itoa(len(instances)))
 
-	fmt.Printf("%s%s%s\n", indent, strings.Repeat(" ", numberWidth+2), header)
+	i18n.Printf("%s%s%s\n", indent, strings.Repeat(" ", numberWidth+2), header)
 	for i, row := range rows {
-		fmt.Printf("%s%*d) %s\n", indent, numberWidth, i+1, row)
+		i18n.Printf("%s%*d) %s\n", indent, numberWidth, i+1, row)
 	}
 }
 
 func printActions() {
-	fmt.Println("\nACCIONES")
-	fmt.Println("  C) crear nueva instancia")
-	fmt.Println("  U) actualizar loader de una instancia")
-	fmt.Println("  D) borrar una instancia")
-	fmt.Println("  Q) salir")
+	i18n.Println("\nACCIONES")
+	i18n.Println("  C) crear nueva instancia")
+	i18n.Println("  U) actualizar loader de una instancia")
+	i18n.Println("  D) borrar una instancia")
+	i18n.Println("  Q) salir")
 }
 
 type menuChoice struct {
@@ -176,7 +177,7 @@ func clearScreen() {
 }
 
 func selectExistingInstance(reader *bufio.Reader, instances []string, purpose string) string {
-	fmt.Printf("\n[?] Selecciona la instancia a %s:\n", purpose)
+	i18n.Printf("\n[?] Selecciona la instancia a %s:\n", i18n.Translate(purpose))
 	printInstanceTable(instances, "  ")
 
 	path, ok := prompt.Loop(reader, "[?] Opción: ", func(input string) (string, bool, string) {

@@ -2,7 +2,7 @@ package instance
 
 import (
 	"encoding/json"
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
 )
@@ -32,7 +32,7 @@ func LoadMeta(instanceDir string) (*InstanceMeta, error) {
 	path := filepath.Join(instanceDir, "instance.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("no se encontró metadata de la instancia: %w", err)
+		return nil, i18n.Errorf("no se encontró metadata de la instancia: %w", err)
 	}
 	var meta InstanceMeta
 	if err := json.Unmarshal(data, &meta); err != nil {

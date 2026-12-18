@@ -4,7 +4,9 @@
 
 Herramienta de línea de comandos (Windows y Linux) que administra servidores de Minecraft: crea instancias, descarga automáticamente el loader que elijas (Paper, Fabric, Quilt, Forge, NeoForge, Arclight o Vanilla), resuelve el Java correcto para cada versión, hace backups del mundo, reinicia el servidor si se cae, y puede exponerlo a internet con un túnel ([Playit.gg](https://playit.gg) o [ngrok](https://ngrok.com), a elección por instancia) sin que tengas que abrir puertos en tu router.
 
-Además del menú de consola trae un **panel web** (`msm serve`) para manejar todos tus servidores desde el navegador, también desde otro dispositivo: crearlos, instalarlos, arrancarlos, ver su consola en vivo y mandarles comandos. Está en español e inglés.
+Además del menú de consola trae un **panel web** (`msm serve`) para manejar todos tus servidores desde el navegador, también desde otro dispositivo: crearlos, instalarlos, arrancarlos, ver su consola en vivo y mandarles comandos.
+
+Todo está en español e inglés: el panel usa el idioma del navegador, y el menú de consola el que elijas en `config.json` (`"language": "en"`) o en Ajustes del panel.
 
 No hace falta tener Go instalado para usarla — descarga el ejecutable ya compilado para Windows o Linux.
 

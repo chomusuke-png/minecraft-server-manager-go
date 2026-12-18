@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"net"
 	"net/http"
 	"os"
@@ -27,7 +28,7 @@ func assetURL() (string, error) {
 	case "amd64", "arm64":
 		arch = runtime.GOARCH
 	default:
-		return "", fmt.Errorf("ngrok no publica un binario para %s/%s", runtime.GOOS, runtime.GOARCH)
+		return "", i18n.Errorf("ngrok no publica un binario para %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 
 	switch runtime.GOOS {
@@ -36,7 +37,7 @@ func assetURL() (string, error) {
 	case "linux":
 		return fmt.Sprintf("https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-%s.tgz", arch), nil
 	default:
-		return "", fmt.Errorf("descarga automática de ngrok no soportada en %s", runtime.GOOS)
+		return "", i18n.Errorf("descarga automática de ngrok no soportada en %s", runtime.GOOS)
 	}
 }
 
@@ -46,11 +47,11 @@ func Download(ngrokPath string) error {
 		return err
 	}
 
-	logx.Info("Downloading ngrok...")
+	logx.Info("Descargando ngrok...")
 
 	if dir := filepath.Dir(ngrokPath); dir != "." {
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			return fmt.Errorf("error creando el directorio: %w", err)
+			return i18n.Errorf("error creando el directorio: %w", err)
 		}
 	}
 
@@ -72,12 +73,12 @@ func Download(ngrokPath string) error {
 		err = extractFirstFileFromTarGz(tmpPath, ngrokPath)
 	}
 	if err != nil {
-		return fmt.Errorf("no se pudo extraer ngrok: %w", err)
+		return i18n.Errorf("no se pudo extraer ngrok: %w", err)
 	}
 
 	if runtime.GOOS != "windows" {
 		if err := os.Chmod(ngrokPath, 0755); err != nil {
-			return fmt.Errorf("no se pudo marcar '%s' como ejecutable: %w", ngrokPath, err)
+			return i18n.Errorf("no se pudo marcar '%s' como ejecutable: %w", ngrokPath, err)
 		}
 	}
 
@@ -92,7 +93,7 @@ func extractFirstFileFromZip(archivePath, destPath string) error {
 	defer reader.Close()
 
 	if len(reader.File) == 0 {
-		return fmt.Errorf("zip vacío")
+		return i18n.Errorf("zip vacío")
 	}
 
 	src, err := reader.File[0].Open()
@@ -130,7 +131,7 @@ func extractFirstFileFromTarGz(archivePath, destPath string) error {
 		return err
 	}
 	if header.Typeflag != tar.TypeReg {
-		return fmt.Errorf("se esperaba un archivo regular en el tar, se encontró %v", header.Typeflag)
+		return i18n.Errorf("se esperaba un archivo regular en el tar, se encontró %v", header.Typeflag)
 	}
 
 	dst, err := os.OpenFile(destPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0755)
@@ -151,7 +152,7 @@ type Tunnel struct {
 
 func Start(instanceDir, ngrokPath, authToken string, localPort int) (*Tunnel, error) {
 	if authToken == "" {
-		return nil, fmt.Errorf(
+		return nil, i18n.Errorf(
 			"falta ngrok_authtoken en config.json (consigue uno en https://dashboard.ngrok.com/get-started/your-authtoken)",
 		)
 	}
@@ -163,7 +164,7 @@ func Start(instanceDir, ngrokPath, authToken string, localPort int) (*Tunnel, er
 
 	webPort, err := freePort()
 	if err != nil {
-		return nil, fmt.Errorf("no se pudo reservar un puerto para la API local de ngrok: %w", err)
+		return nil, i18n.Errorf("no se pudo reservar un puerto para la API local de ngrok: %w", err)
 	}
 
 	configPath := filepath.Join(instanceDir, "ngrok.yml")
@@ -191,7 +192,7 @@ func Start(instanceDir, ngrokPath, authToken string, localPort int) (*Tunnel, er
 		if logFile != nil {
 			logFile.Close()
 		}
-		return nil, fmt.Errorf("error al lanzar ngrok: %w", err)
+		return nil, i18n.Errorf("error al lanzar ngrok: %w", err)
 	}
 
 	publicURL, err := waitForPublicURL(webPort, 20*time.Second)
@@ -252,5 +253,5 @@ func waitForPublicURL(webPort int, timeout time.Duration) (string, error) {
 		time.Sleep(400 * time.Millisecond)
 	}
 
-	return "", fmt.Errorf("ngrok no levantó el túnel a tiempo (revisa ngrok.log en la instancia)")
+	return "", i18n.Errorf("ngrok no levantó el túnel a tiempo (revisa ngrok.log en la instancia)")
 }

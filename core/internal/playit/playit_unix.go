@@ -5,6 +5,7 @@ package playit
 import (
 	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"os"
 	"os/exec"
@@ -50,7 +51,7 @@ func launch(absolutePlayitPath string) (int, error) {
 		if logFile != nil {
 			logFile.Close()
 		}
-		return 0, fmt.Errorf("error al lanzar playit: %w", err)
+		return 0, i18n.Errorf("error al lanzar playit: %w", err)
 	}
 
 	// Nadie más va a esperar a este proceso: si no se cosecha acá, queda

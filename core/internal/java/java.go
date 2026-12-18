@@ -9,6 +9,7 @@ package java
 import (
 	"bufio"
 	"fmt"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -118,13 +119,13 @@ func (r Requirement) Satisfies(major int) bool {
 func (r Requirement) String() string {
 	switch {
 	case r.Min == 0:
-		return "cualquier Java"
+		return i18n.Translate("cualquier Java")
 	case r.Max == 0:
-		return fmt.Sprintf("Java %d o superior", r.Min)
+		return i18n.S("Java %d o superior", r.Min)
 	case r.Max == r.Min:
 		return fmt.Sprintf("Java %d", r.Min)
 	default:
-		return fmt.Sprintf("Java %d a %d", r.Min, r.Max)
+		return i18n.S("Java %d a %d", r.Min, r.Max)
 	}
 }
 
@@ -167,12 +168,12 @@ func DetectMajor(javaPath string) (int, error) {
 	// java -version escribe en stderr, no en stdout.
 	output, err := exec.Command(Absolute(javaPath), "-version").CombinedOutput()
 	if err != nil {
-		return 0, fmt.Errorf("no se pudo ejecutar '%s': %w", javaPath, err)
+		return 0, i18n.Errorf("no se pudo ejecutar '%s': %w", javaPath, err)
 	}
 
 	major, err := parseMajor(output)
 	if err != nil {
-		return 0, fmt.Errorf("no se pudo interpretar la versión de '%s': %w", javaPath, err)
+		return 0, i18n.Errorf("no se pudo interpretar la versión de '%s': %w", javaPath, err)
 	}
 	return major, nil
 }
@@ -182,7 +183,7 @@ func DetectMajor(javaPath string) (int, error) {
 func parseMajor(output []byte) (int, error) {
 	match := reportedVersionPattern.FindSubmatch(output)
 	if match == nil {
-		return 0, fmt.Errorf("formato desconocido: %s", output)
+		return 0, i18n.Errorf("formato desconocido: %s", output)
 	}
 
 	first, err := strconv.Atoi(string(match[1]))
@@ -195,7 +196,7 @@ func parseMajor(output []byte) (int, error) {
 
 	second, err := strconv.Atoi(string(match[2]))
 	if err != nil {
-		return 0, fmt.Errorf("versión legacy ilegible: %s", output)
+		return 0, i18n.Errorf("versión legacy ilegible: %s", output)
 	}
 	return second, nil
 }
@@ -209,7 +210,7 @@ type AskLine func(promptText string) (string, bool)
 // FromReader adapta el bufio.Reader compartido a AskLine.
 func FromReader(reader *bufio.Reader) AskLine {
 	return func(promptText string) (string, bool) {
-		fmt.Print(promptText)
+		fmt.Print(i18n.Translate(promptText))
 		raw, err := reader.ReadString('\n')
 		line := strings.TrimSpace(raw)
 		if err != nil && line == "" {
@@ -284,7 +285,7 @@ func ResolveAuto(req Requirement, candidate string) (string, error) {
 	}
 
 	if !AutoDownloadSupported() {
-		return "", fmt.Errorf("hace falta %s y la descarga automática no está implementada para %s/%s", req, runtime.GOOS, runtime.GOARCH)
+		return "", i18n.Errorf("hace falta %s y la descarga automática no está implementada para %s/%s", req, runtime.GOOS, runtime.GOARCH)
 	}
 
 	path, err := download(req.Min)
@@ -312,9 +313,9 @@ func Repair(ask AskLine, req Requirement) (string, error) {
 // del sistema alcance. Sirve para no romper instancias viejas cuando se actualiza
 // el Java global de la máquina.
 func wantsDedicated(ask AskLine, candidate string, major int) bool {
-	fmt.Println("\n[?] Java para esta instancia:")
-	fmt.Printf("  1) Usar el del sistema ('%s', Java %d)\n", candidate, major)
-	fmt.Println("  2) Instalar un Java dedicado para esta instancia")
+	i18n.Println("\n[?] Java para esta instancia:")
+	i18n.Printf("  1) Usar el del sistema ('%s', Java %d)\n", candidate, major)
+	i18n.Println("  2) Instalar un Java dedicado para esta instancia")
 
 	choice, ok := choose(ask, "\n[?] Opción [1-2]: ", "1", "2")
 	return ok && choice == "2"
@@ -328,18 +329,18 @@ var download = Download
 // cancelar todo, para poder reintentar o indicar una ruta
 func obtain(ask AskLine, req Requirement) (string, error) {
 	for {
-		fmt.Printf("\n[?] ¿Cómo conseguir %s?\n", req)
+		i18n.Printf("\n[?] ¿Cómo conseguir %s?\n", req)
 		if AutoDownloadSupported() {
-			fmt.Printf("  1) Descargarlo automáticamente de Adoptium (queda en runtimes/)\n")
+			i18n.Printf("  1) Descargarlo automáticamente de Adoptium (queda en runtimes/)\n")
 		} else {
-			fmt.Printf("  1) (no disponible: la descarga automática no está implementada para %s/%s)\n", runtime.GOOS, runtime.GOARCH)
+			i18n.Printf("  1) (no disponible: la descarga automática no está implementada para %s/%s)\n", runtime.GOOS, runtime.GOARCH)
 		}
-		fmt.Println("  2) Indicar la ruta a un Java que ya tengas instalado")
-		fmt.Println("  3) Cancelar")
+		i18n.Println("  2) Indicar la ruta a un Java que ya tengas instalado")
+		i18n.Println("  3) Cancelar")
 
 		choice, ok := choose(ask, "\n[?] Opción [1-3]: ", "1", "2", "3")
 		if !ok || choice == "3" {
-			return "", fmt.Errorf("hace falta %s para esta instancia", req)
+			return "", i18n.Errorf("hace falta %s para esta instancia", req)
 		}
 
 		if choice == "2" {
@@ -362,10 +363,10 @@ func obtain(ask AskLine, req Requirement) (string, error) {
 
 func askManualPath(ask AskLine, req Requirement) (string, error) {
 	for {
-		promptText := fmt.Sprintf("[?] Ruta al ejecutable de %s (vacío para cancelar): ", req)
+		promptText := i18n.S("[?] Ruta al ejecutable de %s (vacío para cancelar): ", req)
 		path, ok := ask(promptText)
 		if !ok || path == "" {
-			return "", fmt.Errorf("hace falta %s para esta instancia", req)
+			return "", i18n.Errorf("hace falta %s para esta instancia", req)
 		}
 
 		// Arrastrar desde el explorador de Windows pega la ruta entre comillas.

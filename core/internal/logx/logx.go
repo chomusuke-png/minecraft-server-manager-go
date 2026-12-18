@@ -6,6 +6,8 @@ package logx
 import (
 	"fmt"
 	"strings"
+
+	"minecraft-manager/internal/i18n"
 )
 
 func Info(format string, args ...any) {
@@ -27,10 +29,13 @@ func Error(format string, args ...any) {
 // Detail imprime una línea indentada, usada para sub-ítems de un mensaje
 // previo (ej. cada mod deshabilitado o backup eliminado).
 func Detail(format string, args ...any) {
-	fmt.Printf("    -> "+format+"\n", args...)
+	fmt.Printf("    -> "+i18n.Translate(format)+"\n", args...)
 }
 
+// los formatos se traducen antes de llenarlos: el texto en español es la clave
+// del catalogo del CLI
 func print(prefix, format string, args ...any) {
+	format = i18n.Translate(format)
 	if strings.HasPrefix(format, "\n") {
 		fmt.Println()
 		format = strings.TrimPrefix(format, "\n")

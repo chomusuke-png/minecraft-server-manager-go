@@ -18,10 +18,10 @@ type worldType struct {
 }
 
 var worldTypes = []worldType{
-	{"normal", "Normal", "minecraft:normal", "default"},
-	{"flat", "Plano (superflat)", "minecraft:flat", "flat"},
-	{"large_biomes", "Biomas grandes", "minecraft:large_biomes", "largeBiomes"},
-	{"amplified", "Amplificado", "minecraft:amplified", "amplified"},
+	{"normal", i18n.Mark("Normal"), "minecraft:normal", "default"},
+	{"flat", i18n.Mark("Plano (superflat)"), "minecraft:flat", "flat"},
+	{"large_biomes", i18n.Mark("Biomas grandes"), "minecraft:large_biomes", "largeBiomes"},
+	{"amplified", i18n.Mark("Amplificado"), "minecraft:amplified", "amplified"},
 }
 
 // WorldTypeKeys son los tipos de mundo que se pueden elegir, en el orden del menu
@@ -45,7 +45,7 @@ func LevelType(key, mcVersion string) (string, error) {
 }
 
 func promptWorldType(reader *bufio.Reader, mcVersion string) string {
-	fmt.Println("\n[?] Tipo de mundo:")
+	i18n.Println("\n[?] Tipo de mundo:")
 	labels := make([]string, len(worldTypes))
 	for i, wt := range worldTypes {
 		labels[i] = wt.label
@@ -56,7 +56,7 @@ func promptWorldType(reader *bufio.Reader, mcVersion string) string {
 	choice := prompt.LoopDefault(reader, promptText, 1, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
 		if err != nil || value < 1 || value > len(worldTypes) {
-			return 0, false, fmt.Sprintf("Opción inválida. Elige un número entre 1 y %d.", len(worldTypes))
+			return 0, false, i18n.S("Opción inválida. Elige un número entre 1 y %d.", len(worldTypes))
 		}
 		return value, true, ""
 	})

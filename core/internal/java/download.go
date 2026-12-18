@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -60,16 +61,16 @@ func Download(major int) (string, error) {
 
 	var assets []adoptiumAsset
 	if err := httpx.GetJSON(assetsURL, &assets); err != nil {
-		return "", fmt.Errorf("no se pudo consultar Adoptium: %w", err)
+		return "", i18n.Errorf("no se pudo consultar Adoptium: %w", err)
 	}
 	if len(assets) == 0 || assets[0].Binary.Package.Link == "" {
-		return "", fmt.Errorf("Adoptium no tiene un JDK %d para %s/%s", major, osName, arch)
+		return "", i18n.Errorf("Adoptium no tiene un JDK %d para %s/%s", major, osName, arch)
 	}
 	url := assets[0].Binary.Package.Link
 	sha256Hex := assets[0].Binary.Package.Checksum
 
 	if err := os.MkdirAll(destination, 0755); err != nil {
-		return "", fmt.Errorf("no se pudo crear '%s': %w", destination, err)
+		return "", i18n.Errorf("no se pudo crear '%s': %w", destination, err)
 	}
 
 	// Windows publica .zip, el resto .tar.gz.
@@ -83,26 +84,26 @@ func Download(major int) (string, error) {
 	archivePath := filepath.Join(destination, "jdk"+archiveExt)
 	logx.Info("Descargando Java %d desde Adoptium...", major)
 	if err := httpx.DownloadVerified(url, archivePath, "sha256", sha256Hex); err != nil {
-		return "", fmt.Errorf("no se pudo descargar Java %d: %w", major, err)
+		return "", i18n.Errorf("no se pudo descargar Java %d: %w", major, err)
 	}
 	defer os.Remove(archivePath)
 
 	logx.Info("Descomprimiendo Java %d...", major)
 	if err := extract(archivePath, destination); err != nil {
-		return "", fmt.Errorf("no se pudo descomprimir Java %d: %w", major, err)
+		return "", i18n.Errorf("no se pudo descomprimir Java %d: %w", major, err)
 	}
 
 	javaPath := findJavaBinary(destination)
 	if javaPath == "" {
-		return "", fmt.Errorf("se descomprimió Java %d pero no se encontró %s dentro de '%s'", major, binaryName(), destination)
+		return "", i18n.Errorf("se descomprimió Java %d pero no se encontró %s dentro de '%s'", major, binaryName(), destination)
 	}
 
 	detected, err := DetectMajor(javaPath)
 	if err != nil {
-		return "", fmt.Errorf("el Java descargado no se puede ejecutar: %w", err)
+		return "", i18n.Errorf("el Java descargado no se puede ejecutar: %w", err)
 	}
 	if detected != major {
-		return "", fmt.Errorf("se pidió Java %d pero el descargado reporta %d", major, detected)
+		return "", i18n.Errorf("se pidió Java %d pero el descargado reporta %d", major, detected)
 	}
 
 	logx.Success("Java %d instalado en '%s'.", major, javaPath)
@@ -128,7 +129,7 @@ func adoptiumOS() (string, error) {
 	case "linux":
 		return "linux", nil
 	default:
-		return "", fmt.Errorf("descarga automática de JDK no implementada para %s", runtime.GOOS)
+		return "", i18n.Errorf("descarga automática de JDK no implementada para %s", runtime.GOOS)
 	}
 }
 
@@ -139,7 +140,7 @@ func adoptiumArch() (string, error) {
 	case "arm64":
 		return "aarch64", nil
 	default:
-		return "", fmt.Errorf("arquitectura no soportada por la descarga automática: %s", runtime.GOARCH)
+		return "", i18n.Errorf("arquitectura no soportada por la descarga automática: %s", runtime.GOARCH)
 	}
 }
 
@@ -177,7 +178,7 @@ func unzip(archivePath string, destination string) error {
 
 		// Zip-slip: una entrada con ../ escribiría fuera del destino.
 		if !strings.HasPrefix(target, safePrefix) {
-			return fmt.Errorf("entrada fuera del directorio destino: %s", entry.Name)
+			return i18n.Errorf("entrada fuera del directorio destino: %s", entry.Name)
 		}
 
 		if entry.FileInfo().IsDir() {
@@ -188,7 +189,7 @@ func unzip(archivePath string, destination string) error {
 		}
 
 		if err := extractZipEntry(entry, target); err != nil {
-			return fmt.Errorf("extrayendo '%s': %w", entry.Name, err)
+			return i18n.Errorf("extrayendo '%s': %w", entry.Name, err)
 		}
 	}
 
@@ -260,7 +261,7 @@ func untarGz(archivePath string, destination string) error {
 
 		// Tar-slip: una entrada con ../ escribiría fuera del destino.
 		if !strings.HasPrefix(target, safePrefix) {
-			return fmt.Errorf("entrada fuera del directorio destino: %s", header.Name)
+			return i18n.Errorf("entrada fuera del directorio destino: %s", header.Name)
 		}
 
 		switch header.Typeflag {
@@ -272,7 +273,7 @@ func untarGz(archivePath string, destination string) error {
 		case tar.TypeSymlink:
 			resolved := filepath.Clean(filepath.Join(filepath.Dir(target), header.Linkname)) + string(os.PathSeparator)
 			if !strings.HasPrefix(resolved, safePrefix) {
-				return fmt.Errorf("symlink fuera del directorio destino: %s -> %s", header.Name, header.Linkname)
+				return i18n.Errorf("symlink fuera del directorio destino: %s -> %s", header.Name, header.Linkname)
 			}
 			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 				return err
@@ -281,7 +282,7 @@ func untarGz(archivePath string, destination string) error {
 				return err
 			}
 			if err := os.Symlink(header.Linkname, target); err != nil {
-				return fmt.Errorf("symlink '%s': %w", header.Name, err)
+				return i18n.Errorf("symlink '%s': %w", header.Name, err)
 			}
 
 		case tar.TypeReg:
@@ -290,7 +291,7 @@ func untarGz(archivePath string, destination string) error {
 				mode = 0644
 			}
 			if err := extractTarEntry(tarReader, target, mode); err != nil {
-				return fmt.Errorf("extrayendo '%s': %w", header.Name, err)
+				return i18n.Errorf("extrayendo '%s': %w", header.Name, err)
 			}
 
 		default:

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"minecraft-manager/internal/httpx"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
@@ -56,7 +57,7 @@ func (d *Downloader) DownloadFile(url string, filename string) error {
 
 func (d *Downloader) DownloadFileVerified(url, filename, algo, expectedHex string) error {
 	if err := os.MkdirAll(d.serverDir, 0755); err != nil {
-		return fmt.Errorf("error creando el directorio: %w", err)
+		return i18n.Errorf("error creando el directorio: %w", err)
 	}
 
 	return httpx.DownloadVerified(url, filepath.Join(d.serverDir, filename), algo, expectedHex)
@@ -67,12 +68,12 @@ func (d *Downloader) DownloadPaper(version string, build string) (string, error)
 
 	var details PaperBuild
 	if err := getJSON(fmt.Sprintf("%s/%s", paperBuildsURL(version), build), &details); err != nil {
-		return "", fmt.Errorf("error obteniendo detalles del build %s: %w", build, err)
+		return "", i18n.Errorf("error obteniendo detalles del build %s: %w", build, err)
 	}
 
 	download, ok := details.Downloads[paperServerDownload]
 	if !ok || download.URL == "" {
-		return "", fmt.Errorf("la build %s de Paper no publica un jar de servidor", build)
+		return "", i18n.Errorf("la build %s de Paper no publica un jar de servidor", build)
 	}
 
 	if err := d.DownloadFileVerified(download.URL, "server.jar", "sha256", download.Checksums["sha256"]); err != nil {
@@ -86,7 +87,7 @@ func (d *Downloader) DownloadFabric(version string, loaderVersion string) (strin
 
 	var installers []FabricInstaller
 	if err := getJSON(fabricInstallersURL, &installers); err != nil {
-		return "", fmt.Errorf("error obteniendo los instaladores de Fabric: %w", err)
+		return "", i18n.Errorf("error obteniendo los instaladores de Fabric: %w", err)
 	}
 
 	installerVersion := ""
@@ -133,7 +134,7 @@ func (d *Downloader) DownloadForge(version string, forgeVersion string) (string,
 	}
 
 	if err := d.DownloadFileVerified(downloadURL, forgeInstallerName, "sha1", sha1Hex); err != nil {
-		return "", nil, fmt.Errorf("no se pudo descargar el instalador de Forge %s (¿existe esa versión para Minecraft %s?): %w", forgeVersion, version, err)
+		return "", nil, i18n.Errorf("no se pudo descargar el instalador de Forge %s (¿existe esa versión para Minecraft %s?): %w", forgeVersion, version, err)
 	}
 
 	launchArgs, err := d.installForge(fullVersion)
@@ -158,7 +159,7 @@ func mojangVersionDetails(version string) (MojangVersionDetails, error) {
 
 	detailsURL, ok := mojangVersionURL(manifest, version)
 	if !ok {
-		return MojangVersionDetails{}, fmt.Errorf("la versión %s no figura en el manifest de Mojang", version)
+		return MojangVersionDetails{}, i18n.Errorf("la versión %s no figura en el manifest de Mojang", version)
 	}
 
 	var details MojangVersionDetails
@@ -185,7 +186,7 @@ func MojangJavaMajor(version string) (int, error) {
 		return 0, err
 	}
 	if details.JavaVersion.MajorVersion == 0 {
-		return 0, fmt.Errorf("Mojang no declara qué Java pide la %s", version)
+		return 0, i18n.Errorf("Mojang no declara qué Java pide la %s", version)
 	}
 	return details.JavaVersion.MajorVersion, nil
 }
@@ -198,7 +199,7 @@ func (d *Downloader) DownloadVanilla(version string) (string, error) {
 
 	serverJarURL := details.Downloads.Server.URL
 	if serverJarURL == "" {
-		return "", fmt.Errorf("no hay descarga de servidor disponible para %s", version)
+		return "", i18n.Errorf("no hay descarga de servidor disponible para %s", version)
 	}
 
 	if err := d.DownloadFileVerified(serverJarURL, "server.jar", "sha1", details.Downloads.Server.SHA1); err != nil {
@@ -220,10 +221,10 @@ func playitAssetName() (string, error) {
 		case "arm64":
 			return "playit-linux-aarch64", nil
 		default:
-			return "", fmt.Errorf("playit no publica un binario para linux/%s", runtime.GOARCH)
+			return "", i18n.Errorf("playit no publica un binario para linux/%s", runtime.GOARCH)
 		}
 	default:
-		return "", fmt.Errorf("descarga automática de playit no soportada en %s", runtime.GOOS)
+		return "", i18n.Errorf("descarga automática de playit no soportada en %s", runtime.GOOS)
 	}
 }
 
@@ -241,7 +242,7 @@ func (d *Downloader) DownloadPlayit(playitPath string) error {
 
 	if dir := filepath.Dir(playitPath); dir != "." {
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			return fmt.Errorf("error creando el directorio: %w", err)
+			return i18n.Errorf("error creando el directorio: %w", err)
 		}
 	}
 
@@ -258,7 +259,7 @@ func (d *Downloader) DownloadPlayit(playitPath string) error {
 
 	if runtime.GOOS != "windows" {
 		if err := os.Chmod(playitPath, 0755); err != nil {
-			return fmt.Errorf("no se pudo marcar '%s' como ejecutable: %w", playitPath, err)
+			return i18n.Errorf("no se pudo marcar '%s' como ejecutable: %w", playitPath, err)
 		}
 	}
 
@@ -283,20 +284,20 @@ func fetchPlayitSHA256(assetName string) (string, error) {
 		}
 		hex, ok := strings.CutPrefix(asset.Digest, "sha256:")
 		if !ok || hex == "" {
-			return "", fmt.Errorf("release %s de playit sin digest sha256 para '%s'", playitPinnedVersion, assetName)
+			return "", i18n.Errorf("release %s de playit sin digest sha256 para '%s'", playitPinnedVersion, assetName)
 		}
 		return hex, nil
 	}
-	return "", fmt.Errorf("asset '%s' no encontrado en el release %s de playit", assetName, playitPinnedVersion)
+	return "", i18n.Errorf("asset '%s' no encontrado en el release %s de playit", assetName, playitPinnedVersion)
 }
 
 func (d *Downloader) PromptUser(reader *bufio.Reader) *DownloadResult {
 	// el loader va primero para que la version se elija entre las que soporta
 	cancelOption := len(Loaders) + 1
 
-	fmt.Printf("\n[?] Tipo de servidor:\n")
+	i18n.Printf("\n[?] Tipo de servidor:\n")
 	PrintLoaderOptions("  ", "")
-	fmt.Printf("  %d) Cancelar\n", cancelOption)
+	i18n.Printf("  %d) Cancelar\n", cancelOption)
 
 	promptText := "\n" + prompt.MenuQuestion(cancelOption, "")
 	loaderType, ok := prompt.Loop(reader, promptText, func(input string) (string, bool, string) {

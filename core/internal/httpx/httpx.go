@@ -6,10 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
-	"errors"
-	"fmt"
 	"hash"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"net/http"
 	"os"
 	"strings"
@@ -20,7 +19,7 @@ import (
 
 // ErrNotFound distingue un 404 de un error de red: hay APIs que lo usan para
 // decir que un listado esta vacio
-var ErrNotFound = errors.New("la API respondió con estado 404")
+var ErrNotFound = i18n.Static("la API respondió con estado 404")
 
 func Download(url string, destinationPath string) error {
 	return DownloadVerified(url, destinationPath, "", "")
@@ -36,7 +35,7 @@ func DownloadVerified(url, destinationPath, algo, expectedHex string) error {
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("el servidor respondió con estado %s", response.Status)
+		return i18n.Errorf("el servidor respondió con estado %s", response.Status)
 	}
 
 	outputFile, err := os.Create(destinationPath)
@@ -78,7 +77,7 @@ func DownloadVerified(url, destinationPath, algo, expectedHex string) error {
 	got := hex.EncodeToString(hasher.Sum(nil))
 	if !strings.EqualFold(got, expectedHex) {
 		os.Remove(destinationPath)
-		return fmt.Errorf(
+		return i18n.Errorf(
 			"checksum %s no coincide (se esperaba %s, se obtuvo %s): archivo descartado, puede estar corrupto o alterado",
 			algo, expectedHex, got,
 		)
@@ -97,7 +96,7 @@ func newHasher(algo string) (hash.Hash, error) {
 	case "sha256":
 		return sha256.New(), nil
 	default:
-		return nil, fmt.Errorf("algoritmo de hash no soportado: %s", algo)
+		return nil, i18n.Errorf("algoritmo de hash no soportado: %s", algo)
 	}
 }
 
@@ -113,7 +112,7 @@ func GetJSON(url string, target interface{}) error {
 		return ErrNotFound
 	}
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("la API respondió con estado %d", response.StatusCode)
+		return i18n.Errorf("la API respondió con estado %d", response.StatusCode)
 	}
 
 	return json.NewDecoder(response.Body).Decode(target)
@@ -128,7 +127,7 @@ func GetXML(url string, target interface{}) error {
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("la API respondió con estado %d", response.StatusCode)
+		return i18n.Errorf("la API respondió con estado %d", response.StatusCode)
 	}
 
 	return xml.NewDecoder(response.Body).Decode(target)
@@ -143,7 +142,7 @@ func GetText(url string) (string, error) {
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("la petición falló con estado %d", response.StatusCode)
+		return "", i18n.Errorf("la petición falló con estado %d", response.StatusCode)
 	}
 
 	body, err := io.ReadAll(response.Body)

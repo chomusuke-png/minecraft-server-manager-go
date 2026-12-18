@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 	"os"
 	"path/filepath"
 	"slices"
@@ -46,7 +47,7 @@ func VerifyTarget(instanceDir, jarName string, meta *instance.InstanceMeta) erro
 	if len(meta.LaunchArgs) == 0 {
 		jarPath := filepath.Join(instanceDir, jarName)
 		if _, err := os.Stat(jarPath); err != nil {
-			return fmt.Errorf("no se encuentra %s. Ejecuta el downloader primero", jarPath)
+			return i18n.Errorf("no se encuentra %s. Ejecuta el downloader primero", jarPath)
 		}
 		return nil
 	}
@@ -65,7 +66,7 @@ func VerifyTarget(instanceDir, jarName string, meta *instance.InstanceMeta) erro
 		// Java resuelve las rutas relativas al cwd, que es el dir de la instancia.
 		requiredPath := filepath.Join(instanceDir, filepath.FromSlash(required))
 		if _, err := os.Stat(requiredPath); err != nil {
-			return fmt.Errorf(
+			return i18n.Errorf(
 				"falta '%s', requerido por launch_args de instance.json.\nReinstala el loader desde el menú de actualización",
 				requiredPath,
 			)

@@ -6,12 +6,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 )
 
 func Loop[T any](reader *bufio.Reader, promptText string, accept func(input string) (value T, ok bool, errMsg string)) (value T, readOK bool) {
 	for {
-		fmt.Print(promptText)
+		fmt.Print(i18n.Translate(promptText))
 		raw, err := reader.ReadString('\n')
 		input := strings.TrimSpace(raw)
 
@@ -25,12 +26,12 @@ func Loop[T any](reader *bufio.Reader, promptText string, accept func(input stri
 			return zero, false
 		}
 
-		logx.Error("%s", errMsg)
+		logx.Error("%s", i18n.Translate(errMsg))
 	}
 }
 
 func YesNo(reader *bufio.Reader, question string) bool {
-	value, ok := Loop(reader, fmt.Sprintf("%s (y/n): ", question), func(input string) (bool, bool, string) {
+	value, ok := Loop(reader, i18n.Translate(question)+" (y/n): ", func(input string) (bool, bool, string) {
 		switch strings.ToLower(input) {
 		case "y", "s", "si", "yes":
 			return true, true, ""
@@ -82,22 +83,24 @@ const (
 
 // Default arma el corchete de una pregunta de texto, ej. " [actual: 6]"
 func Default(origin string, value any) string {
-	return fmt.Sprintf(" [%s: %v]", origin, value)
+	return fmt.Sprintf(" [%s: %v]", i18n.Translate(origin), value)
 }
 
 // MenuQuestion arma la pregunta de un menu, ej. "[?] Opción [1-3], Enter
 // mantiene la actual: ". enterHint vacio es un menu sin opcion por defecto
 func MenuQuestion(options int, enterHint string) string {
 	if enterHint == "" {
-		return fmt.Sprintf("[?] Opción [1-%d]: ", options)
+		return i18n.S("[?] Opción [1-%d]: ", options)
 	}
-	return fmt.Sprintf("[?] Opción [1-%d], %s: ", options, enterHint)
+	return i18n.S("[?] Opción [1-%d], %s: ", options, i18n.Translate(enterHint))
 }
 
 // Options arma un menu numerado con las notas alineadas en una columna, ej.
 // "  1) Playit   — recomendado". notes puede ser mas corto que labels, y una
 // nota vacia deja la linea sin marca
 func Options(indent string, labels, notes []string) string {
+	labels = translateAll(labels)
+	notes = translateAll(notes)
 	width := 0
 	for i, label := range labels {
 		if i < len(notes) && notes[i] != "" {
@@ -119,4 +122,12 @@ func Options(indent string, labels, notes []string) string {
 		fmt.Fprintf(&menu, "%s%d) %s%s   — %s\n", indent, i+1, label, padding, note)
 	}
 	return menu.String()
+}
+
+func translateAll(texts []string) []string {
+	translated := make([]string, len(texts))
+	for i, text := range texts {
+		translated[i] = i18n.Translate(text)
+	}
+	return translated
 }

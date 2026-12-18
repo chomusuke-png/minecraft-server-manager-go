@@ -2,8 +2,8 @@ package mods
 
 import (
 	"archive/zip"
-	"fmt"
 	"io"
+	"minecraft-manager/internal/i18n"
 
 	"github.com/BurntSushi/toml"
 )
@@ -36,7 +36,7 @@ func getForgeModEnvironment(jarPath string) (string, error) {
 		}
 	}
 
-	return "", fmt.Errorf("mods.toml no encontrado")
+	return "", i18n.Errorf("mods.toml no encontrado")
 }
 
 func parseForgeModsToml(zipEntry *zip.File) (string, error) {

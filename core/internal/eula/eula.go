@@ -2,7 +2,7 @@ package eula
 
 import (
 	"bufio"
-	"fmt"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
 	"os"
@@ -39,11 +39,11 @@ func EnsureEulaAccepted(reader *bufio.Reader, serverDir string) error {
 		return false, false, "Entrada incorrecta, reintente."
 	})
 	if !ok {
-		return fmt.Errorf("no se pudo leer la respuesta")
+		return i18n.Errorf("no se pudo leer la respuesta")
 	}
 
 	if !accepted {
-		return fmt.Errorf("EULA rechazado por el usuario")
+		return i18n.Errorf("EULA rechazado por el usuario")
 	}
 
 	return Accept(serverDir)

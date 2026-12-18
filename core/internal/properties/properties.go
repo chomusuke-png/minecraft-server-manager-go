@@ -2,7 +2,6 @@ package properties
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
@@ -28,7 +27,7 @@ type Settings struct {
 func DefaultSettings(mcVersion string) Settings {
 	selected := difficultyOptions[defaultDifficultyChoice-1]
 	return Settings{
-		MOTD:       "Un servidor de Minecraft",
+		MOTD:       i18n.Translate("Un servidor de Minecraft"),
 		Difficulty: selected.value,
 		Hardcore:   selected.hardcore,
 		LevelType:  levelTypeFor(worldTypes[0], mcVersion),
@@ -40,7 +39,7 @@ func DefaultSettings(mcVersion string) Settings {
 
 const DefaultPort = 25565
 
-var ErrAlreadyConfigured = errors.New("la instancia ya tiene server.properties")
+var ErrAlreadyConfigured = i18n.Static("la instancia ya tiene server.properties")
 
 // Validate revisa lo mismo que validan las preguntas del CLI
 func (s Settings) Validate() error {
@@ -108,12 +107,12 @@ func SetupInitialProperties(reader *bufio.Reader, serverDir string, mcVersion st
 
 	defaults := DefaultSettings(mcVersion)
 	settings := Settings{}
-	settings.MOTD = promptString(reader, "[?] Nombre/Mensaje del servidor (MOTD)", defaults.MOTD)
+	settings.MOTD = promptString(reader, i18n.Mark("[?] Nombre/Mensaje del servidor (MOTD)"), defaults.MOTD)
 	settings.Difficulty, settings.Hardcore = promptDifficulty(reader)
 	settings.LevelType = promptWorldType(reader, mcVersion)
-	settings.MaxPlayers = promptInt(reader, "[?] Jugadores máximos", defaults.MaxPlayers)
-	settings.OnlineMode = promptBoolean(reader, "[?] ¿Habilitar online-mode (requiere cuenta premium)? (true/false)", defaults.OnlineMode)
-	settings.Port = promptPort(reader, "[?] Puerto del servidor", prompt.OriginDefault, defaults.Port)
+	settings.MaxPlayers = promptInt(reader, i18n.Mark("[?] Jugadores máximos"), defaults.MaxPlayers)
+	settings.OnlineMode = promptBoolean(reader, i18n.Mark("[?] ¿Habilitar online-mode (requiere cuenta premium)? (true/false)"), defaults.OnlineMode)
+	settings.Port = promptPort(reader, i18n.Mark("[?] Puerto del servidor"), prompt.OriginDefault, defaults.Port)
 
 	if err := WriteInitial(serverDir, settings); err != nil {
 		return err
@@ -124,7 +123,7 @@ func SetupInitialProperties(reader *bufio.Reader, serverDir string, mcVersion st
 }
 
 func promptString(reader *bufio.Reader, message, defaultValue string) string {
-	promptText := message + prompt.Default(prompt.OriginDefault, defaultValue) + ": "
+	promptText := i18n.Translate(message) + prompt.Default(prompt.OriginDefault, defaultValue) + ": "
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (string, bool, string) {
 		return input, true, ""
 	})
@@ -137,17 +136,17 @@ type difficultyOption struct {
 }
 
 var difficultyOptions = []difficultyOption{
-	{"Pacífico", "peaceful", false},
-	{"Fácil", "easy", false},
-	{"Normal", "normal", false},
-	{"Difícil", "hard", false},
-	{"Hardcore", "hard", true},
+	{i18n.Mark("Pacífico"), "peaceful", false},
+	{i18n.Mark("Fácil"), "easy", false},
+	{i18n.Mark("Normal"), "normal", false},
+	{i18n.Mark("Difícil"), "hard", false},
+	{i18n.Mark("Hardcore"), "hard", true},
 }
 
 const defaultDifficultyChoice = 4
 
 func promptDifficulty(reader *bufio.Reader) (difficulty string, hardcore bool) {
-	fmt.Println("\n[?] Dificultad:")
+	i18n.Println("\n[?] Dificultad:")
 	labels := make([]string, len(difficultyOptions))
 	notes := make([]string, len(difficultyOptions))
 	for i, d := range difficultyOptions {
@@ -160,7 +159,7 @@ func promptDifficulty(reader *bufio.Reader) (difficulty string, hardcore bool) {
 	choice := prompt.LoopDefault(reader, promptText, defaultDifficultyChoice, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
 		if err != nil || value < 1 || value > len(difficultyOptions) {
-			return 0, false, fmt.Sprintf("Opción inválida. Elige un número entre 1 y %d.", len(difficultyOptions))
+			return 0, false, i18n.S("Opción inválida. Elige un número entre 1 y %d.", len(difficultyOptions))
 		}
 		return value, true, ""
 	})
@@ -170,7 +169,7 @@ func promptDifficulty(reader *bufio.Reader) (difficulty string, hardcore bool) {
 }
 
 func promptInt(reader *bufio.Reader, message string, defaultValue int) int {
-	promptText := message + prompt.Default(prompt.OriginDefault, defaultValue) + ": "
+	promptText := i18n.Translate(message) + prompt.Default(prompt.OriginDefault, defaultValue) + ": "
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (int, bool, string) {
 		parsedValue, err := strconv.Atoi(input)
 		if err != nil || parsedValue <= 0 {
@@ -185,7 +184,7 @@ func promptBoolean(reader *bufio.Reader, message string, defaultValue bool) bool
 	if defaultValue {
 		defaultStr = "true"
 	}
-	promptText := message + prompt.Default(prompt.OriginDefault, defaultStr) + ": "
+	promptText := i18n.Translate(message) + prompt.Default(prompt.OriginDefault, defaultStr) + ": "
 
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (bool, bool, string) {
 		switch strings.ToLower(input) {
@@ -201,7 +200,7 @@ func promptBoolean(reader *bufio.Reader, message string, defaultValue bool) bool
 // origin dice de donde sale el default: el por defecto al crear o el actual al
 // actualizar
 func promptPort(reader *bufio.Reader, message, origin string, defaultValue int) int {
-	promptText := message + prompt.Default(origin, defaultValue) + ": "
+	promptText := i18n.Translate(message) + prompt.Default(origin, defaultValue) + ": "
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (int, bool, string) {
 		value, err := strconv.Atoi(input)
 		if err != nil || !validPort(value) {
@@ -285,7 +284,7 @@ func UpdatePort(reader *bufio.Reader, serverDir string) error {
 		current = DefaultPort
 	}
 
-	newPort := promptPort(reader, "[?] Puerto del servidor", prompt.OriginCurrent, current)
+	newPort := promptPort(reader, i18n.Mark("[?] Puerto del servidor"), prompt.OriginCurrent, current)
 	if _, err := SetPort(serverDir, newPort); err != nil {
 		return err
 	}

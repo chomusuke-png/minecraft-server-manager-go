@@ -70,7 +70,7 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	_, err := s.store.Update(func(cfg *config.Config) error {
+	updated, err := s.store.Update(func(cfg *config.Config) error {
 		if body.JavaPath != nil {
 			javaPath := strings.TrimSpace(*body.JavaPath)
 			if javaPath == "" {
@@ -119,6 +119,8 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		writeError(w, r, err)
 		return
 	}
+	// el idioma de los mensajes de la consola cambia al toque, sin reiniciar
+	i18n.SetLanguage(updated.Language)
 	writeJSON(w, http.StatusOK, s.settingsView())
 }
 
