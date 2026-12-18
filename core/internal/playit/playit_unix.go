@@ -3,7 +3,6 @@
 package playit
 
 import (
-	"fmt"
 	"io"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/logx"
