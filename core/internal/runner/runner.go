@@ -297,6 +297,12 @@ func (r *Runner) runServerInstance(dir string, javaPath string, javaArgs []strin
 				if _, err := io.WriteString(serverInputPipe, line); err != nil {
 					return
 				}
+				// Paper guarda el mundo pero no termina mientras su consola siga
+				// esperando lineas: despues del stop hay que cerrarle la entrada
+				if strings.EqualFold(strings.TrimPrefix(strings.TrimSpace(line), "/"), "stop") {
+					serverInputPipe.Close()
+					return
+				}
 			case <-instanceDone:
 				return
 			}
@@ -321,6 +327,7 @@ func (r *Runner) runServerInstance(dir string, javaPath string, javaArgs []strin
 	case <-signalChannel:
 		logx.Info("\nInterrupción detectada (Ctrl+C). Guardando el mundo de forma segura...")
 		io.WriteString(serverInputPipe, "stop\n")
+		serverInputPipe.Close()
 		<-serverExitChannel
 		return true
 	}
