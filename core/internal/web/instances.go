@@ -15,6 +15,7 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/launch"
+	"minecraft-manager/internal/lock"
 	"minecraft-manager/internal/properties"
 	"minecraft-manager/internal/service"
 	"minecraft-manager/internal/supervisor"
@@ -73,6 +74,8 @@ type instanceView struct {
 
 	Status supervisor.Status `json:"status"`
 	Job    *Job              `json:"job,omitempty"`
+	// "cli" o "panel" si otro proceso la esta usando, como el menu de consola
+	LockedBy string `json:"lockedBy,omitempty"`
 }
 
 func (s *Server) view(summary instance.Summary) instanceView {
@@ -104,6 +107,9 @@ func (s *Server) view(summary instance.Summary) instanceView {
 	}
 	if job, ok := s.jobs.current(summary.Name); ok {
 		view.Job = &job
+	}
+	if owner, held := lock.HeldBy(summary.Dir); held {
+		view.LockedBy = string(owner)
 	}
 	return view
 }
@@ -175,7 +181,30 @@ func (s *Server) idle(name string) (instance.Summary, error) {
 	if s.jobs.busy(name) || isActive(s.servers.Status(name).State) {
 		return instance.Summary{}, i18n.NewError(codeInstanceBusy, i18n.Params{"name": name})
 	}
+	if _, held := lock.HeldBy(summary.Dir); held {
+		// Acquire arma el mensaje que dice quien la tiene
+		if _, err := lock.Acquire(summary.Dir, name, lock.OwnerPanel); err != nil {
+			return instance.Summary{}, err
+		}
+	}
 	return summary, nil
+}
+
+// lockedJob es una tarea que toca los archivos de la instancia: la toma
+// mientras dura, para que el menu de consola no la arranque a la mitad
+func (s *Server) lockedJob(summary instance.Summary, kind, language string, work func(report func(JobProgress)) error) (Job, error) {
+	instanceLock, err := lock.Acquire(summary.Dir, summary.Name, lock.OwnerPanel)
+	if err != nil {
+		return Job{}, err
+	}
+	job, err := s.jobs.start(summary.Name, kind, language, func(report func(JobProgress)) error {
+		defer instanceLock.Release()
+		return work(report)
+	})
+	if err != nil {
+		instanceLock.Release()
+	}
+	return job, err
 }
 
 func isActive(state supervisor.State) bool {
@@ -266,7 +295,7 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		LoaderType: body.LoaderType, MCVersion: body.MCVersion,
 		LoaderVersion: body.LoaderVersion, ArclightBase: body.ArclightBase,
 	}
-	job, err := s.jobs.start(summary.Name, "install", languageOf(r), func(report func(JobProgress)) error {
+	job, err := s.lockedJob(summary, "install", languageOf(r), func(report func(JobProgress)) error {
 		// el loader se baja en la instancia y el JDK, si hace falta, en runtimes/
 		defer watchDownloads(report, summary.Dir, java.RuntimesRootDir)()
 		_, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)
@@ -288,7 +317,7 @@ func (s *Server) handleRepairJava(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	job, err := s.jobs.start(summary.Name, "java", languageOf(r), func(report func(JobProgress)) error {
+	job, err := s.lockedJob(summary, "java", languageOf(r), func(report func(JobProgress)) error {
 		defer watchDownloads(report, java.RuntimesRootDir)()
 		meta, err := instance.LoadMeta(summary.Dir)
 		if err != nil {

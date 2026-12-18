@@ -55,6 +55,8 @@ var statusFor = map[string]int{
 	codeJobNotFound:                  http.StatusNotFound,
 	codeInternal:                     http.StatusInternalServerError,
 	"instance.not_found":             http.StatusNotFound,
+	"instance.locked_cli":            http.StatusConflict,
+	"instance.locked_panel":          http.StatusConflict,
 	"backup.not_found":               http.StatusNotFound,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,

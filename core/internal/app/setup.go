@@ -99,7 +99,8 @@ func cleanIncompleteInstance(dir string) {
 	}
 
 	for _, entry := range entries {
-		if entry.Name() != "instance.json" {
+		// el bloqueo lo deja quien la esta preparando, no cuenta como contenido
+		if entry.Name() != "instance.json" && entry.Name() != "instance.lock" {
 			return
 		}
 	}

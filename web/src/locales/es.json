@@ -250,5 +250,9 @@
   "props.saved": "Cambios guardados.",
   "props.changed": "{{count}} cambios sin guardar",
   "props.discard": "Descartar",
-  "props.notReady": "La instancia todavía no tiene server.properties: se crea al configurar el mundo."
+  "props.notReady": "La instancia todavía no tiene server.properties: se crea al configurar el mundo.",
+  "status.lockedCli": "En uso desde la consola",
+  "status.lockedPanel": "En uso desde otro panel",
+  "lock.cli": "Esta instancia está abierta en el menú de consola. Ciérrala ahí para usarla desde el panel: dos servidores sobre el mismo mundo lo pueden corromper.",
+  "lock.panel": "Esta instancia la está usando otro panel web en esta máquina. Detén el servidor ahí para usarla desde acá."
 }

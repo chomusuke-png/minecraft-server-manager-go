@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -210,5 +211,35 @@ func TestWatchDownloadsFiltersByFolder(t *testing.T) {
 		if p.File == "otra.jar" {
 			t.Error("no deberia avisar descargas de otras carpetas")
 		}
+	}
+}
+
+func TestPanelRespectsTheConsoleLock(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+	c.do("POST", "/api/instances", map[string]any{"name": "mi_server"})
+	lockFile := filepath.Join(instance.Dir("mi_server"), "instance.lock")
+	os.WriteFile(lockFile, []byte(fmt.Sprintf(`{"pid":%d,"owner":"cli"}`, os.Getppid())), 0644)
+
+	if _, body := c.do("GET", "/api/instances/mi_server", nil); body["lockedBy"] != "cli" {
+		t.Errorf("la vista deberia decir que la usa el menu de consola, got %v", body["lockedBy"])
+	}
+	for _, path := range []string{"/api/instances/mi_server/install", "/api/instances/mi_server/backups", "/api/instances/mi_server/java/repair"} {
+		if status, body := c.do("POST", path+"?lang=en", map[string]any{"loaderType": "paper"}); status != http.StatusConflict || errorCode(body) != "instance.locked_cli" {
+			t.Errorf("%s: got %d %v", path, status, body)
+		}
+	}
+	if status, body := c.do("PATCH", "/api/instances/mi_server/settings", map[string]any{"ramGB": 8}); status != http.StatusConflict || errorCode(body) != "instance.locked_cli" {
+		t.Errorf("got %d %v", status, body)
+	}
+	if status, _ := c.do("DELETE", "/api/instances/mi_server", map[string]any{"confirm": "mi_server"}); status != http.StatusConflict {
+		t.Errorf("no deberia borrar una instancia en uso, got %d", status)
+	}
+
+	os.Remove(lockFile)
+	_, body := c.do("POST", "/api/instances/mi_server/install", map[string]any{"loaderType": "paper"})
+	waitJob(t, c, body["id"].(string), "succeeded")
+	if _, err := os.Stat(lockFile); !os.IsNotExist(err) {
+		t.Error("al terminar la tarea deberia soltar la instancia")
 	}
 }

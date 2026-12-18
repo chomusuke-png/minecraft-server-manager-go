@@ -141,7 +141,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
 
   const state = displayState(instance)
   const active = isActive(instance.status.state)
-  const ready = instance.installed && instance.propertiesReady && instance.eulaAccepted
+  const ready = instance.installed && instance.propertiesReady && instance.eulaAccepted && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const copyable = Boolean(instance.status.tunnel.address)
 

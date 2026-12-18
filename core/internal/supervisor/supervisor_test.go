@@ -688,3 +688,53 @@ func TestStatsAreSampledWhileRunning(t *testing.T) {
 		t.Errorf("detenido no deberia mostrar consumo, got %+v", status)
 	}
 }
+
+// otherProcessHolds simula que el menu de consola tiene tomada la instancia,
+// con el PID del proceso padre del test, que esta vivo y no es este
+func otherProcessHolds(t *testing.T, name string) {
+	t.Helper()
+	content := fmt.Sprintf(`{"pid":%d,"owner":"cli"}`, os.Getppid())
+	if err := os.WriteFile(filepath.Join(instance.Dir(name), "instance.lock"), []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStartRespectsTheConsoleLock(t *testing.T) {
+	h := newHarness(t)
+	h.ready("mi_server", 25565, "")
+	otherProcessHolds(t, "mi_server")
+
+	if code := codeOf(h.sup.Start("mi_server", StartOptions{})); code != "instance.locked_cli" {
+		t.Fatalf("got %q", code)
+	}
+
+	os.Remove(filepath.Join(instance.Dir("mi_server"), "instance.lock"))
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeRunning)
+	if _, err := os.Stat(filepath.Join(instance.Dir("mi_server"), "instance.lock")); err != nil {
+		t.Error("mientras corre deberia tener tomada la instancia")
+	}
+
+	if err := h.sup.Stop("mi_server"); err != nil {
+		t.Fatal(err)
+	}
+	waitClosed(t, h.sup.Wait("mi_server"))
+	if _, err := os.Stat(filepath.Join(instance.Dir("mi_server"), "instance.lock")); !os.IsNotExist(err) {
+		t.Error("al terminar deberia soltarla")
+	}
+}
+
+func TestRestartKeepsWorkingWithTheLock(t *testing.T) {
+	h := newHarness(t)
+	h.ready("mi_server", 25565, "")
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeRunning)
+	if err := h.sup.Restart("mi_server", StartOptions{}); err != nil {
+		t.Fatalf("reiniciar no deberia chocar con su propio bloqueo: %v", err)
+	}
+	waitUntil(t, "que vuelva a arrancar", func() bool { return h.count("mi_server", CodeRunning) >= 2 })
+}

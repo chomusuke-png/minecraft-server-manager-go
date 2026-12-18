@@ -24,6 +24,7 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/launch"
+	"minecraft-manager/internal/lock"
 	"minecraft-manager/internal/procstats"
 	"minecraft-manager/internal/properties"
 )
@@ -227,10 +228,18 @@ func (s *Supervisor) Start(name string, opts StartOptions) error {
 		s.mu.Unlock()
 		return i18n.NewError(CodeAlreadyRunning, i18n.Params{"name": name})
 	}
+	// el menu de consola puede estar usandola: dos Java sobre el mismo mundo
+	// lo pueden corromper
+	instanceLock, err := lock.Acquire(summary.Dir, name, lock.OwnerPanel)
+	if err != nil {
+		s.mu.Unlock()
+		return err
+	}
 	if summary.Port != 0 {
 		for _, other := range s.servers {
 			if other.name != name && other.active() && other.port == summary.Port {
 				s.mu.Unlock()
+				instanceLock.Release()
 				return i18n.NewError(CodePortInUse, i18n.Params{"port": summary.Port, "other": other.name})
 			}
 		}
@@ -255,7 +264,7 @@ func (s *Supervisor) Start(name string, opts StartOptions) error {
 	srv.done = make(chan struct{})
 	s.mu.Unlock()
 
-	go s.run(srv, p)
+	go s.run(srv, p, instanceLock)
 	return nil
 }
 
@@ -306,11 +315,13 @@ func (s *Supervisor) check(summary instance.Summary, opts StartOptions) (plan, e
 	}, nil
 }
 
-func (s *Supervisor) run(srv *server, p plan) {
+func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 	s.mu.Lock()
 	done, wake := srv.done, srv.wake
 	s.mu.Unlock()
 	defer close(done)
+	// se suelta despues del tunel y antes de avisar que termino del todo
+	defer instanceLock.Release()
 
 	s.prepare(s, srv.name, srv.dir, p.meta)
 	stopTunnel := s.startTunnel(srv, p.tunnel)

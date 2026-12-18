@@ -10,6 +10,7 @@ import (
 	"minecraft-manager/internal/downloader"
 	"minecraft-manager/internal/eula"
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/lock"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/properties"
@@ -30,9 +31,17 @@ func Run(cfg *config.Config, version string) {
 
 		logx.Info("\nTrabajando sobre instancia: %s", selectedInstanceDir)
 
+		// mientras se prepara y corre, el panel web no puede usar esta instancia
+		instanceLock, err := lock.Acquire(selectedInstanceDir, filepath.Base(selectedInstanceDir), lock.OwnerCLI)
+		if err != nil {
+			logx.Error("%v", err)
+			continue
+		}
+
 		dl := downloader.New(selectedInstanceDir, cfg.JavaPath)
 
 		if !ensureServerJar(reader, selectedInstanceDir, cfg, dl) {
+			instanceLock.Release()
 			logx.Error("No se puede iniciar sin un archivo de servidor.")
 			continue
 		}
@@ -43,6 +52,7 @@ func Run(cfg *config.Config, version string) {
 		}
 
 		if err := properties.SetupInitialProperties(reader, selectedInstanceDir, mcVersion); err != nil {
+			instanceLock.Release()
 			logx.Error("Error configurando propiedades: %v", err)
 			return
 		}
@@ -52,6 +62,7 @@ func Run(cfg *config.Config, version string) {
 		if err := eula.EnsureEulaAccepted(reader, selectedInstanceDir); err != nil {
 			logx.Error("Error con el EULA: %v", err)
 			stopTunnel()
+			instanceLock.Release()
 			continue
 		}
 
@@ -71,6 +82,7 @@ func Run(cfg *config.Config, version string) {
 		svr := runner.New(cfg)
 		svr.Start(selectedInstanceDir)
 		stopTunnel()
+		instanceLock.Release()
 		return
 	}
 }

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import type { Instance, State } from '../api'
 
 // displayState junta el estado del servidor con lo que le falta a la instancia
-export function displayState(instance: Instance): State | 'installing' | 'notInstalled' {
+export function displayState(instance: Instance): State | 'installing' | 'notInstalled' | 'lockedCli' | 'lockedPanel' {
   if (instance.job?.state === 'running') return 'installing'
+  if (instance.lockedBy && !isActive(instance.status.state)) return instance.lockedBy === 'cli' ? 'lockedCli' : 'lockedPanel'
   if (!instance.installed && instance.status.state === 'stopped') return 'notInstalled'
   return instance.status.state
 }

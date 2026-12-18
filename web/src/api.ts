@@ -52,6 +52,8 @@ export interface Instance {
   eulaAccepted: boolean
   status: Status
   job?: Job
+  // otro proceso la esta usando, como el menu de consola
+  lockedBy?: 'cli' | 'panel'
 }
 
 export interface Line {

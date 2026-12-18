@@ -13,6 +13,8 @@ const statusLook: Record<string, { color: string; lamp: string }> = {
   crashed: { color: 'var(--red)', lamp: '#7a1f1f' },
   stopped: { color: 'var(--muted)', lamp: '#4a2e1f' },
   notInstalled: { color: 'var(--muted)', lamp: '#2a2a2a' },
+  lockedCli: { color: 'var(--magenta)', lamp: '#8a3a8a' },
+  lockedPanel: { color: 'var(--magenta)', lamp: '#8a3a8a' },
 }
 
 export function StatusBadge({ state }: { state: string }) {

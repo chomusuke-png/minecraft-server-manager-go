@@ -250,5 +250,9 @@
   "props.saved": "Changes saved.",
   "props.changed": "{{count}} unsaved changes",
   "props.discard": "Discard",
-  "props.notReady": "The instance has no server.properties yet: it's created when you configure the world."
+  "props.notReady": "The instance has no server.properties yet: it's created when you configure the world.",
+  "status.lockedCli": "In use from the console",
+  "status.lockedPanel": "In use from another panel",
+  "lock.cli": "This instance is open in the console menu. Close it there to use it from the panel: two servers on the same world can corrupt it.",
+  "lock.panel": "This instance is being used by another web panel on this machine. Stop the server there to use it from here."
 }

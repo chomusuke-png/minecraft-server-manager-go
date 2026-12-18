@@ -78,7 +78,7 @@ func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	job, err := s.jobs.start(summary.Name, "backup", languageOf(r), func(func(JobProgress)) error {
+	job, err := s.lockedJob(summary, "backup", languageOf(r), func(func(JobProgress)) error {
 		name, err := s.backupManager(summary).Create()
 		if err != nil {
 			return i18n.Wrap(err, "backup.failed", i18n.Params{"error": err})
@@ -106,7 +106,7 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	job, err := s.jobs.start(summary.Name, "restore", languageOf(r), func(func(JobProgress)) error {
+	job, err := s.lockedJob(summary, "restore", languageOf(r), func(func(JobProgress)) error {
 		_, err := s.backupManager(summary).Restore(file)
 		return err
 	})

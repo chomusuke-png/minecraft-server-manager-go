@@ -13,6 +13,7 @@ import (
 
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/lock"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/prompt"
 	"minecraft-manager/internal/updater"
@@ -32,19 +33,21 @@ func runMenuLoop(reader *bufio.Reader, cfg *config.Config, version string) strin
 			return ""
 		}
 
-		if action == "update" {
-			if err := updater.UpdateLoader(selectedInstanceDir, reader, cfg.JavaPath); err != nil {
-				logx.Error("Error actualizando loader: %v", err)
+		if action == "update" || action == "delete" {
+			// actualizar y borrar tocan los archivos: no con el panel usandola
+			instanceLock, err := lock.Acquire(selectedInstanceDir, filepath.Base(selectedInstanceDir), lock.OwnerCLI)
+			if err != nil {
+				logx.Error("%v", err)
+				continue
 			}
-			continue
-		}
-
-		if action == "delete" {
-			if selectedInstanceDir != "" {
-				if err := instance.DeleteInstance(reader, selectedInstanceDir); err != nil {
-					logx.Error("Error borrando instancia: %v", err)
+			if action == "update" {
+				if err := updater.UpdateLoader(selectedInstanceDir, reader, cfg.JavaPath); err != nil {
+					logx.Error("Error actualizando loader: %v", err)
 				}
+			} else if err := instance.DeleteInstance(reader, selectedInstanceDir); err != nil {
+				logx.Error("Error borrando instancia: %v", err)
 			}
+			instanceLock.Release()
 			continue
 		}
 

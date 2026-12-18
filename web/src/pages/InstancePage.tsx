@@ -137,7 +137,7 @@ function Header({
   const { t } = useTranslation()
   const now = useNow()
   const active = isActive(instance.status.state)
-  const ready = instance.installed && instance.propertiesReady && instance.eulaAccepted
+  const ready = instance.installed && instance.propertiesReady && instance.eulaAccepted && !instance.lockedBy
   const busy = instance.job?.state === 'running'
 
   async function run(action: () => Promise<unknown>) {
@@ -243,6 +243,13 @@ function Readiness({
   }
 
   if (job?.state === 'running') return <JobBanner job={job} />
+  if (instance.lockedBy && !isActive(instance.status.state)) {
+    return (
+      <div className="alert alert-warn" role="status">
+        {t(instance.lockedBy === 'cli' ? 'lock.cli' : 'lock.panel')}
+      </div>
+    )
+  }
 
   return (
     <>
