@@ -33,6 +33,7 @@ var webCodes = []string{
 	codeSetupTokenInvalid, codePasswordWeak, codeUsernameInvalid, codeBadRequest,
 	codeForbiddenOrigin, codeInstanceBusy, codeConfirmMismatch, codeJobNotFound,
 	codeEULARequired, codeInternal,
+	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
 // apiError es como viaja un error en las respuestas: el codigo y los datos

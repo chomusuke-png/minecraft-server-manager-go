@@ -141,6 +141,22 @@ export interface PropertyEntry {
   value: string
 }
 
+export interface ListedPlayer {
+  name: string
+  level?: number
+  reason?: string
+}
+
+export interface Players {
+  online: string[]
+  ops: ListedPlayer[]
+  banned: ListedPlayer[]
+  whitelist: ListedPlayer[]
+  whitelistEnabled: boolean
+}
+
+export type PlayerAction = 'kick' | 'ban' | 'pardon' | 'op' | 'deop' | 'whitelist-add' | 'whitelist-remove'
+
 export interface UpdateInfo {
   current: string
   newer: boolean
@@ -274,6 +290,9 @@ export const api = {
   properties: (name: string) => request<PropertyEntry[]>('GET', `/api/instances/${encode(name)}/properties`),
   updateProperties: (name: string, changes: Record<string, string>) =>
     request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
+  players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
+  playerAction: (name: string, player: string, action: PlayerAction, reason = '') =>
+    request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
   downloadTool: (tool: 'playit' | 'ngrok') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
 

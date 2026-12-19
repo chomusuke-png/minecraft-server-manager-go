@@ -117,6 +117,8 @@ func (s *Server) routes() {
 	private("DELETE /api/instances/{name}/addons/{kind}/{file}", s.handleDeleteAddon)
 	private("GET /api/instances/{name}/properties", s.handleGetProperties)
 	private("PATCH /api/instances/{name}/properties", s.handleUpdateProperties)
+	private("GET /api/instances/{name}/players", s.handleListPlayers)
+	private("POST /api/instances/{name}/players/{player}/{action}", s.handlePlayerAction)
 
 	public("GET /", s.handleFrontend)
 }

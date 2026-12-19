@@ -90,3 +90,26 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     </div>
   )
 }
+
+const avatarColors = ['#55ff55', '#55ffff', '#ffff55', '#ff55ff', '#ffaa00', '#5555ff', '#ff5555']
+
+// avatarColor le da a cada jugador siempre el mismo color
+function avatarColor(name: string): string {
+  let hash = 0
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return avatarColors[hash % avatarColors.length]
+}
+
+// PlayerAvatar es el cuadrado de color con la inicial del jugador. Floodgate
+// le pone un prefijo a los de Bedrock, que no cuenta como inicial
+export function PlayerAvatar({ name, size = 24 }: { name: string; size?: number }) {
+  const initial = name.replace(/^[.*]/, '').charAt(0).toUpperCase()
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size, flex: 'none', border: '2px solid #000', background: avatarColor(name), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontWeight: 700, fontSize: size / 2 }}
+    >
+      {initial}
+    </span>
+  )
+}

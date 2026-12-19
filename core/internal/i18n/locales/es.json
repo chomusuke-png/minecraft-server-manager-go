@@ -92,5 +92,8 @@
     "properties.missing": "La instancia todavía no tiene server.properties.",
     "backup.level_name_unsupported": "level-name tiene un valor que no se puede respaldar: {level}. Tiene que ser un nombre de carpeta, sin barras ni ':'.",
     "instance.locked_cli": "'{name}' está en uso desde el menú de consola (proceso {pid}). Ciérralo ahí antes de usarla acá.",
-    "instance.locked_panel": "'{name}' está en uso desde el panel web (proceso {pid}). Detén el servidor o espera a que termine la tarea."
+    "instance.locked_panel": "'{name}' está en uso desde el panel web (proceso {pid}). Detén el servidor o espera a que termine la tarea.",
+    "player.name_invalid": "Nombre de jugador inválido: {name}.",
+    "player.action_invalid": "Acción desconocida: {action}.",
+    "player.reason_invalid": "El motivo no puede tener saltos de línea ni más de {max} caracteres."
 }

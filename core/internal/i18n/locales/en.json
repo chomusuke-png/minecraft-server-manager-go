@@ -92,5 +92,8 @@
     "properties.missing": "The instance has no server.properties yet.",
     "backup.level_name_unsupported": "level-name has a value that can't be backed up: {level}. It must be a folder name, without slashes or ':'.",
     "instance.locked_cli": "'{name}' is in use from the console menu (process {pid}). Close it there before using it here.",
-    "instance.locked_panel": "'{name}' is in use from the web panel (process {pid}). Stop the server or wait for the task to finish."
+    "instance.locked_panel": "'{name}' is in use from the web panel (process {pid}). Stop the server or wait for the task to finish.",
+    "player.name_invalid": "Invalid player name: {name}.",
+    "player.action_invalid": "Unknown action: {action}.",
+    "player.reason_invalid": "The reason can't contain line breaks or be longer than {max} characters."
 }

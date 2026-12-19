@@ -31,6 +31,7 @@ type fakeServers struct {
 	mu       sync.Mutex
 	states   map[string]supervisor.State
 	commands []string
+	players  map[string][]string
 	startErr error
 	notices  chan supervisor.Notice
 }
@@ -77,7 +78,7 @@ func (f *fakeServers) Status(name string) supervisor.Status {
 	if state == "" {
 		state = supervisor.StateStopped
 	}
-	return supervisor.Status{Name: name, State: state}
+	return supervisor.Status{Name: name, State: state, Players: f.players[name]}
 }
 
 func (f *fakeServers) Logs(name string, after uint64) []supervisor.Line {
