@@ -219,3 +219,16 @@ select.field { appearance: auto; }
 }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* asistente de instancia nueva */
+.stepper { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stepper li { padding: 8px 12px; background: var(--slot); border: 2px solid #000; color: var(--muted); font-size: 13px; }
+.stepper li.current { background: #3c8527; color: #fff; text-shadow: 2px 2px 0 #1f4d12; }
+.stepper li.done { color: var(--green); }
+.loader-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.loader-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; color: #fff; text-align: left; cursor: pointer; }
+.loader-card:hover { border-color: #a0a0a0; }
+.loader-card[aria-checked='true'] { border-color: var(--green); background: #1b2a14; }
+.loader-card:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.review-row { padding: 8px 0; border-bottom: 1px solid #2a2a2e; }
+.review-row:last-child { border-bottom: 0; }

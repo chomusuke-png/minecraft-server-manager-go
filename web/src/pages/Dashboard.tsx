@@ -1,9 +1,9 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Instance } from '../api'
-import { ErrorAlert, Modal, StatusBadge } from '../components/ui'
-import { displayState, formatBytes, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { ErrorAlert, StatusBadge } from '../components/ui'
+import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { useStream } from '../stream'
@@ -13,7 +13,6 @@ export function Dashboard() {
   const [instances, setInstances] = useState<Instance[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [search, setSearch] = useState('')
-  const [creating, setCreating] = useState(false)
   const playit = usePlayitStatus()
 
   const load = useCallback(async () => {
@@ -79,9 +78,9 @@ export function Dashboard() {
               style={{ background: 'transparent', border: 0, outline: 'none', color: '#fff', height: 40, width: 200 }}
             />
           </label>
-          <button type="button" className="btn btn-green" onClick={() => setCreating(true)}>
+          <Link className="btn btn-green" to="/new">
             + {t('dashboard.new')}
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -103,9 +102,9 @@ export function Dashboard() {
       {instances !== null && list.length === 0 && (
         <div className="panel empty">
           <p style={{ margin: '0 0 16px' }}>{t('dashboard.empty')}</p>
-          <button type="button" className="btn btn-green" onClick={() => setCreating(true)}>
+          <Link className="btn btn-green" to="/new">
             + {t('dashboard.new')}
-          </button>
+          </Link>
         </div>
       )}
       {list.length > 0 && filtered.length === 0 && <p className="shadow">{t('dashboard.noMatches')}</p>}
@@ -116,7 +115,6 @@ export function Dashboard() {
         ))}
       </section>
 
-      {creating && <CreateInstanceModal onClose={() => setCreating(false)} />}
     </>
   )
 }
@@ -141,7 +139,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
 
   const state = displayState(instance)
   const active = isActive(instance.status.state)
-  const ready = instance.installed && instance.propertiesReady && instance.eulaAccepted && !instance.lockedBy
+  const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const copyable = Boolean(instance.status.tunnel.address)
 
@@ -239,7 +237,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
               {active ? t('action.stop') : t('action.start')}
             </button>
           ) : (
-            <button type="button" className="btn btn-green" onClick={() => navigate(`/instances/${encodeURIComponent(instance.name)}`)}>
+            <button type="button" className="btn btn-green" onClick={() => navigate(`/instances/${encodeURIComponent(instance.name)}/setup`)}>
               {t('card.setup')}
             </button>
           )}
@@ -261,85 +259,5 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
         </div>
       </div>
     </article>
-  )
-}
-
-function CreateInstanceModal({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [ram, setRam] = useState(0)
-  const [tunnel, setTunnel] = useState('playit')
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      const created = await api.createInstance(name.trim(), ram, tunnel)
-      navigate(`/instances/${encodeURIComponent(created.name)}?tab=install`)
-    } catch (err) {
-      setError(err)
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Modal title={t('create.title')} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
-        <ErrorAlert error={error} />
-        <div className="form-row">
-          <label htmlFor="new-name">{t('create.name')}</label>
-          <input
-            id="new-name"
-            className="field"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            pattern="[^\s/\\:]+"
-            aria-describedby="new-name-hint"
-            required
-          />
-          <span id="new-name-hint" className="muted small">
-            {t('create.nameHint')}
-          </span>
-        </div>
-        <div className="form-row">
-          <label htmlFor="new-ram">{t('create.ram')}</label>
-          <input
-            id="new-ram"
-            type="number"
-            min={0}
-            className="field"
-            value={ram}
-            onChange={(e) => setRam(Number(e.target.value))}
-            aria-describedby="new-ram-hint"
-          />
-          <span id="new-ram-hint" className="muted small">
-            {t('create.ramHint')}
-          </span>
-        </div>
-        <div className="form-row">
-          <label htmlFor="new-tunnel">{t('create.tunnel')}</label>
-          <select id="new-tunnel" className="field" value={tunnel} onChange={(e) => setTunnel(e.target.value)} aria-describedby="new-tunnel-hint">
-            <option value="playit">{t('tunnel.playit')}</option>
-            <option value="ngrok">{t('tunnel.ngrok')}</option>
-            <option value="none">{t('tunnel.none')}</option>
-          </select>
-          <span id="new-tunnel-hint" className="muted small">
-            {t('create.tunnelHint')}
-          </span>
-        </div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button type="button" className="btn" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button type="submit" className="btn btn-green" disabled={busy}>
-            {t('common.create')}
-          </button>
-        </div>
-      </form>
-    </Modal>
   )
 }

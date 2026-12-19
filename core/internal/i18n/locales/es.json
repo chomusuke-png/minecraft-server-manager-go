@@ -48,6 +48,7 @@
     "properties.max_players_invalid": "Los jugadores máximos tienen que ser mayores a 0.",
     "properties.port_invalid": "Puerto inválido: {port} (1-65535).",
     "properties.motd_invalid": "El MOTD no puede tener saltos de línea.",
+    "properties.seed_invalid": "La semilla no puede tener saltos de línea.",
     "properties.already_configured": "La instancia ya tiene server.properties.",
     "properties.write_failed": "No se pudo escribir server.properties: {error}",
     "properties.world_type_invalid": "Tipo de mundo desconocido: {worldType}.",

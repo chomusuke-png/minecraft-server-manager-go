@@ -9,6 +9,12 @@ export function displayState(instance: Instance): State | 'installing' | 'notIns
   return instance.status.state
 }
 
+// setupDone dice si la instancia ya paso por todo el asistente: servidor
+// instalado, server.properties y EULA
+export function setupDone(instance: Instance): boolean {
+  return instance.installed && instance.propertiesReady && instance.eulaAccepted
+}
+
 export function isActive(state: State): boolean {
   return state === 'starting' || state === 'running' || state === 'stopping' || state === 'restarting'
 }

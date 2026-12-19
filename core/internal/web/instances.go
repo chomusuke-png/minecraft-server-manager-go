@@ -280,6 +280,10 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		MCVersion     string `json:"mcVersion"`
 		LoaderVersion string `json:"loaderVersion"`
 		ArclightBase  string `json:"arclightBase"`
+		// lo que pide el asistente de una instancia nueva: el server.properties
+		// y el EULA quedan listos apenas termina la instalacion
+		Properties *propertiesBody `json:"properties"`
+		AcceptEULA bool            `json:"acceptEula"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -290,6 +294,18 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	if body.Properties != nil {
+		// se revisa antes de instalar para no bajar nada si el mundo viene mal.
+		// el level-type exacto depende de la version, que se sabe al final
+		if properties.Exists(summary.Dir) {
+			writeError(w, r, i18n.Wrap(properties.ErrAlreadyConfigured, "properties.already_configured", nil))
+			return
+		}
+		if _, err := body.Properties.settings(""); err != nil {
+			writeError(w, r, err)
+			return
+		}
+	}
 
 	request := service.InstallRequest{
 		LoaderType: body.LoaderType, MCVersion: body.MCVersion,
@@ -298,8 +314,27 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 	job, err := s.lockedJob(summary, "install", languageOf(r), func(report func(JobProgress)) error {
 		// el loader se baja en la instancia y el JDK, si hace falta, en runtimes/
 		defer watchDownloads(report, summary.Dir, java.RuntimesRootDir)()
-		_, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)
-		return err
+		meta, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)
+		if err != nil {
+			return err
+		}
+		if body.Properties != nil && !properties.Exists(summary.Dir) {
+			mcVersion := ""
+			if meta != nil {
+				mcVersion = meta.MCVersion
+			}
+			settings, err := body.Properties.settings(mcVersion)
+			if err != nil {
+				return err
+			}
+			if err := properties.WriteInitial(summary.Dir, settings); err != nil {
+				return err
+			}
+		}
+		if body.AcceptEULA {
+			return eula.Accept(summary.Dir)
+		}
+		return nil
 	})
 	if err != nil {
 		writeError(w, r, err)
@@ -350,12 +385,40 @@ func (s *Server) handlePropertiesDefaults(w http.ResponseWriter, r *http.Request
 	if summary.Meta != nil {
 		mcVersion = summary.Meta.MCVersion
 	}
+	writeJSON(w, http.StatusOK, defaultProperties(mcVersion, summary.Name))
+}
+
+// handleNewPropertiesDefaults son los valores del mundo para una instancia que
+// todavia no existe, la del asistente
+func (s *Server) handleNewPropertiesDefaults(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, defaultProperties("", ""))
+}
+
+func defaultProperties(mcVersion, self string) propertiesBody {
 	defaults := properties.DefaultSettings(mcVersion)
-	writeJSON(w, http.StatusOK, propertiesBody{
+	return propertiesBody{
 		MOTD: defaults.MOTD, Difficulty: defaults.Difficulty, Hardcore: defaults.Hardcore,
 		WorldType: properties.WorldTypeKeys()[0], MaxPlayers: defaults.MaxPlayers,
-		OnlineMode: defaults.OnlineMode, Port: defaults.Port,
-	})
+		OnlineMode: defaults.OnlineMode, Port: freePort(self),
+	}
+}
+
+// freePort es el primer puerto desde el de Minecraft que no usa otra instancia,
+// para que dos servidores no choquen al arrancar juntos
+func freePort(self string) int {
+	used := map[int]bool{}
+	if summaries, err := instance.List(); err == nil {
+		for _, summary := range summaries {
+			if summary.Name != self && summary.Port > 0 {
+				used[summary.Port] = true
+			}
+		}
+	}
+	port := properties.DefaultPort
+	for used[port] && port < 65535 {
+		port++
+	}
+	return port
 }
 
 type propertiesBody struct {
@@ -366,6 +429,20 @@ type propertiesBody struct {
 	MaxPlayers int    `json:"maxPlayers"`
 	OnlineMode bool   `json:"onlineMode"`
 	Port       int    `json:"port"`
+	Seed       string `json:"seed"`
+}
+
+// settings arma y valida lo que se escribe en server.properties
+func (body propertiesBody) settings(mcVersion string) (properties.Settings, error) {
+	levelType, err := properties.LevelType(body.WorldType, mcVersion)
+	if err != nil {
+		return properties.Settings{}, err
+	}
+	settings := properties.Settings{
+		MOTD: body.MOTD, Difficulty: body.Difficulty, Hardcore: body.Hardcore, LevelType: levelType,
+		MaxPlayers: body.MaxPlayers, OnlineMode: body.OnlineMode, Port: body.Port, Seed: body.Seed,
+	}
+	return settings, settings.Validate()
 }
 
 func (s *Server) handleWriteProperties(w http.ResponseWriter, r *http.Request) {
@@ -384,15 +461,10 @@ func (s *Server) handleWriteProperties(w http.ResponseWriter, r *http.Request) {
 	if summary.Meta != nil {
 		mcVersion = summary.Meta.MCVersion
 	}
-	levelType, err := properties.LevelType(body.WorldType, mcVersion)
+	settings, err := body.settings(mcVersion)
 	if err != nil {
 		writeError(w, r, err)
 		return
-	}
-
-	settings := properties.Settings{
-		MOTD: body.MOTD, Difficulty: body.Difficulty, Hardcore: body.Hardcore, LevelType: levelType,
-		MaxPlayers: body.MaxPlayers, OnlineMode: body.OnlineMode, Port: body.Port,
 	}
 	if err := properties.WriteInitial(summary.Dir, settings); err != nil {
 		writeError(w, r, err)

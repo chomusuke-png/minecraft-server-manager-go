@@ -21,6 +21,8 @@ type Settings struct {
 	MaxPlayers int
 	OnlineMode bool
 	Port       int
+	// vacia deja que Minecraft elija una al azar
+	Seed string
 }
 
 // DefaultSettings son los mismos valores que toma Enter en cada pregunta del CLI
@@ -62,6 +64,9 @@ func (s Settings) Validate() error {
 	if strings.ContainsAny(s.MOTD, "\r\n") {
 		return i18n.NewError("properties.motd_invalid", nil)
 	}
+	if strings.ContainsAny(s.Seed, "\r\n") {
+		return i18n.NewError("properties.seed_invalid", nil)
+	}
 	return nil
 }
 
@@ -91,6 +96,9 @@ func WriteInitial(serverDir string, settings Settings) error {
 		"server-port=%d\n",
 		settings.MOTD, settings.Difficulty, settings.Hardcore, escapePropertyValue(settings.LevelType),
 		settings.MaxPlayers, settings.OnlineMode, settings.Port)
+	if seed := strings.TrimSpace(settings.Seed); seed != "" {
+		fileContent += "level-seed=" + escapePropertyValue(strings.ReplaceAll(seed, `\`, `\\`)) + "\n"
+	}
 
 	if err := os.WriteFile(filepath.Join(serverDir, "server.properties"), []byte(fileContent), 0644); err != nil {
 		return i18n.Wrap(err, "properties.write_failed", i18n.Params{"error": err})

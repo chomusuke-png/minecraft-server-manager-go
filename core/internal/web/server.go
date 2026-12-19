@@ -82,6 +82,7 @@ func (s *Server) routes() {
 	private("GET /api/catalog/loaders/{loader}/mc-versions/{mc}/versions", s.handleLoaderVersions)
 	private("GET /api/catalog/arclight/{mc}/bases", s.handleArclightBases)
 	private("GET /api/catalog/world-types", s.handleWorldTypes)
+	private("GET /api/catalog/properties-defaults", s.handleNewPropertiesDefaults)
 
 	private("GET /api/instances", s.handleListInstances)
 	private("POST /api/instances", s.handleCreateInstance)

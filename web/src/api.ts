@@ -91,6 +91,15 @@ export interface PropertiesForm {
   maxPlayers: number
   onlineMode: boolean
   port: number
+  // vacia deja que Minecraft elija una al azar
+  seed?: string
+}
+
+export interface ServerChoice {
+  loaderType: string
+  mcVersion: string
+  loaderVersion: string
+  arclightBase: string
 }
 
 export interface PlayitStatus {
@@ -239,6 +248,7 @@ export const api = {
     ),
   arclightBases: (mc: string) => request<{ base: string; label: string }[]>('GET', `/api/catalog/arclight/${encode(mc)}/bases`),
   worldTypes: () => request<string[]>('GET', '/api/catalog/world-types'),
+  newPropertiesDefaults: () => request<PropertiesForm>('GET', '/api/catalog/properties-defaults'),
 
   instances: () => request<Instance[]>('GET', '/api/instances'),
   instance: (name: string) => request<Instance>('GET', `/api/instances/${encode(name)}`),
@@ -248,7 +258,8 @@ export const api = {
     request<void>('DELETE', `/api/instances/${encode(name)}`, { confirm }),
   updateSettings: (name: string, settings: { ramGB?: number; backupKeepMin?: number; tunnel?: string; port?: number }) =>
     request<Instance>('PATCH', `/api/instances/${encode(name)}/settings`, settings),
-  install: (name: string, body: { loaderType: string; mcVersion: string; loaderVersion: string; arclightBase: string }) =>
+  // con properties y acceptEula la instancia queda lista para arrancar al terminar
+  install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean }) =>
     request<Job>('POST', `/api/instances/${encode(name)}/install`, body),
   repairJava: (name: string) => request<Job>('POST', `/api/instances/${encode(name)}/java/repair`),
   propertiesDefaults: (name: string) => request<PropertiesForm>('GET', `/api/instances/${encode(name)}/properties/defaults`),
@@ -293,6 +304,7 @@ export const api = {
   players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
   playerAction: (name: string, player: string, action: PlayerAction, reason = '') =>
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
+  job: (id: string) => request<Job>('GET', `/api/jobs/${encode(id)}`),
   downloadTool: (tool: 'playit' | 'ngrok') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
 

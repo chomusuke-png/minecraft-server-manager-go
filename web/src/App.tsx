@@ -8,6 +8,7 @@ import { LoginPage, SetupPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
 import { SettingsPage } from './pages/Settings'
+import { SetupWizard } from './pages/SetupWizard'
 
 type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'ready'; username: string; version: string } | { kind: 'error'; error: unknown }
 
@@ -124,7 +125,9 @@ function Shell({ username, version, onLogout }: { username: string; version: str
       <main className="content">
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/new" element={<SetupWizard />} />
           <Route path="/instances/:name" element={<InstancePage />} />
+          <Route path="/instances/:name/setup" element={<SetupWizard />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

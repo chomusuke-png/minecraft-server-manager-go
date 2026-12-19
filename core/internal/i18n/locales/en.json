@@ -48,6 +48,7 @@
     "properties.max_players_invalid": "Max players must be greater than 0.",
     "properties.port_invalid": "Invalid port: {port} (1-65535).",
     "properties.motd_invalid": "The MOTD can't contain line breaks.",
+    "properties.seed_invalid": "The seed can't contain line breaks.",
     "properties.already_configured": "The instance already has a server.properties.",
     "properties.write_failed": "server.properties could not be written: {error}",
     "properties.world_type_invalid": "Unknown world type: {worldType}.",

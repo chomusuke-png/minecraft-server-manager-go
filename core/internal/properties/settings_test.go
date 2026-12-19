@@ -45,11 +45,12 @@ func TestWriteInitialNeverOverwrites(t *testing.T) {
 
 func TestSettingsValidate(t *testing.T) {
 	cases := map[string]func(*Settings){
-		"dificultad":    func(s *Settings) { s.Difficulty = "imposible" },
-		"jugadores":     func(s *Settings) { s.MaxPlayers = 0 },
-		"puerto bajo":   func(s *Settings) { s.Port = 0 },
-		"puerto alto":   func(s *Settings) { s.Port = 70000 },
-		"motd 2 lineas": func(s *Settings) { s.MOTD = "hola\nchao" },
+		"dificultad":       func(s *Settings) { s.Difficulty = "imposible" },
+		"jugadores":        func(s *Settings) { s.MaxPlayers = 0 },
+		"puerto bajo":      func(s *Settings) { s.Port = 0 },
+		"puerto alto":      func(s *Settings) { s.Port = 70000 },
+		"motd 2 lineas":    func(s *Settings) { s.MOTD = "hola\nchao" },
+		"semilla 2 lineas": func(s *Settings) { s.Seed = "1\nstop" },
 	}
 	for name, breakIt := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -114,5 +115,33 @@ func TestSetPortWithoutFileDoesNothing(t *testing.T) {
 func TestSetPortRejectsInvalid(t *testing.T) {
 	if _, err := SetPort(t.TempDir(), 0); err == nil {
 		t.Error("deberia rechazar el puerto 0")
+	}
+}
+
+func TestWriteInitialSeed(t *testing.T) {
+	cases := map[string]string{
+		"":          "",
+		"  ":        "",
+		"12345":     "level-seed=12345\n",
+		`a:b\c`:     `level-seed=a\:b\\c` + "\n",
+		" -987654 ": "level-seed=-987654\n",
+	}
+	for seed, want := range cases {
+		t.Run(seed, func(t *testing.T) {
+			dir := t.TempDir()
+			settings := DefaultSettings("1.20.1")
+			settings.Seed = seed
+			if err := WriteInitial(dir, settings); err != nil {
+				t.Fatal(err)
+			}
+			content, _ := os.ReadFile(filepath.Join(dir, "server.properties"))
+			has := strings.Contains(string(content), "level-seed=")
+			if want == "" && has {
+				t.Errorf("no deberia escribir la semilla:\n%s", content)
+			}
+			if want != "" && !strings.Contains(string(content), want) {
+				t.Errorf("falta %q en:\n%s", want, content)
+			}
+		})
 	}
 }

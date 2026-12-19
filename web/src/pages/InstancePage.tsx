@@ -1,12 +1,14 @@
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ApiError, api, type Instance, type Line, type Loader, type LoaderVersions, type PropertiesForm, type ServerEvent } from '../api'
+import { ApiError, api, type Instance, type Line, type ServerEvent } from '../api'
 import { ErrorAlert, PlayerAvatar, StatusBadge } from '../components/ui'
-import { displayState, formatBytes, isActive, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { useStream } from '../stream'
 import { JobBanner } from '../components/JobBanner'
+import { ServerFields } from '../components/ServerFields'
+import { useServerChoice } from '../components/useServerChoice'
 import { AddonsTab, BackupsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
@@ -84,7 +86,7 @@ export function InstancePage() {
   }
 
   const requested = params.get('tab') as Tab | null
-  const tab: Tab = requested && tabs.includes(requested) ? requested : instance.installed ? 'console' : 'install'
+  const tab: Tab = requested && tabs.includes(requested) ? requested : 'console'
   const selectTab = (next: Tab) => setParams(next === 'console' ? {} : { tab: next }, { replace: true })
 
   return (
@@ -92,7 +94,7 @@ export function InstancePage() {
       <Header instance={instance} onError={setError} onJavaProblem={setJavaProblem} />
       <ErrorAlert error={error} />
       {instance.tunnel === 'playit' && <PlayitBanner />}
-      <Readiness instance={instance} javaProblem={javaProblem} onChanged={load} onGoInstall={() => selectTab('install')} onJavaFixed={() => setJavaProblem(null)} />
+      <Readiness instance={instance} javaProblem={javaProblem} onChanged={load} onJavaFixed={() => setJavaProblem(null)} />
 
       <nav className="tabs" role="tablist" aria-label={t('detail.tabs')}>
         {tabs.map((item) => (
@@ -139,7 +141,7 @@ function Header({
   const { t } = useTranslation()
   const now = useNow()
   const active = isActive(instance.status.state)
-  const ready = instance.installed && instance.propertiesReady && instance.eulaAccepted && !instance.lockedBy
+  const ready = setupDone(instance) && !instance.lockedBy
   const busy = instance.job?.state === 'running'
 
   async function run(action: () => Promise<unknown>) {
@@ -200,28 +202,16 @@ function Readiness({
   instance,
   javaProblem,
   onChanged,
-  onGoInstall,
   onJavaFixed,
 }: {
   instance: Instance
   javaProblem: string | null
   onChanged: () => Promise<void>
-  onGoInstall: () => void
   onJavaFixed: () => void
 }) {
   const { t } = useTranslation()
   const [error, setError] = useState<unknown>(null)
   const job = instance.job
-
-  async function acceptEula() {
-    setError(null)
-    try {
-      await api.acceptEula(instance.name)
-      await onChanged()
-    } catch (err) {
-      setError(err)
-    }
-  }
 
   async function fixJava() {
     setError(null)
@@ -261,26 +251,12 @@ function Readiness({
           {job.kind === 'install' ? t('install.failed') : ''} {job.error.message}
         </div>
       )}
-      {!instance.installed && (
+      {!setupDone(instance) && (
         <div className="alert alert-warn" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <span>{t('detail.notInstalled')}</span>
-          <button type="button" className="btn btn-green btn-small" onClick={onGoInstall}>
-            {t('detail.goInstall')}
-          </button>
-        </div>
-      )}
-      {instance.installed && !instance.propertiesReady && <PropertiesSetup instance={instance} onSaved={onChanged} />}
-      {instance.installed && instance.propertiesReady && !instance.eulaAccepted && (
-        <div className="alert alert-warn" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <span>
-            {t('detail.needsEula')}{' '}
-            <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noreferrer" style={{ color: 'var(--aqua)' }}>
-              {t('detail.eulaLink')}
-            </a>
-          </span>
-          <button type="button" className="btn btn-green btn-small" onClick={() => void acceptEula()}>
-            {t('detail.acceptEula')}
-          </button>
+          <span>{t(instance.installed ? 'detail.setupPending' : 'detail.notInstalled')}</span>
+          <Link className="btn btn-green btn-small" to={`/instances/${encodeURIComponent(instance.name)}/setup`}>
+            {t('detail.continueSetup')}
+          </Link>
         </div>
       )}
       {javaProblem && (
@@ -473,71 +449,20 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
 
 function InstallTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
-  const [loaders, setLoaders] = useState<Loader[]>([])
-  const [loader, setLoader] = useState(instance.loaderType ?? 'paper')
-  const [mcList, setMcList] = useState<{ stable: string[]; known: string[] } | null>(null)
-  const [mcVersion, setMcVersion] = useState(instance.mcVersion ?? '')
-  const [bases, setBases] = useState<{ base: string; label: string }[]>([])
-  const [base, setBase] = useState('')
-  const [versions, setVersions] = useState<LoaderVersions | null>(null)
-  const [loaderVersion, setLoaderVersion] = useState('')
+  const server = useServerChoice(instance.loaderType ?? 'paper', instance.mcVersion ?? '')
   const [error, setError] = useState<unknown>(null)
-  const [loadingVersions, setLoadingVersions] = useState(false)
   const busy = instance.job?.state === 'running'
   const active = isActive(instance.status.state)
-
-  useEffect(() => {
-    api.loaders().then(setLoaders, setError)
-  }, [])
-
-  useEffect(() => {
-    setMcList(null)
-    setVersions(null)
-    api.mcVersions(loader).then(setMcList, setError)
-  }, [loader])
-
-  // la version del loader solo se busca cuando la de Minecraft es una que el
-  // loader publico
-  const effectiveMc = mcVersion.trim() || mcList?.stable[0] || ''
-  const mcKnown = Boolean(mcList?.known.includes(effectiveMc))
-
-  useEffect(() => {
-    setBases([])
-    if (loader !== 'arclight' || !mcKnown) return
-    api.arclightBases(effectiveMc).then((found) => {
-      setBases(found)
-      setBase((current) => (found.some((item) => item.base === current) ? current : (found[0]?.base ?? '')))
-    }, setError)
-  }, [loader, effectiveMc, mcKnown])
-
-  useEffect(() => {
-    setVersions(null)
-    setLoaderVersion('')
-    if (loader === 'vanilla' || !mcKnown || (loader === 'arclight' && !base)) return
-    setLoadingVersions(true)
-    api
-      .loaderVersions(loader, effectiveMc, loader === 'arclight' ? base : '')
-      .then(setVersions, setError)
-      .finally(() => setLoadingVersions(false))
-  }, [loader, effectiveMc, mcKnown, base])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     setError(null)
     try {
-      await api.install(instance.name, {
-        loaderType: loader,
-        mcVersion: mcVersion.trim(),
-        loaderVersion,
-        arclightBase: loader === 'arclight' ? base : '',
-      })
+      await api.install(instance.name, server.choice)
     } catch (err) {
       setError(err)
     }
   }
-
-  const range = mcList && mcList.stable.length > 0 ? t('install.mcVersionRange', { oldest: mcList.stable[mcList.stable.length - 1], newest: mcList.stable[0] }) : ''
-  const otherVersions = (versions?.known ?? []).filter((v) => v !== versions?.default && v !== versions?.latest).slice(0, 40)
 
   return (
     <form className="panel" onSubmit={submit}>
@@ -550,180 +475,11 @@ function InstallTab({ instance }: { instance: Instance }) {
           </p>
         )}
         {active && <div className="alert alert-warn">{t('settings.stopFirst')}</div>}
-        <ErrorAlert error={error} />
-
-        <div className="grid-2">
-          <div className="form-row">
-            <label htmlFor="loader">{t('install.loader')}</label>
-            <select id="loader" className="field" value={loader} onChange={(e) => setLoader(e.target.value)}>
-              {loaders.map((item) => (
-                <option key={item.type} value={item.type}>
-                  {item.label} — {t(`install.supports.${item.supports}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-row">
-            <label htmlFor="mc-version">
-              {t('install.mcVersion')} {range && <span className="small">({range})</span>}
-            </label>
-            <input
-              id="mc-version"
-              className="field"
-              list="mc-versions"
-              value={mcVersion}
-              placeholder={mcList?.stable[0] ?? ''}
-              onChange={(e) => setMcVersion(e.target.value)}
-              aria-describedby="mc-version-hint"
-            />
-            <datalist id="mc-versions">
-              {mcList?.stable.slice(0, 80).map((version) => <option key={version} value={version} />)}
-            </datalist>
-            <span id="mc-version-hint" className="muted small">
-              {t('install.mcVersionHint')}
-            </span>
-          </div>
-
-          {loader === 'arclight' && bases.length > 0 && (
-            <div className="form-row">
-              <label htmlFor="base">{t('install.base')}</label>
-              <select id="base" className="field" value={base} onChange={(e) => setBase(e.target.value)}>
-                {bases.map((item) => (
-                  <option key={item.base} value={item.base}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {loader !== 'vanilla' && (
-            <div className="form-row">
-              <label htmlFor="loader-version">{t('install.loaderVersion')}</label>
-              <select
-                id="loader-version"
-                className="field"
-                value={loaderVersion}
-                onChange={(e) => setLoaderVersion(e.target.value)}
-                disabled={!versions}
-              >
-                {!versions && <option value="">{loadingVersions ? t('install.loadingVersions') : '—'}</option>}
-                {versions && <option value="">{t('install.loaderVersionDefault', { version: versions.default })}</option>}
-                {versions?.latest && versions.latest !== versions.default && (
-                  <option value={versions.latest}>{t('install.loaderVersionLatest', { version: versions.latest })}</option>
-                )}
-                {otherVersions.map((version) => (
-                  <option key={version} value={version}>
-                    {version}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-
+        <ErrorAlert error={error ?? server.error} />
+        <ServerFields state={server} />
         <div>
-          <button type="submit" className="btn btn-green" disabled={busy || active || !loader}>
+          <button type="submit" className="btn btn-green" disabled={busy || active || !server.loader}>
             {busy ? t('install.running') : t('install.submit')}
-          </button>
-        </div>
-      </div>
-    </form>
-  )
-}
-
-function PropertiesSetup({ instance, onSaved }: { instance: Instance; onSaved: () => Promise<void> }) {
-  const { t } = useTranslation()
-  const [form, setForm] = useState<PropertiesForm | null>(null)
-  const [worldTypes, setWorldTypes] = useState<string[]>([])
-  const [error, setError] = useState<unknown>(null)
-
-  useEffect(() => {
-    api.propertiesDefaults(instance.name).then(setForm, setError)
-    api.worldTypes().then(setWorldTypes, setError)
-  }, [instance.name])
-
-  if (!form) return <ErrorAlert error={error} />
-
-  const update = (patch: Partial<PropertiesForm>) => setForm({ ...form, ...patch })
-  const difficultyValue = form.hardcore ? 'hardcore' : form.difficulty
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setError(null)
-    try {
-      await api.writeProperties(instance.name, form!)
-      await onSaved()
-    } catch (err) {
-      setError(err)
-    }
-  }
-
-  return (
-    <form className="panel" onSubmit={submit}>
-      <div className="grass-edge" />
-      <div className="section form">
-        <h2>{t('properties.title')}</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          {t('detail.needsProperties')} {t('properties.intro')}
-        </p>
-        <ErrorAlert error={error} />
-        <div className="grid-2">
-          <div className="form-row">
-            <label htmlFor="motd">{t('properties.motd')}</label>
-            <input id="motd" className="field" value={form.motd} onChange={(e) => update({ motd: e.target.value })} />
-          </div>
-          <div className="form-row">
-            <label htmlFor="difficulty">{t('properties.difficulty')}</label>
-            <select
-              id="difficulty"
-              className="field"
-              value={difficultyValue}
-              onChange={(e) =>
-                e.target.value === 'hardcore' ? update({ difficulty: 'hard', hardcore: true }) : update({ difficulty: e.target.value, hardcore: false })
-              }
-            >
-              {['peaceful', 'easy', 'normal', 'hard', 'hardcore'].map((value) => (
-                <option key={value} value={value}>
-                  {t(`properties.difficulty.${value}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-row">
-            <label htmlFor="world-type">{t('properties.worldType')}</label>
-            <select id="world-type" className="field" value={form.worldType} onChange={(e) => update({ worldType: e.target.value })}>
-              {worldTypes.map((value) => (
-                <option key={value} value={value}>
-                  {t(`properties.worldType.${value}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-row">
-            <label htmlFor="max-players">{t('properties.maxPlayers')}</label>
-            <input
-              id="max-players"
-              type="number"
-              min={1}
-              className="field"
-              value={form.maxPlayers}
-              onChange={(e) => update({ maxPlayers: Number(e.target.value) })}
-            />
-          </div>
-          <div className="form-row">
-            <label htmlFor="port">{t('properties.port')}</label>
-            <input id="port" type="number" min={1} max={65535} className="field" value={form.port} onChange={(e) => update({ port: Number(e.target.value) })} />
-          </div>
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={form.onlineMode} onChange={(e) => update({ onlineMode: e.target.checked })} />
-          {t('properties.onlineMode')}
-        </label>
-        <div>
-          <button type="submit" className="btn btn-green">
-            {t('properties.submit')}
           </button>
         </div>
       </div>

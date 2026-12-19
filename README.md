@@ -93,9 +93,10 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 
 ### Qué puedes hacer desde el panel
 
-- **Servidores**: ver todos con su estado, iniciarlos, detenerlos, reiniciarlos y crear instancias nuevas.
-- **Instalación**: elegir el tipo de servidor, la versión de Minecraft y la del loader, con las mismas listas y validaciones que el menú. La descarga muestra su avance y sigue en segundo plano aunque cierres la pestaña.
-- **Consola**: la salida en vivo y un campo para mandar comandos. Lo que no se pueda arrancar todavía (falta instalar, configurar el mundo, aceptar el EULA o un Java compatible) aparece arriba con el botón que lo resuelve.
+- **Servidores**: ver todos con su estado, iniciarlos, detenerlos y reiniciarlos.
+- **Nueva instancia**: un asistente de cuatro pasos (instancia, servidor, mundo y revisar) que al confirmar instala el servidor, genera `server.properties` y acepta el EULA de una vez, así la instancia queda lista para arrancar. Propone un puerto que no use otra instancia y deja poner una semilla. Si cierras la página a la mitad, la instalación sigue, y la instancia retoma el asistente desde lo que le falte.
+- **Instalación**: cambiar el tipo de servidor, la versión de Minecraft o la del loader de una instancia que ya existe, con las mismas listas y validaciones que el menú. La descarga muestra su avance y sigue en segundo plano aunque cierres la pestaña.
+- **Consola**: la salida en vivo y un campo para mandar comandos. Si a la instancia le falta algo para arrancar aparece arriba con el botón que lo resuelve: volver al asistente si falta instalar, el mundo o el EULA, o conseguir un Java compatible.
 - **Jugadores y consumo**: quién está conectado y cuánta RAM y CPU usa cada servidor, al día cada pocos segundos.
 - **Pestaña Jugadores**: los conectados con botones para expulsar, banear, dar o quitar OP y sumar o sacar de la whitelist, y las listas de operadores, baneados (con el motivo) y whitelist, desde donde se puede quitar el OP, desbanear o sacar a alguien. También puedes dar OP, banear o sumar a la whitelist a alguien que no está conectado. Al expulsar o banear puedes escribir un motivo, que ve el jugador. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
 - **Extensiones**: subir plugins y mods (`.jar`), activarlos, desactivarlos y borrarlos. Subir se puede con el servidor andando; se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
