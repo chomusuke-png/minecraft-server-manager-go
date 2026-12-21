@@ -118,12 +118,14 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	header.Set("Content-Type", "text/event-stream")
 	header.Set("Cache-Control", "no-store")
 	header.Set("X-Accel-Buffering", "no")
+	// se suscribe antes de avisar que esta conectado: si no, lo que pase entre
+	// el aviso y la suscripcion se pierde
+	client := s.hub.add()
+	defer s.hub.remove(client)
+
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprint(w, ": conectado\n\n")
 	flusher.Flush()
-
-	client := s.hub.add()
-	defer s.hub.remove(client)
 
 	heartbeat := time.NewTicker(heartbeatEvery)
 	defer heartbeat.Stop()
