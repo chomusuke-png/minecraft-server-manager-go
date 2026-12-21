@@ -6,7 +6,7 @@ Herramienta de línea de comandos (Windows y Linux) que administra servidores de
 
 Además del menú de consola trae un **panel web** (`msm serve`) para manejar todos tus servidores desde el navegador, también desde otro dispositivo: crearlos, instalarlos, arrancarlos, ver su consola en vivo y mandarles comandos.
 
-Todo está en español e inglés: el panel usa el idioma del sistema (inglés si no es ninguno de los dos) y se puede fijar otro en Ajustes → Apariencia, y el menú de consola el que elijas en `config.json` (`"language": "en"`) o en Ajustes del panel.
+Todo está en español e inglés y, por defecto, en el idioma del sistema (inglés si no es ninguno de los dos). En el panel se fija otro en Ajustes → Apariencia; en el menú de consola, con `"language"` en `config.json` o en Ajustes del panel.
 
 No hace falta tener Go instalado para usarla — descarga el ejecutable ya compilado para Windows o Linux.
 
@@ -149,7 +149,7 @@ Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para 
 | `backup_retention_days` | Cuántos días se conservan los backups del mundo antes de borrarse automáticamente. |
 | `backup_keep_min` | Piso mínimo de backups que se conservan siempre, sin importar cuántos días de retención hayan pasado (por defecto 3). |
 | `disable_update_check` | `true` para no chequear versión nueva al arrancar. Por defecto (`false`/ausente) chequea siempre. |
-| `language` | Idioma de los mensajes del programa: `es` o `en`. Vacío o ausente es español. El panel web tiene su propio idioma: por defecto el del sistema, y se cambia en Ajustes → Apariencia. |
+| `language` | Idioma de los mensajes del programa: `es` o `en`. Vacío o ausente sigue el idioma del sistema (en Windows el de la interfaz; en Linux y macOS `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` o `LANG`), e inglés si no es ninguno de los dos. El panel web tiene su propio idioma: por defecto el del sistema, y se cambia en Ajustes → Apariencia. |
 
 Cada instancia puede pisar su propia RAM, puerto, versión de Java, mínimo de backups y túnel sin tocar este archivo global (se guarda en su `instance.json`).
 

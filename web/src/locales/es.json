@@ -196,7 +196,6 @@
   "global.retention": "Días que se guardan los backups",
   "global.keepMin": "Mínimo de backups que se conservan siempre",
   "global.cliLanguage": "Idioma del menú de consola",
-  "global.cliLanguageDefault": "Por defecto (español)",
   "global.updateCheck": "Buscar versiones nuevas al abrir el programa",
   "global.saved": "Ajustes guardados.",
   "playit.title": "Playit",

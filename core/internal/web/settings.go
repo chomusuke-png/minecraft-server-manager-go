@@ -20,8 +20,10 @@ type settingsView struct {
 	BackupRetentionDays int    `json:"backupRetentionDays"`
 	BackupKeepMin       int    `json:"backupKeepMin"`
 	Language            string `json:"language"`
-	DisableUpdateCheck  bool   `json:"disableUpdateCheck"`
-	NgrokTokenSet       bool   `json:"ngrokTokenSet"`
+	// SystemLanguage es el idioma que usa la consola cuando Language esta vacio
+	SystemLanguage     string `json:"systemLanguage"`
+	DisableUpdateCheck bool   `json:"disableUpdateCheck"`
+	NgrokTokenSet      bool   `json:"ngrokTokenSet"`
 
 	Playit playit.Status `json:"playit"`
 	Ngrok  struct {
@@ -37,6 +39,7 @@ func (s *Server) settingsView() settingsView {
 		BackupRetentionDays: cfg.BackupRetentionDays,
 		BackupKeepMin:       cfg.BackupKeepMin,
 		Language:            cfg.Language,
+		SystemLanguage:      i18n.SystemLanguage(),
 		DisableUpdateCheck:  cfg.DisableUpdateCheck,
 		NgrokTokenSet:       cfg.NgrokAuthToken != "",
 		Playit:              s.ops.playitStatus(cfg),

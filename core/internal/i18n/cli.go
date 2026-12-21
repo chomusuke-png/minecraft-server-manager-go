@@ -45,9 +45,13 @@ func init() {
 	current.Store(Default)
 }
 
-// SetLanguage elige el idioma de los mensajes del programa. se llama una vez al
-// arrancar con el language de config.json
+// SetLanguage elige el idioma de los mensajes del programa. se llama al
+// arrancar con el language de config.json; vacio sigue el idioma del sistema
 func SetLanguage(language string) {
+	if strings.TrimSpace(language) == "" {
+		current.Store(SystemLanguage())
+		return
+	}
 	current.Store(Normalize(language))
 }
 

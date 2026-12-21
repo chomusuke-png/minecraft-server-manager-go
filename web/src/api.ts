@@ -116,6 +116,7 @@ export interface Settings {
   backupRetentionDays: number
   backupKeepMin: number
   language: string
+  systemLanguage: string
   disableUpdateCheck: boolean
   ngrokTokenSet: boolean
   playit: PlayitStatus

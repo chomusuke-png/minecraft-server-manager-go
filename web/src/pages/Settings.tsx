@@ -210,7 +210,7 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
           <div className="form-row">
             <label htmlFor="cli-language">{t('global.cliLanguage')}</label>
             <select id="cli-language" className="field" value={language} onChange={(e) => setLanguage(e.target.value)}>
-              <option value="">{t('global.cliLanguageDefault')}</option>
+              <option value="">{t('language.system', { language: t(`language.${settings.systemLanguage}`) })}</option>
               <option value="es">{t('language.es')}</option>
               <option value="en">{t('language.en')}</option>
             </select>
