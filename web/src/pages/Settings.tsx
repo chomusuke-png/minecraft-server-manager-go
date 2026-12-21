@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Job, type Settings } from '../api'
+import { AppearanceSettings } from '../components/Appearance'
 import { PlayitClaim } from '../components/playit'
 import { ErrorAlert } from '../components/ui'
 import { useStream } from '../stream'
@@ -54,6 +55,7 @@ export function SettingsPage() {
         </p>
       </header>
       <ErrorAlert error={error} />
+      <AppearanceSettings />
       <GeneralSettings settings={settings} onSaved={setSettings} />
 
       <section className="panel">

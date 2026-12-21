@@ -5,36 +5,63 @@ import es from './locales/es.json'
 
 export const languages = ['es', 'en'] as const
 export type Language = (typeof languages)[number]
+// "system" sigue el idioma del sistema (el que informa el navegador)
+export type LanguagePreference = Language | 'system'
 
 const storageKey = 'msm.language'
+
+// si el sistema esta en un idioma que el panel no tiene, se usa ingles
+export const fallbackLanguage: Language = 'en'
 
 function isLanguage(value: string | null | undefined): value is Language {
   return (languages as readonly string[]).includes(value ?? '')
 }
 
-// el idioma guardado gana, despues el del navegador y por ultimo el español
-function initialLanguage(): Language {
+// el primero de los idiomas del sistema que el panel tenga, en su orden de preferencia
+export function systemLanguage(): Language {
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language]
+  for (const tag of preferred) {
+    const base = tag.toLowerCase().split('-')[0]
+    if (isLanguage(base)) return base
+  }
+  return fallbackLanguage
+}
+
+// sin nada guardado se sigue el sistema
+export function languagePreference(): LanguagePreference {
   const saved = localStorage.getItem(storageKey)
-  if (isLanguage(saved)) return saved
-  const browser = navigator.language.toLowerCase().split('-')[0]
-  return isLanguage(browser) ? browser : 'es'
+  return isLanguage(saved) ? saved : 'system'
+}
+
+function resolve(preference: LanguagePreference): Language {
+  return preference === 'system' ? systemLanguage() : preference
 }
 
 void i18n.use(initReactI18next).init({
   resources: { es: { translation: es }, en: { translation: en } },
-  lng: initialLanguage(),
-  fallbackLng: 'es',
+  lng: resolve(languagePreference()),
+  fallbackLng: fallbackLanguage,
   interpolation: { escapeValue: false },
 })
 
 i18n.on('languageChanged', (language) => {
-  localStorage.setItem(storageKey, language)
   document.documentElement.lang = language
 })
 document.documentElement.lang = i18n.language
 
+export function setLanguagePreference(preference: LanguagePreference) {
+  if (preference === 'system') localStorage.removeItem(storageKey)
+  else localStorage.setItem(storageKey, preference)
+  void i18n.changeLanguage(resolve(preference))
+}
+
+// si el usuario cambia el idioma del sistema con el panel abierto, se sigue el cambio
+window.addEventListener('languagechange', () => {
+  if (languagePreference() === 'system') void i18n.changeLanguage(systemLanguage())
+})
+
 export function currentLanguage(): Language {
-  return isLanguage(i18n.language) ? i18n.language : 'es'
+  return isLanguage(i18n.language) ? i18n.language : fallbackLanguage
 }
 
 export default i18n

@@ -615,10 +615,10 @@ function DangerTab({ instance }: { instance: Instance }) {
 
   return (
     <form className="panel" onSubmit={submit}>
-      <div className="grass-edge" style={{ background: '#a12722' }} />
+      <div className="grass-edge" style={{ background: 'var(--danger)' }} />
       <div className="section form">
         <h2>{t('danger.title')}</h2>
-        <p style={{ margin: 0, color: '#ffb4b4' }}>{t('danger.warning')}</p>
+        <p style={{ margin: 0, color: '#ffc4bc' }}>{t('danger.warning')}</p>
         {locked && <div className="alert alert-warn">{t('settings.stopFirst')}</div>}
         <ErrorAlert error={error} />
         <div className="form-row">

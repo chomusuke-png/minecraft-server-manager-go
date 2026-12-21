@@ -3,7 +3,7 @@ import type { UpdateInfo } from './api'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
-import { ErrorAlert, LanguageSwitch } from './components/ui'
+import { ErrorAlert } from './components/ui'
 import { LoginPage, SetupPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
@@ -110,7 +110,6 @@ function Shell({ username, version, onLogout }: { username: string; version: str
         </div>
         <div className="panel" style={{ marginTop: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span>{username}</span>
-          <LanguageSwitch />
           <button type="button" className="btn btn-small" onClick={() => void logout()}>
             {t('nav.logout')}
           </button>

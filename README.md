@@ -6,7 +6,7 @@ Herramienta de línea de comandos (Windows y Linux) que administra servidores de
 
 Además del menú de consola trae un **panel web** (`msm serve`) para manejar todos tus servidores desde el navegador, también desde otro dispositivo: crearlos, instalarlos, arrancarlos, ver su consola en vivo y mandarles comandos.
 
-Todo está en español e inglés: el panel usa el idioma del navegador, y el menú de consola el que elijas en `config.json` (`"language": "en"`) o en Ajustes del panel.
+Todo está en español e inglés: el panel usa el idioma del sistema (inglés si no es ninguno de los dos) y se puede fijar otro en Ajustes → Apariencia, y el menú de consola el que elijas en `config.json` (`"language": "en"`) o en Ajustes del panel.
 
 No hace falta tener Go instalado para usarla — descarga el ejecutable ya compilado para Windows o Linux.
 
@@ -103,6 +103,7 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 - **Backups**: verlos, crear uno en el momento, descargarlos, borrarlos y restaurarlos. Antes de restaurar se guarda un backup del mundo actual, por si te equivocas de fecha. Crear y restaurar piden el servidor detenido.
 - **server.properties**: editar cualquier clave del archivo, que conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
 - **Ajustes de cada instancia**: RAM, mínimo de backups, túnel y puerto.
+- **Apariencia**: idioma del panel y tema de colores (Tierra, Pizarra o Cerezo). También puedes importar un tema propio en JSON con `name`, `base` (`dirt`, `slate` o `cherry`) y `colors`; los colores que no pongas salen del tema base, y exportar un tema te da la plantilla con todas las claves. Se guarda en el navegador, no en `config.json`.
 - **Ajustes generales**: lo mismo que `config.json` (Java y RAM por defecto, backups, idioma del menú, aviso de versiones nuevas), descargar Playit y ngrok, el token de ngrok y el estado de Playit. Los cambios se aplican la próxima vez que inicies cada servidor. Si hay una versión nueva del programa, el panel la avisa abajo a la izquierda.
 
 Si el servidor se cae, el panel lo reinicia solo a los 10 segundos, igual que el menú. Si se cae 5 veces en 10 minutos deja de intentarlo hasta que lo inicies a mano, y si la caída fue por la versión de Java no lo reintenta y te ofrece conseguir uno compatible.
@@ -148,7 +149,7 @@ Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para 
 | `backup_retention_days` | Cuántos días se conservan los backups del mundo antes de borrarse automáticamente. |
 | `backup_keep_min` | Piso mínimo de backups que se conservan siempre, sin importar cuántos días de retención hayan pasado (por defecto 3). |
 | `disable_update_check` | `true` para no chequear versión nueva al arrancar. Por defecto (`false`/ausente) chequea siempre. |
-| `language` | Idioma de los mensajes del programa: `es` o `en`. Vacío o ausente es español. El panel web usa el idioma del navegador y se cambia desde el propio panel. |
+| `language` | Idioma de los mensajes del programa: `es` o `en`. Vacío o ausente es español. El panel web tiene su propio idioma: por defecto el del sistema, y se cambia en Ajustes → Apariencia. |
 
 Cada instancia puede pisar su propia RAM, puerto, versión de Java, mínimo de backups y túnel sin tocar este archivo global (se guarda en su `instance.json`).
 

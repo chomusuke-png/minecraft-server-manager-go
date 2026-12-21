@@ -1,0 +1,272 @@
+// temas de color del panel: cada tema es un juego de variables CSS que se
+// aplican sobre :root. se guardan en el navegador, no en config.json
+
+export const themeKeys = [
+  'bg',
+  'sidebar',
+  'panel',
+  'bevel-light',
+  'bevel-dark',
+  'slot',
+  'slot-edge',
+  'console',
+  'text',
+  'muted',
+  'grass',
+  'btn',
+  'btn-light',
+  'btn-dark',
+  'btn-hover',
+  'accent',
+  'accent-light',
+  'accent-dark',
+  'danger',
+  'danger-light',
+  'danger-dark',
+  'field',
+  'field-border',
+  'alert-error',
+  'alert-info',
+  'alert-ok',
+  'alert-warn',
+  'green',
+  'yellow',
+  'aqua',
+  'gold',
+  'red',
+  'magenta',
+] as const
+
+export type ThemeKey = (typeof themeKeys)[number]
+export type ThemeColors = Record<ThemeKey, string>
+
+export interface Theme {
+  id: string
+  // los temas incluidos se traducen por id; los importados traen su nombre
+  name?: string
+  colors: ThemeColors
+}
+
+// colores de estado y del chat de minecraft, iguales en todos los temas incluidos
+const chat = {
+  green: '#55ff55',
+  yellow: '#ffff55',
+  aqua: '#55ffff',
+  gold: '#ffaa00',
+  red: '#ff5555',
+  magenta: '#ff55ff',
+}
+
+const actions = {
+  accent: '#3c8527',
+  'accent-light': '#6cc24a',
+  'accent-dark': '#1f4d12',
+  danger: '#a12722',
+  'danger-light': '#d65a4f',
+  'danger-dark': '#5a1310',
+}
+
+export const builtinThemes: Theme[] = [
+  {
+    id: 'dirt',
+    colors: {
+      bg: '#3b2b20',
+      sidebar: '#231912',
+      panel: '#17120e',
+      'bevel-light': '#5c4636',
+      'bevel-dark': '#0b0806',
+      slot: '#120d0a',
+      'slot-edge': '#5c4636',
+      console: '#120d0a',
+      text: '#ffffff',
+      muted: '#bfb3a6',
+      grass: '#5d9c33',
+      btn: '#7a6a5c',
+      'btn-light': '#a8978a',
+      'btn-dark': '#3f342b',
+      'btn-hover': '#8f7e6f',
+      field: '#000000',
+      'field-border': '#a0958a',
+      'alert-error': '#3a1410',
+      'alert-info': '#162433',
+      'alert-ok': '#16301a',
+      'alert-warn': '#3d2e10',
+      ...actions,
+      ...chat,
+    },
+  },
+  {
+    id: 'slate',
+    colors: {
+      bg: '#2c2c31',
+      sidebar: '#1b1b1f',
+      panel: '#131316',
+      'bevel-light': '#4b4b52',
+      'bevel-dark': '#0a0a0b',
+      slot: '#0f0f12',
+      'slot-edge': '#5a5a5e',
+      console: '#0f0f12',
+      text: '#ffffff',
+      muted: '#b4b4b4',
+      grass: '#5d9c33',
+      btn: '#6f6f6f',
+      'btn-light': '#a9a9a9',
+      'btn-dark': '#3d3d3d',
+      'btn-hover': '#808088',
+      field: '#000000',
+      'field-border': '#a0a0a0',
+      'alert-error': '#3a1212',
+      'alert-info': '#13233a',
+      'alert-ok': '#13301a',
+      'alert-warn': '#3a3110',
+      ...actions,
+      ...chat,
+    },
+  },
+  {
+    id: 'cherry',
+    colors: {
+      bg: '#4a2a30',
+      sidebar: '#2b181c',
+      panel: '#1b1013',
+      'bevel-light': '#6a3f49',
+      'bevel-dark': '#0c0607',
+      slot: '#130a0c',
+      'slot-edge': '#6a3f49',
+      console: '#130a0c',
+      text: '#ffffff',
+      muted: '#c4b0b5',
+      grass: '#e58fae',
+      btn: '#7a5f65',
+      'btn-light': '#a88a90',
+      'btn-dark': '#42303a',
+      'btn-hover': '#8e6f76',
+      field: '#000000',
+      'field-border': '#a89096',
+      'alert-error': '#3d1418',
+      'alert-info': '#1e2238',
+      'alert-ok': '#18301f',
+      'alert-warn': '#3d2a14',
+      ...actions,
+      ...chat,
+    },
+  },
+]
+
+export const defaultThemeId = 'dirt'
+
+const currentKey = 'msm.theme'
+const customKey = 'msm.customThemes'
+const maxCustomThemes = 20
+const maxNameLength = 40
+export const maxThemeFileBytes = 64 * 1024
+
+// solo colores: asi un tema importado no puede meter otro CSS por una variable
+const colorPattern = /^(#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\(\s*[0-9.%\s,/]+\))$/i
+
+export function isColor(value: unknown): value is string {
+  return typeof value === 'string' && colorPattern.test(value.trim())
+}
+
+export function customThemes(): Theme[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(customKey) ?? '[]')
+    if (!Array.isArray(parsed)) return []
+    // lo guardado tambien se valida, por si alguien lo edito a mano
+    return parsed.flatMap((entry) => {
+      try {
+        const theme = parseTheme(entry)
+        return typeof entry?.id === 'string' && entry.id.startsWith('custom:') ? [{ ...theme, id: entry.id }] : []
+      } catch {
+        return []
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
+export function allThemes(): Theme[] {
+  return [...builtinThemes, ...customThemes()]
+}
+
+export function currentThemeId(): string {
+  const saved = localStorage.getItem(currentKey)
+  return allThemes().some((theme) => theme.id === saved) ? saved! : defaultThemeId
+}
+
+export function findTheme(id: string): Theme {
+  return allThemes().find((theme) => theme.id === id) ?? builtinThemes[0]
+}
+
+export function applyTheme(id: string) {
+  const theme = findTheme(id)
+  const root = document.documentElement.style
+  for (const key of themeKeys) root.setProperty(`--${key}`, theme.colors[key])
+  localStorage.setItem(currentKey, theme.id)
+}
+
+export type ThemeErrorCode = 'invalidJson' | 'unknownKey' | 'invalidColor' | 'unknownBase' | 'tooMany' | 'tooBig'
+
+export class ThemeError extends Error {
+  code: ThemeErrorCode
+  key: string
+
+  constructor(code: ThemeErrorCode, key = '') {
+    super(code)
+    this.code = code
+    this.key = key
+  }
+}
+
+// un tema importado es {"name": "...", "base": "dirt", "colors": {...}}: los
+// colores que falten salen del tema base (dirt si no se indica)
+export function parseTheme(input: unknown): Theme {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new ThemeError('invalidJson')
+  const data = input as { name?: unknown; base?: unknown; colors?: unknown }
+  const baseId = data.base === undefined ? defaultThemeId : data.base
+  const base = builtinThemes.find((theme) => theme.id === baseId)
+  if (!base) throw new ThemeError('unknownBase', String(baseId))
+  const colors = data.colors ?? {}
+  if (typeof colors !== 'object' || colors === null || Array.isArray(colors)) throw new ThemeError('invalidJson')
+  const result = { ...base.colors }
+  for (const [key, value] of Object.entries(colors)) {
+    if (!(themeKeys as readonly string[]).includes(key)) throw new ThemeError('unknownKey', key)
+    if (!isColor(value)) throw new ThemeError('invalidColor', key)
+    result[key as ThemeKey] = value.trim()
+  }
+  const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim().slice(0, maxNameLength) : undefined
+  return { id: '', name, colors: result }
+}
+
+export function importTheme(text: string, fallbackName: string): Theme {
+  if (text.length > maxThemeFileBytes) throw new ThemeError('tooBig')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new ThemeError('invalidJson')
+  }
+  const existing = customThemes()
+  if (existing.length >= maxCustomThemes) throw new ThemeError('tooMany')
+  const theme = parseTheme(parsed)
+  const saved: Theme = {
+    ...theme,
+    id: `custom:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    name: theme.name ?? fallbackName.slice(0, maxNameLength),
+  }
+  localStorage.setItem(customKey, JSON.stringify([...existing, saved]))
+  return saved
+}
+
+export function deleteTheme(id: string) {
+  localStorage.setItem(customKey, JSON.stringify(customThemes().filter((theme) => theme.id !== id)))
+  if (localStorage.getItem(currentKey) === id) applyTheme(defaultThemeId)
+}
+
+// el JSON que se descarga sirve de plantilla para hacer un tema propio
+export function exportTheme(theme: Theme, name: string): string {
+  return JSON.stringify({ name, colors: theme.colors }, null, 2) + '\n'
+}
+
+applyTheme(currentThemeId())
