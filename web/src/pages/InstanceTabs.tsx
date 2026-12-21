@@ -311,7 +311,7 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
           {t('props.search')}
         </label>
         <input id="props-search" className="field" type="search" placeholder={t('props.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="grid-2">
+        <div className="grid-2 grid-free">
           {visible.map((entry) => {
             const value = changes[entry.key] ?? entry.value
             const id = `prop-${entry.key}`
@@ -340,7 +340,7 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
             )
           })}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, position: 'sticky', bottom: 0, paddingTop: 8 }}>
+        <div className="sticky-actions">
           <button type="submit" className="btn btn-green" disabled={pending === 0}>
             {t('props.save')}
           </button>

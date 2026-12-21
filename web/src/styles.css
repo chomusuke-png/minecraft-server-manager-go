@@ -100,6 +100,11 @@ select.field { appearance: auto; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: #3c8527; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+/* en una grilla (salvo .grid-free, que mezcla casillas y campos) cada campo ocupa tres filas compartidas (etiqueta, campo, ayuda) para que los campos queden a la misma altura aunque una etiqueta use dos lineas */
+.grid-2:not(.grid-free) > .form-row { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; align-content: start; }
+.grid-2:not(.grid-free) > .form-row > label { align-self: end; }
+/* barra de acciones que queda pegada abajo al hacer scroll, con fondo opaco para no taparse con el contenido */
+.sticky-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; bottom: 0; padding: 8px 0 12px; background: #181618; z-index: 1; }
 
 .alert { padding: 12px 14px; border: 2px solid #000; }
 .alert-error { background: #3a1212; color: #ffb4b4; }
