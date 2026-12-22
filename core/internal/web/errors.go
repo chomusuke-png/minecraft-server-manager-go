@@ -55,7 +55,7 @@ var webCodes = []string{
 	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog, codeIconInvalid,
 	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
-	codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginDependency, codePluginInstallFailed,
+	codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 

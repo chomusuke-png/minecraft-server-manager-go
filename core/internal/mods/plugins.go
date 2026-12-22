@@ -23,6 +23,29 @@ func PluginName(jarPath string) string {
 	return ""
 }
 
+var pluginDepend = regexp.MustCompile(`(?m)^depend:[ \t]*(\[[^\]]*\]|[^\s#][^\r\n#]*|(?:[ \t]*(?:#[^\n]*)?\r?\n[ \t]*-[ \t][^\r\n]*)+)`)
+
+// PluginDepends son los plugins sin los que no carga, por nombre
+func PluginDepends(jarPath string) []string {
+	content, err := readJarEntry(jarPath, "plugin.yml")
+	if err != nil {
+		return nil
+	}
+	match := pluginDepend.FindSubmatch(content)
+	if match == nil {
+		return nil
+	}
+	var names []string
+	for _, item := range strings.FieldsFunc(string(match[1]), func(r rune) bool { return strings.ContainsRune("[],\r\n", r) }) {
+		item, _, _ = strings.Cut(item, " #")
+		item = strings.Trim(strings.TrimPrefix(strings.TrimSpace(item), "- "), " \t\"'")
+		if item != "" && !strings.HasPrefix(item, "#") {
+			names = append(names, item)
+		}
+	}
+	return names
+}
+
 // InstalledPlugins da el .jar de cada plugin instalado, activo o no, por el
 // nombre que declara en minusculas
 func InstalledPlugins(serverDir string) map[string]string {

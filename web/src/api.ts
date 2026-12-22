@@ -216,15 +216,29 @@ export interface Addons {
   pluginSearch: boolean
 }
 
+export type PluginSource = 'hangar' | 'spigot'
+
 export interface PluginHit {
+  source: PluginSource
   id: number
   title: string
   description: string
-  author: string
+  author?: string
   icon?: string
   url: string
   downloads: number
   installed: boolean
+  // si declara funcionar en la version del servidor
+  compatible: boolean
+  // solo se baja del sitio de su autor
+  external: boolean
+}
+
+export interface PluginResults {
+  hits: PluginHit[]
+  more: boolean
+  // los sitios que no respondieron
+  failed: PluginSource[]
 }
 
 export interface FileEntry {
@@ -401,9 +415,9 @@ export const api = {
     for (const file of files) form.append('file', file, file.name)
     return request<Addons>('POST', `/api/instances/${encode(name)}/addons/${kind}`, form)
   },
-  searchPlugins: (name: string, text: string, offset: number) =>
-    request<{ hits: PluginHit[]; total: number }>('GET', `/api/instances/${encode(name)}/plugins/search?q=${encode(text)}&offset=${offset}`),
-  installPlugin: (name: string, id: number) => request<Job>('POST', `/api/instances/${encode(name)}/plugins/${id}/install`),
+  searchPlugins: (name: string, text: string, page: number) =>
+    request<PluginResults>('GET', `/api/instances/${encode(name)}/plugins/search?q=${encode(text)}&page=${page}`),
+  installPlugin: (name: string, source: PluginSource, id: number) => request<Job>('POST', `/api/instances/${encode(name)}/plugins/${source}/${id}/install`),
   toggleAddon: (name: string, kind: AddonKind, file: string, enabled: boolean) =>
     request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),
   deleteAddon: (name: string, kind: AddonKind, file: string) =>

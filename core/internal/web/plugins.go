@@ -1,12 +1,16 @@
 package web
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
@@ -20,6 +24,8 @@ const (
 	codePluginNoVersion     = "plugin.no_version"
 	codePluginInstalled     = "plugin.already_installed"
 	codePluginExternal      = "plugin.external"
+	codePluginNeeds         = "plugin.needs_first"
+	codePluginNotAPlugin    = "plugin.not_a_plugin"
 	codePluginDependency    = "plugin.dependency_unavailable"
 	codePluginInstallFailed = "plugin.install_failed"
 )
@@ -41,43 +47,114 @@ func pluginInstance(r *http.Request) (instance.Summary, error) {
 	return summary, err
 }
 
+const (
+	sourceHangar = "hangar"
+	sourceSpigot = "spigot"
+)
+
 type pluginHit struct {
+	Source      string `json:"source"`
 	ID          int    `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
-	Author      string `json:"author"`
+	Author      string `json:"author,omitempty"`
 	Icon        string `json:"icon,omitempty"`
 	URL         string `json:"url"`
 	Downloads   int64  `json:"downloads"`
 	Installed   bool   `json:"installed"`
+	// si declara funcionar en la version de Minecraft del servidor
+	Compatible bool `json:"compatible"`
+	// solo se baja del sitio de su autor
+	External bool `json:"external"`
 }
 
+type pluginResults struct {
+	Hits []pluginHit `json:"hits"`
+	More bool        `json:"more"`
+	// los sitios que no respondieron
+	Failed []string `json:"failed"`
+}
+
+// handleSearchPlugins busca en Hangar y SpigotMC a la vez y junta los
+// resultados, del mas descargado al menos
 func (s *Server) handleSearchPlugins(w http.ResponseWriter, r *http.Request) {
 	summary, err := pluginInstance(r)
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
-	results, err := s.hangar.Search(strings.TrimSpace(r.URL.Query().Get("q")), summary.Meta.MCVersion, max(0, offset))
-	if err != nil {
-		writeError(w, r, i18n.Wrap(err, codePluginSearchFailed, i18n.Params{"error": err}))
+	text := strings.TrimSpace(r.URL.Query().Get("q"))
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	page = max(0, page)
+
+	var fromHangar, fromSpigot []pluginHit
+	var moreHangar, moreSpigot bool
+	var hangarErr, spigotErr error
+	var searches sync.WaitGroup
+	searches.Go(func() { fromHangar, moreHangar, hangarErr = s.searchHangar(text, summary.Meta.MCVersion, page) })
+	searches.Go(func() { fromSpigot, moreSpigot, spigotErr = s.searchSpigot(text, summary.Meta.MCVersion, page) })
+	searches.Wait()
+
+	results := pluginResults{Hits: []pluginHit{}, More: moreHangar || moreSpigot, Failed: []string{}}
+	if hangarErr != nil && spigotErr != nil {
+		writeError(w, r, i18n.Wrap(hangarErr, codePluginSearchFailed, i18n.Params{"error": hangarErr}))
 		return
 	}
+	if hangarErr != nil {
+		results.Failed = append(results.Failed, sourceHangar)
+	}
+	if spigotErr != nil {
+		results.Failed = append(results.Failed, sourceSpigot)
+	}
+
+	inHangar := map[string]bool{}
+	for _, hit := range fromHangar {
+		inHangar[strings.ToLower(hit.Title)] = true
+	}
+	// uno que en SpigotMC es solo un enlace sobra si esta en Hangar
+	fromSpigot = slices.DeleteFunc(fromSpigot, func(hit pluginHit) bool { return hit.External && inHangar[strings.ToLower(hit.Title)] })
+
 	installed := mods.InstalledPlugins(summary.Dir)
-	hits := make([]pluginHit, 0, len(results.Projects))
+	results.Hits = append(append(results.Hits, fromHangar...), fromSpigot...)
+	for i := range results.Hits {
+		_, results.Hits[i].Installed = installed[strings.ToLower(results.Hits[i].Title)]
+	}
+	slices.SortStableFunc(results.Hits, func(a, b pluginHit) int { return cmp.Compare(b.Downloads, a.Downloads) })
+	writeJSON(w, http.StatusOK, results)
+}
+
+func (s *Server) searchHangar(text, mcVersion string, page int) ([]pluginHit, bool, error) {
+	results, err := s.hangar.Search(text, mcVersion, page*hangar.PageSize)
+	if err != nil {
+		return nil, false, err
+	}
+	var hits []pluginHit
 	for _, project := range results.Projects {
 		icon := project.Avatar
 		if !strings.HasPrefix(icon, s.hangar.CDN) {
 			icon = ""
 		}
-		_, already := installed[strings.ToLower(project.Name)]
 		hits = append(hits, pluginHit{
-			ID: project.ID, Title: project.Name, Description: project.Description, Author: project.Namespace.Owner,
-			Icon: icon, URL: project.Page(), Downloads: project.Stats.Downloads, Installed: already,
+			Source: sourceHangar, ID: project.ID, Title: project.Name, Description: project.Description, Author: project.Namespace.Owner,
+			Icon: icon, URL: project.Page(), Downloads: project.Stats.Downloads, Compatible: true,
 		})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"hits": hits, "total": results.Pagination.Count})
+	return hits, (page+1)*hangar.PageSize < results.Pagination.Count, nil
+}
+
+func (s *Server) searchSpigot(text, mcVersion string, page int) ([]pluginHit, bool, error) {
+	resources, more, err := s.spiget.Search(text, page)
+	if err != nil {
+		return nil, false, err
+	}
+	var hits []pluginHit
+	for _, resource := range resources {
+		hits = append(hits, pluginHit{
+			Source: sourceSpigot, ID: resource.ID, Title: resource.Name, Description: resource.Tag, Icon: resource.IconURL(),
+			URL: resource.Page(), Downloads: resource.Downloads, Compatible: resource.Supports(mcVersion), External: resource.External,
+		})
+	}
+	return hits, more, nil
 }
 
 // handleInstallPlugin baja un plugin y lo que necesita. como al subir uno, se
@@ -88,6 +165,15 @@ func (s *Server) handleInstallPlugin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	install := s.installPlugin
+	switch r.PathValue("source") {
+	case sourceHangar:
+	case sourceSpigot:
+		install = s.installSpigotPlugin
+	default:
+		writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "source"}))
+		return
+	}
 	project, err := strconv.Atoi(r.PathValue("project"))
 	if err != nil || project <= 0 {
 		writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "project"}))
@@ -95,7 +181,7 @@ func (s *Server) handleInstallPlugin(w http.ResponseWriter, r *http.Request) {
 	}
 	job, err := s.jobs.start(summary.Name, "plugin", languageOf(r), func(report func(JobProgress)) error {
 		defer s.sizes.forget(summary.Name)
-		err := s.installPlugin(summary.Dir, project, summary.Meta.MCVersion, report)
+		err := install(summary.Dir, project, summary.Meta.MCVersion, report)
 		var translatable *i18n.Error
 		if err != nil && !errors.As(err, &translatable) {
 			return i18n.Wrap(err, codePluginInstallFailed, i18n.Params{"error": err})
@@ -109,6 +195,7 @@ func (s *Server) handleInstallPlugin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
+// installPlugin baja un plugin de Hangar con lo que necesite
 func (s *Server) installPlugin(dir string, project int, mcVersion string, report func(JobProgress)) error {
 	installed := mods.InstalledPlugins(dir)
 	versions, err := s.resolvePlugins(project, mcVersion, installed)
@@ -155,17 +242,71 @@ func (s *Server) installPlugin(dir string, project int, mcVersion string, report
 
 	// primero las dependencias
 	for i := len(paths) - 1; i >= 0; i-- {
-		file, err := os.Open(paths[i])
-		if err != nil {
-			return err
-		}
-		err = mods.Save(dir, mods.KindPlugins, filepath.Base(paths[i]), file)
-		file.Close()
-		if err != nil {
+		if err := savePlugin(dir, paths[i], filepath.Base(paths[i])); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func savePlugin(dir, path, name string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	return mods.Save(dir, mods.KindPlugins, name, file)
+}
+
+var unsafeFileChars = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
+
+// installSpigotPlugin baja un plugin de SpigotMC. ahi no figura que otros
+// necesita ni un checksum: se mira el archivo antes de guardarlo
+func (s *Server) installSpigotPlugin(dir string, id int, _ string, report func(JobProgress)) error {
+	resource, err := s.spiget.Resource(id)
+	if err != nil {
+		return err
+	}
+	if resource.External {
+		return i18n.NewError(codePluginExternal, i18n.Params{"name": resource.Name})
+	}
+
+	temp, err := os.MkdirTemp("", "msm-plugins-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(temp)
+	defer watchDownloads(report, temp)()
+	path := filepath.Join(temp, strconv.Itoa(id)+".jar")
+	if err := s.spiget.Fetch(id, path); err != nil {
+		return err
+	}
+
+	name := mods.PluginName(path)
+	file := strings.TrimLeft(unsafeFileChars.ReplaceAllString(name, "-"), ".-")
+	if file == "" {
+		return i18n.NewError(codePluginNotAPlugin, i18n.Params{"name": resource.Name})
+	}
+	file += ".jar"
+
+	installed := mods.InstalledPlugins(dir)
+	jar, found := installed[strings.ToLower(name)]
+	if !found && mods.Exists(dir, mods.KindPlugins, file) {
+		jar, found = file, true
+	}
+	if found {
+		return i18n.NewError(codePluginInstalled, i18n.Params{"file": jar})
+	}
+	// no se buscan solas: con solo el nombre se podria bajar otro que se llame
+	// igual
+	missing := slices.DeleteFunc(mods.PluginDepends(path), func(needed string) bool {
+		_, already := installed[strings.ToLower(needed)]
+		return already
+	})
+	if len(missing) > 0 {
+		return i18n.NewError(codePluginNeeds, i18n.Params{"name": name, "needed": strings.Join(missing, ", ")})
+	}
+	return savePlugin(dir, path, file)
 }
 
 // resolvePlugins elige la version del plugin y las de todo lo que necesita y no

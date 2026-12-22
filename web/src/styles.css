@@ -277,6 +277,7 @@ select.field { appearance: auto; }
 .plugin-list > .btn { align-self: center; flex-shrink: 0; margin: 6px 0; }
 .plugin-row { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; }
 .plugin-row > img, .plugin-noicon { width: 40px; height: 40px; border: 2px solid #000; background: var(--btn-dark); object-fit: cover; }
+.plugin-warning { color: var(--gold); }
 .plugin-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 
 /* pestaña archivos */
