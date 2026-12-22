@@ -1,4 +1,6 @@
 {
+    "server.closed_loading": "The server closed by itself before it finished loading (code {exitCode}).",
+    "crash.no_log": "There is no log of that crash.",
     "file.not_found": "'{name}' does not exist.",
     "file.path_invalid": "That path is not valid.",
     "file.not_text": "'{name}' is not a text file. Download it to open it.",

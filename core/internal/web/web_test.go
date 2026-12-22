@@ -33,6 +33,7 @@ type fakeServers struct {
 	commands []string
 	players  map[string][]string
 	startErr error
+	crash    *supervisor.Crash
 	notices  chan supervisor.Notice
 }
 
@@ -78,7 +79,7 @@ func (f *fakeServers) Status(name string) supervisor.Status {
 	if state == "" {
 		state = supervisor.StateStopped
 	}
-	return supervisor.Status{Name: name, State: state, Players: f.players[name]}
+	return supervisor.Status{Name: name, State: state, Players: f.players[name], Crash: f.crash}
 }
 
 func (f *fakeServers) Logs(name string, after uint64) []supervisor.Line {

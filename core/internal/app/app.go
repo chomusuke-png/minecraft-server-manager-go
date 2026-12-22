@@ -14,6 +14,7 @@ import (
 	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/properties"
 	"minecraft-manager/internal/runner"
+	"minecraft-manager/internal/supervisor"
 )
 
 func Run(cfg *config.Config, version string) {
@@ -67,6 +68,8 @@ func Run(cfg *config.Config, version string) {
 
 		mods.DisableClientMods(selectedInstanceDir)
 
+		// iniciarla desde aca tambien da por visto el aviso de caida del panel
+		supervisor.ForgetCrash(selectedInstanceDir)
 		svr := runner.New(cfg)
 		svr.Start(selectedInstanceDir)
 		stopTunnel()

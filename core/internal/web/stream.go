@@ -88,7 +88,7 @@ func (h *hub) run() {
 		case notice.Event != nil:
 			event := *notice.Event
 			h.broadcast(streamItem{kind: "event", instance: notice.Instance, payload: func(language string, id identity) (string, any) {
-				status := visibleStatus(h.servers.Status(event.Instance), id)
+				status := visibleStatus(h.servers.Status(event.Instance), id, language)
 				if !id.can(event.Instance, permStats) {
 					// el evento puede nombrar a un jugador: solo se cuenta como quedo
 					return "status", status
@@ -115,8 +115,8 @@ func (h *hub) pushStatuses() {
 				continue
 			}
 			current := status
-			h.broadcast(streamItem{kind: "status", instance: current.Name, payload: func(_ string, id identity) (string, any) {
-				return "status", visibleStatus(current, id)
+			h.broadcast(streamItem{kind: "status", instance: current.Name, payload: func(language string, id identity) (string, any) {
+				return "status", visibleStatus(current, id, language)
 			}})
 		}
 	}

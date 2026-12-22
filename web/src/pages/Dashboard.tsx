@@ -5,6 +5,7 @@ import { api, type Instance } from '../api'
 import { ErrorAlert, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
+import { CrashNotice } from '../components/CrashNotice'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
 import { useStream } from '../stream'
@@ -201,6 +202,8 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
           </div>
           <StatusBadge state={state} />
         </div>
+
+        <CrashNotice instance={instance} />
 
         <div className="card-stats">
           {stats && (

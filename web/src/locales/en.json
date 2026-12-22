@@ -404,5 +404,14 @@
   "perm.files.view": "See and download every file",
   "perm.files.view.hint": "Includes the logs with the players' IPs and the passwords in server.properties.",
   "perm.files.manage": "Edit, upload and delete files",
-  "perm.files.manage.hint": "They can add plugins and mods, which run code on this machine."
+  "perm.files.manage.hint": "They can add plugins and mods, which run code on this machine.",
+  "crash.down": "The server crashed ({{when}})",
+  "crash.restarting": "It crashed ({{when}}) and is restarting",
+  "crash.recovered": "It crashed ({{when}}) and restarted by itself",
+  "crash.earlier": "It had crashed ({{when}})",
+  "crash.reason": "Reason: {{reason}}",
+  "crash.viewLog": "View log",
+  "crash.dismiss": "Dismiss",
+  "crash.logTitle": "Crash log",
+  "crash.fromConsole": "Minecraft left no report. This is the last thing the console showed."
 }

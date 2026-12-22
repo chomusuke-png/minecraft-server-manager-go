@@ -7,6 +7,7 @@ import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, 
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp } from '../session'
 import { useStream } from '../stream'
+import { CrashNotice } from '../components/CrashNotice'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
 import { useServerChoice } from '../components/useServerChoice'
@@ -98,6 +99,10 @@ export function InstancePage() {
     return error ? <ErrorAlert error={error} /> : <p className="shadow">{t('common.loading')}</p>
   }
 
+  // despues de recargar ya no esta el evento, pero si el motivo de la caida
+  const { state, crash } = instance.status
+  const crashedByJava = state === 'crashed' && crash?.code === 'server.java_mismatch' ? crash.code : null
+
   const requested = params.get('tab') as Tab | null
   const visible = tabs.filter(([, needed]) => needed.some((permission) => can(instance, permission))).map(([item]) => item)
   const tab: Tab = requested && visible.includes(requested) ? requested : 'console'
@@ -106,9 +111,10 @@ export function InstancePage() {
   return (
     <>
       <Header instance={instance} onError={setError} onJavaProblem={setJavaProblem} />
+      <CrashNotice instance={instance} />
       <ErrorAlert error={error} />
       {instance.tunnel === 'playit' && <PlayitBanner />}
-      <Readiness instance={instance} javaProblem={javaProblem} onChanged={load} onJavaFixed={() => setJavaProblem(null)} />
+      <Readiness instance={instance} javaProblem={javaProblem ?? crashedByJava} onChanged={load} onJavaFixed={() => setJavaProblem(null)} />
 
       <nav className="tabs" role="tablist" aria-label={t('detail.tabs')}>
         {visible.map((item) => (
@@ -470,7 +476,7 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
               .map((event, index) => (
                 <div key={`${event.time}-${index}`} className="small" style={{ display: 'flex', gap: 8 }}>
                   <span className="muted">{new Date(event.time).toLocaleTimeString()}</span>
-                  <span>{event.message}</span>
+                  <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{event.message}</span>
                 </div>
               ))}
           </div>

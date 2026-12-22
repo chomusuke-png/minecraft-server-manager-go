@@ -106,7 +106,7 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 - **Apariencia**: idioma del panel y tema de colores (Tierra, Pizarra o Cerezo). También puedes importar un tema propio en JSON con `name`, `base` (`dirt`, `slate` o `cherry`) y `colors`; los colores que no pongas salen del tema base, y exportar un tema te da la plantilla con todas las claves. Se guarda en el navegador, no en `config.json`.
 - **Ajustes generales**: lo mismo que `config.json` (Java y RAM por defecto, idioma del menú, aviso de versiones nuevas), descargar Playit y ngrok, el token de ngrok y el estado de Playit. Los cambios se aplican la próxima vez que inicies cada servidor. Si hay una versión nueva del programa, el panel la avisa abajo a la izquierda.
 
-Si el servidor se cae, el panel lo reinicia solo a los 10 segundos, igual que el menú. Si se cae 5 veces en 10 minutos deja de intentarlo hasta que lo inicies a mano, y si la caída fue por la versión de Java no lo reintenta y te ofrece conseguir uno compatible.
+Si el servidor se cae, el panel lo reinicia solo a los 10 segundos, igual que el menú. Si se cae 5 veces en 10 minutos deja de intentarlo hasta que lo inicies a mano, y si la caída fue por la versión de Java no lo reintenta y te ofrece conseguir uno compatible. Mientras siga caído sale un aviso rojo en su tarjeta y en su página, con la hora, el motivo y un botón para ver el informe de Minecraft o el final de la consola. Si se recuperó solo el aviso es amarillo y se puede cerrar. Queda guardado aunque reinicies el panel, hasta que inicies el servidor a mano.
 
 ### Playit desde el panel
 

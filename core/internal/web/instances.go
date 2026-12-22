@@ -77,8 +77,17 @@ type instanceView struct {
 	Permissions []permission `json:"permissions"`
 }
 
-// visibleStatus deja el estado sin los jugadores ni el consumo si no los puede ver
-func visibleStatus(status supervisor.Status, id identity) supervisor.Status {
+// visibleStatus deja el estado sin los jugadores ni el consumo si no los puede
+// ver. que se cayo lo ve cualquiera, pero lo que sale del registro no
+func visibleStatus(status supervisor.Status, id identity, language string) supervisor.Status {
+	if status.Crash != nil {
+		crash := *status.Crash
+		crash.Message = i18n.T(language, crash.Code, crash.Params)
+		if !id.can(status.Name, permConsoleRead) {
+			crash.Report, crash.Reason, crash.HasLog = "", "", false
+		}
+		status.Crash = &crash
+	}
 	if !id.can(status.Name, permStats) {
 		status.Players = []string{}
 		status.MaxPlayers = 0
@@ -89,7 +98,7 @@ func visibleStatus(status supervisor.Status, id identity) supervisor.Status {
 }
 
 // view arma la instancia como la ve ese usuario
-func (s *Server) view(summary instance.Summary, id identity) instanceView {
+func (s *Server) view(summary instance.Summary, id identity, language string) instanceView {
 	meta := summary.Meta
 	if meta == nil {
 		meta = &instance.InstanceMeta{}
@@ -109,7 +118,7 @@ func (s *Server) view(summary instance.Summary, id identity) instanceView {
 		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
 		PropertiesReady: properties.Exists(summary.Dir),
 		EULAAccepted:    eula.Accepted(summary.Dir),
-		Status:          visibleStatus(s.servers.Status(summary.Name), id),
+		Status:          visibleStatus(s.servers.Status(summary.Name), id, language),
 	}
 	view.Permissions = id.permissions(summary.Name)
 	if !id.can(summary.Name, permInstall) {
@@ -135,7 +144,7 @@ func (s *Server) handleListInstances(w http.ResponseWriter, r *http.Request) {
 	views := make([]instanceView, 0, len(summaries))
 	for _, summary := range summaries {
 		if id.can(summary.Name, permView) {
-			views = append(views, s.view(summary, id))
+			views = append(views, s.view(summary, id, languageOf(r)))
 		}
 	}
 	writeJSON(w, http.StatusOK, views)
@@ -147,7 +156,7 @@ func (s *Server) handleGetInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, s.view(summary, who(r)))
+	writeJSON(w, http.StatusOK, s.view(summary, who(r), languageOf(r)))
 }
 
 func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
@@ -189,7 +198,7 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, s.view(summary, who(r)))
+	writeJSON(w, http.StatusCreated, s.view(summary, who(r), languageOf(r)))
 }
 
 // idle revisa que la instancia exista y que no este corriendo ni tenga una
@@ -301,7 +310,7 @@ func (s *Server) respondInstance(w http.ResponseWriter, r *http.Request, name st
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, s.view(summary, who(r)))
+	writeJSON(w, http.StatusOK, s.view(summary, who(r), languageOf(r)))
 }
 
 func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
@@ -559,7 +568,7 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r)))
+	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r), languageOf(r)))
 }
 
 func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
@@ -568,7 +577,7 @@ func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r)))
+	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r), languageOf(r)))
 }
 
 func (s *Server) handleRestart(w http.ResponseWriter, r *http.Request) {
@@ -592,7 +601,7 @@ func (s *Server) handleRestart(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		_ = s.servers.Restart(name, supervisor.StartOptions{IgnoreJavaMismatch: body.IgnoreJavaMismatch})
 	}()
-	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r)))
+	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r), languageOf(r)))
 }
 
 func (s *Server) handleCommand(w http.ResponseWriter, r *http.Request) {
@@ -630,6 +639,21 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 		lines = []supervisor.Line{}
 	}
 	writeJSON(w, http.StatusOK, lines)
+}
+
+// handleCrash devuelve el informe de la ultima caida, o el final de la consola
+func (s *Server) handleCrash(w http.ResponseWriter, r *http.Request) {
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	source, text, ok := supervisor.CrashLog(summary.Dir)
+	if !ok {
+		writeError(w, r, i18n.NewError(codeNoCrashLog, nil))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"source": source, "text": text})
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {

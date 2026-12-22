@@ -1,5 +1,16 @@
 // los iconos se dibujan punto por punto, como las letras de Monocraft
 const drawings = {
+  broken: [
+    '.##...##.',
+    '####.####',
+    '###.#####',
+    '####.####',
+    '.##.####.',
+    '..##.##..',
+    '...###...',
+    '....#....',
+    '.........',
+  ],
   download: [
     '...###...',
     '...###...',

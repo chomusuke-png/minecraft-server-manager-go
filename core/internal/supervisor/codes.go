@@ -19,6 +19,7 @@ const (
 	CodeStopped           = "server.stopped"
 	CodeKilled            = "server.killed"
 	CodeCrashed           = "server.crashed"
+	CodeClosedLoading     = "server.closed_loading"
 	CodeRestarting        = "server.restarting"
 	CodeRestartGaveUp     = "server.restart_gave_up"
 	CodeStartFailed       = "server.start_failed"
@@ -37,7 +38,7 @@ var allCodes = []string{
 	CodeInstanceNotFound, CodeAlreadyRunning, CodeNotRunning, CodeNotInstalled,
 	CodePortInUse, CodeEULANotAccepted, CodePropertiesMissing, CodeCommandInvalid,
 	CodeJavaMissing, CodeJavaIncompatible, CodeStarting, CodeRunning, CodeStopping,
-	CodeStopped, CodeKilled, CodeCrashed, CodeRestarting, CodeRestartGaveUp,
+	CodeStopped, CodeKilled, CodeCrashed, CodeClosedLoading, CodeRestarting, CodeRestartGaveUp,
 	CodeStartFailed, CodeJavaMismatch, CodeTunnelStarted,
 	CodeTunnelPlayit, CodeTunnelMissing, CodeTunnelFailed, CodeTunnelNoPort,
 	CodePlayerJoined, CodePlayerLeft, CodeModsDisabled,

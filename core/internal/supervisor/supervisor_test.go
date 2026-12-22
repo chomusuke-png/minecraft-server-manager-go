@@ -30,6 +30,14 @@ func TestHelperProcess(t *testing.T) {
 	case "crash":
 		fmt.Println("Exception in server tick loop")
 		os.Exit(1)
+	case "halfload":
+		os.Exit(0)
+	case "report":
+		fmt.Println(`[Server thread/INFO]: Done (1.000s)! For help, type "help"`)
+		os.MkdirAll("crash-reports", 0755)
+		report := "---- Minecraft Crash Report ----\n\nTime: 2026-12-22\nDescription: Ticking entity\n\njava.lang.NullPointerException: algo\n\tat net.minecraft\n"
+		os.WriteFile("crash-reports/crash-nuevo.txt", []byte(report), 0644)
+		os.Exit(0)
 	case "java":
 		fmt.Fprintln(os.Stderr, "java.lang.UnsupportedClassVersionError: net/minecraft/server/Main has been compiled by a more recent version of the Java Runtime")
 		os.Exit(1)

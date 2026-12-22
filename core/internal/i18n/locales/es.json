@@ -1,4 +1,6 @@
 {
+    "server.closed_loading": "El servidor se cerró solo antes de terminar de cargar (código {exitCode}).",
+    "crash.no_log": "No hay un registro de esa caída.",
     "file.not_found": "'{name}' no existe.",
     "file.path_invalid": "Esa ruta no es válida.",
     "file.not_text": "'{name}' no es un archivo de texto. Descárgalo para abrirlo.",

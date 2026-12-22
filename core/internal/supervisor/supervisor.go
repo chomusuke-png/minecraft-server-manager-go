@@ -92,6 +92,8 @@ type Status struct {
 	// el sistema no deja medirlo
 	MemoryBytes uint64  `json:"memory_bytes,omitempty"`
 	CPUPercent  float64 `json:"cpu_percent"`
+	// la ultima caida, hasta que alguien lo vuelva a iniciar a mano
+	Crash *Crash `json:"crash,omitempty"`
 }
 
 // StartOptions cambia las comprobaciones antes de arrancar
@@ -154,6 +156,9 @@ type server struct {
 	cpu           float64
 	stopRequested bool
 	crashes       []time.Time
+	crash         *Crash
+	// si el aviso tambien quedo en el disco
+	crashSaved bool
 	// se cierra al pedir detenerlo, para cortar la espera antes de reiniciar
 	wake chan struct{}
 	// se cierra cuando termina todo, tunel incluido
@@ -254,6 +259,8 @@ func (s *Supervisor) Start(name string, opts StartOptions) error {
 	srv.stopRequested = false
 	srv.restarts = 0
 	srv.crashes = nil
+	srv.crash = nil
+	ForgetCrash(summary.Dir)
 	srv.port = summary.Port
 	srv.tunnel = TunnelStatus{}
 	srv.maxPlayers = 0
@@ -341,18 +348,28 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 			s.finish(srv, StateStopped, CodeStopped, nil)
 			return
 		case result.startErr != nil:
-			s.finish(srv, StateCrashed, CodeStartFailed, i18n.Params{"error": result.startErr})
+			params := i18n.Params{"error": result.startErr.Error()}
+			s.noteCrash(srv, result, CodeStartFailed, params)
+			s.giveUp(srv, CodeStartFailed, params)
 			return
-		case result.exitErr == nil:
-			// se detuvo por su cuenta, con un "stop" escrito en la consola
+		case result.exitErr == nil && result.ready && result.report == "":
+			// se detuvo por su cuenta, con un "/stop" escrito en el juego
 			s.finish(srv, StateStopped, CodeStopped, nil)
 			return
 		}
 
-		s.emit(srv.name, CodeCrashed, i18n.Params{"exitCode": result.exitCode})
+		// tambien es una caida si salio sin error pero dejo un informe, o si se
+		// cerro antes de terminar de cargar
+		code := CodeCrashed
+		if !result.ready && result.exitErr == nil {
+			code = CodeClosedLoading
+		}
+		params := i18n.Params{"exitCode": result.exitCode}
+		s.noteCrash(srv, result, code, params)
+		s.emit(srv.name, code, params)
 
 		if result.javaMismatch {
-			s.finish(srv, StateCrashed, CodeJavaMismatch, i18n.Params{
+			s.giveUp(srv, CodeJavaMismatch, i18n.Params{
 				"loader": p.meta.LoaderType, "version": p.meta.MCVersion,
 				"required": launch.Requirement(p.meta).String(),
 			})
@@ -360,7 +377,7 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 		}
 
 		if crashes := s.recordCrash(srv); crashes >= s.maxCrashes {
-			s.finish(srv, StateCrashed, CodeRestartGaveUp, i18n.Params{"crashes": crashes})
+			s.giveUp(srv, CodeRestartGaveUp, i18n.Params{"crashes": crashes})
 			return
 		}
 
@@ -388,6 +405,12 @@ type runResult struct {
 	exitErr      error
 	exitCode     int
 	javaMismatch bool
+	// si llego a terminar de cargar
+	ready bool
+	// el informe de caida que dejo, si dejo uno
+	report string
+	// la ultima linea de consola de antes de este intento
+	firstLine uint64
 }
 
 // la linea con que Minecraft avisa que termino de cargar, igual en vanilla,
@@ -396,10 +419,14 @@ var doneLine = regexp.MustCompile(`Done \([0-9.,]+s\)!`)
 
 func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	cmd := s.command(srv.dir, p.javaPath, p.args)
+	began := time.Now()
+	s.mu.Lock()
+	previousLine := srv.seq
+	s.mu.Unlock()
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return runResult{startErr: err}
+		return runResult{startErr: err, firstLine: previousLine}
 	}
 
 	reader, writer := io.Pipe()
@@ -411,7 +438,7 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 
 	if err := cmd.Start(); err != nil {
 		writer.Close()
-		return runResult{startErr: err}
+		return runResult{startErr: err, firstLine: previousLine}
 	}
 
 	s.mu.Lock()
@@ -442,6 +469,7 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	<-readDone
 
 	s.mu.Lock()
+	ready := srv.state != StateStarting
 	srv.stdin = nil
 	srv.process = nil
 	srv.players = nil
@@ -453,6 +481,9 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 		exitErr:      exitErr,
 		exitCode:     cmd.ProcessState.ExitCode(),
 		javaMismatch: sniffer.Detected(),
+		ready:        ready,
+		report:       findReport(srv.dir, began),
+		firstLine:    previousLine,
 	}
 }
 
@@ -723,9 +754,22 @@ func (s *Supervisor) Status(name string) Status {
 	defer s.mu.Unlock()
 	srv := s.servers[name]
 	if srv == nil {
-		return Status{Name: name, State: StateStopped, Players: []string{}}
+		status := Status{Name: name, State: StateStopped, Players: []string{}}
+		// pudo caerse antes de reiniciar el panel
+		if stored, ok := readCrash(instance.Dir(name)); ok {
+			status.Crash = &stored.Crash
+			if stored.Final {
+				status.State = StateCrashed
+			}
+		}
+		return status
 	}
-	return srv.status()
+	status := srv.status()
+	if status.State == StateCrashed && srv.crashSaved && !hasCrash(srv.dir) {
+		// lo iniciaron desde el menu de consola, que da por visto el aviso
+		status.State, status.Crash = StateStopped, nil
+	}
+	return status
 }
 
 // Statuses son los estados de todos los servidores que se arrancaron alguna vez
@@ -751,6 +795,7 @@ func (srv *server) status() Status {
 		MaxPlayers:  srv.maxPlayers,
 		MemoryBytes: srv.memory,
 		CPUPercent:  srv.cpu,
+		Crash:       srv.crash,
 	}
 	if srv.process != nil {
 		status.PID = srv.process.Pid

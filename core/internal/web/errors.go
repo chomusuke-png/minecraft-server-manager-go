@@ -41,6 +41,7 @@ const (
 	codeRoleNameInvalid        = "role.name_invalid"
 	codePermissionInvalid      = "role.permission_invalid"
 	codeUploadTooLarge         = "file.upload_too_large"
+	codeNoCrashLog             = "crash.no_log"
 )
 
 var webCodes = []string{
@@ -50,7 +51,7 @@ var webCodes = []string{
 	codeEULARequired, codeInternal,
 	codeForbidden, codePasswordChangeRequired, codePasswordLong, codePasswordSame, codeCurrentPasswordWrong,
 	codeUserExists, codeUserNotFound, codeLastAdmin, codeOwnPassword, codeRoleNotFound, codeRoleExists,
-	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge,
+	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog,
 	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
@@ -92,6 +93,7 @@ var statusFor = map[string]int{
 	files.CodeTooLarge:               http.StatusRequestEntityTooLarge,
 	files.CodeFailed:                 http.StatusInternalServerError,
 	codeUploadTooLarge:               http.StatusRequestEntityTooLarge,
+	codeNoCrashLog:                   http.StatusNotFound,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,
 	"properties.missing":             http.StatusConflict,

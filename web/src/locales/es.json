@@ -404,5 +404,14 @@
   "perm.files.view": "Ver y descargar todos los archivos",
   "perm.files.view.hint": "Incluye los registros con las IP de los jugadores y las claves de server.properties.",
   "perm.files.manage": "Editar, subir y borrar archivos",
-  "perm.files.manage.hint": "Puede dejar plugins y mods, que ejecutan código en esta máquina."
+  "perm.files.manage.hint": "Puede dejar plugins y mods, que ejecutan código en esta máquina.",
+  "crash.down": "El servidor se cayó ({{when}})",
+  "crash.restarting": "Se cayó ({{when}}) y se está reiniciando",
+  "crash.recovered": "Se cayó ({{when}}) y se reinició solo",
+  "crash.earlier": "Se había caído ({{when}})",
+  "crash.reason": "Motivo: {{reason}}",
+  "crash.viewLog": "Ver registro",
+  "crash.dismiss": "Cerrar aviso",
+  "crash.logTitle": "Registro de la caída",
+  "crash.fromConsole": "Minecraft no dejó un informe. Esto es lo último que mostró la consola."
 }

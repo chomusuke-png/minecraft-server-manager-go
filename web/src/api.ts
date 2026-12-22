@@ -56,6 +56,18 @@ export interface User {
 // el ID del rol en cada instancia. vacio es sin acceso
 export type Grants = Record<string, string>
 
+// la ultima caida. sin permiso de leer la consola llega sin motivo ni registro
+export interface Crash {
+  time: string
+  code: string
+  message: string
+  // no se va a reiniciar solo
+  final: boolean
+  report?: string
+  reason?: string
+  has_log: boolean
+}
+
 export interface Status {
   name: string
   state: State
@@ -68,6 +80,7 @@ export interface Status {
   max_players?: number
   memory_bytes?: number
   cpu_percent: number
+  crash?: Crash
 }
 
 export interface ApiErrorBody {
@@ -346,6 +359,7 @@ export const api = {
   restart: (name: string) => request<Status>('POST', `/api/instances/${encode(name)}/restart`),
   command: (name: string, command: string) => request<void>('POST', `/api/instances/${encode(name)}/command`, { command }),
   logs: (name: string, after = 0) => request<Line[]>('GET', `/api/instances/${encode(name)}/logs?after=${after}`),
+  crash: (name: string) => request<{ source: string; text: string }>('GET', `/api/instances/${encode(name)}/crash`),
   events: (name: string) => request<ServerEvent[]>('GET', `/api/instances/${encode(name)}/events`),
 
   settings: () => request<Settings>('GET', '/api/settings'),

@@ -111,6 +111,7 @@ func (s *Server) routes() {
 	handle("POST /api/instances/{name}/restart", on(permRestart), s.handleRestart)
 	handle("POST /api/instances/{name}/command", on(permConsoleSend), s.handleCommand)
 	handle("GET /api/instances/{name}/logs", on(permConsoleRead), s.handleLogs)
+	handle("GET /api/instances/{name}/crash", on(permConsoleRead), s.handleCrash)
 	handle("GET /api/instances/{name}/events", on(permStats), s.handleEvents)
 	handle("GET /api/jobs/{id}", member, s.handleJob)
 	handle("GET /api/settings", admin, s.handleGetSettings)
