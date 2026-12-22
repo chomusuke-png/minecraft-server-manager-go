@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Me, UpdateInfo } from './api'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
 import { PixelIcon } from './components/PixelIcon'
 import { ErrorAlert } from './components/ui'
@@ -90,6 +90,9 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   // solo cuenta en pantallas angostas: en las demas el menu esta siempre a la vista
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  // las instancias y el asistente cuelgan de Servidores, aunque su ruta no
+  const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
 
   useEffect(() => {
     // actualizar el programa es cosa del administrador
@@ -125,9 +128,9 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         </div>
         <div id="sidebar-menu" className="sidebar-menu" data-open={menuOpen}>
           <div className="nav" onClick={() => setMenuOpen(false)}>
-            <NavLink to="/" end className={({ isActive }) => (isActive ? 'slot active' : '')}>
+            <Link to="/" className={inServers ? 'slot active' : ''} aria-current={pathname === '/' ? 'page' : inServers || undefined}>
               {t('nav.servers')}
-            </NavLink>
+            </Link>
             {admin && (
               <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
                 {t('nav.users')}
