@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Line, type Permission, type ServerEvent } from '../api'
-import { ErrorAlert, Modal, PlayerAvatar, StatusBadge } from '../components/ui'
+import { ErrorAlert, Modal, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp } from '../session'
@@ -15,14 +15,16 @@ import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
 import { FilesTab } from './FilesTab'
+import { ActivityTab } from './ActivityTab'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
-type Tab = 'console' | 'players' | 'install' | 'addons' | 'files' | 'settings'
+type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'settings'
 // con que permisos se ve cada pestaña: alcanza con uno
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
   ['players', ['stats.view']],
+  ['activity', ['stats.view']],
   ['install', ['instance.install']],
   ['addons', ['addons.manage']],
   ['files', ['files.view']],
@@ -132,8 +134,9 @@ export function InstancePage() {
         ))}
       </nav>
 
-      {tab === 'console' && <ConsoleTab instance={instance} lines={lines} events={events} />}
+      {tab === 'console' && <ConsoleTab instance={instance} lines={lines} />}
       {tab === 'players' && <PlayersTab instance={instance} />}
+      {tab === 'activity' && <ActivityTab events={events} />}
       {tab === 'install' && <InstallTab instance={instance} />}
       {tab === 'addons' && <AddonsTab instance={instance} />}
       {tab === 'files' && <FilesTab instance={instance} />}
@@ -313,7 +316,7 @@ function lineClass(text: string): string | undefined {
   return undefined
 }
 
-function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Line[]; events: ServerEvent[] }) {
+function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) {
   const { t } = useTranslation()
   const output = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
@@ -430,13 +433,6 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
                   {instance.status.max_players ? ` / ${instance.status.max_players}` : ''}
                 </span>
               </div>
-              {instance.status.players.length === 0 && <span className="muted small">{t('side.noPlayers')}</span>}
-              {instance.status.players.map((player) => (
-                <div key={player} className="slot" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 4px 4px' }}>
-                  <PlayerAvatar name={player} />
-                  <span style={{ overflowWrap: 'anywhere' }}>{player}</span>
-                </div>
-              ))}
             </div>
           </>
         )}
@@ -464,24 +460,6 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
             </div>
           )}
         </div>
-
-        {can(instance, 'stats.view') && (
-          <div className="panel side-box">
-            <h2 className="shadow" style={{ fontSize: 17 }}>
-              {t('side.events')}
-            </h2>
-            {events.length === 0 && <span className="muted small">{t('side.noEvents')}</span>}
-            {events
-              .slice(-8)
-              .reverse()
-              .map((event, index) => (
-                <div key={`${event.time}-${index}`} className="small" style={{ display: 'flex', gap: 8 }}>
-                  <span className="muted">{new Date(event.time).toLocaleTimeString()}</span>
-                  <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{event.message}</span>
-                </div>
-              ))}
-          </div>
-        )}
       </aside>
     </div>
   )

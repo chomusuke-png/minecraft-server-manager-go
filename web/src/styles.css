@@ -279,6 +279,8 @@ select.field { appearance: auto; }
 /* seleccion de complementos */
 .addon-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 44px; padding: 0 12px; }
 .addon-bulk .check input { margin: 0; }
+.activity-row { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 10px; }
+.activity-row > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .addon-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 4px 10px; }
 .addon-mark { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .addon-names { max-height: 40vh; margin: 0; padding: 8px 12px 8px 30px; overflow-y: auto; overflow-wrap: anywhere; }
