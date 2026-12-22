@@ -9,7 +9,7 @@ import { CrashNotice } from '../components/CrashNotice'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
 import { ServerIcon } from '../components/ServerIcon'
-import { useDiskSize } from '../components/useDiskSize'
+import { useDiskSizes } from '../components/useDiskSize'
 import { useStream } from '../stream'
 
 export function Dashboard() {
@@ -57,10 +57,13 @@ export function Dashboard() {
   )
 
   const list = instances ?? []
-  const online = list.filter((instance) => instance.status.state === 'running').length
   const active = list.filter((instance) => isActive(instance.status.state))
   const players = active.reduce((sum, instance) => sum + instance.status.players.length, 0)
   const memory = active.reduce((sum, instance) => sum + (instance.status.memory_bytes ?? 0), 0)
+  const cpu = active.reduce((sum, instance) => sum + instance.status.cpu_percent, 0)
+  const sizes = useDiskSizes(list)
+  const measured = list.filter((instance) => instance.name in sizes)
+  const disk = measured.reduce((sum, instance) => sum + sizes[instance.name], 0)
   const assigned = active.reduce((sum, instance) => sum + instance.effectiveRamGB, 0)
 
   return (
@@ -94,20 +97,18 @@ export function Dashboard() {
       <ErrorAlert error={error} />
       <PlayitClaim status={playit} />
 
-      <section className="stats" aria-label={t('dashboard.title')}>
-        <Stat label={t('stats.instances')} value={String(list.length)} />
-        <Stat label={t('stats.online')} value={String(online)} color="var(--green)" />
-        {(admin || list.some((instance) => can(instance, 'stats.view'))) && (
-          <>
-            <Stat label={t('stats.players')} value={String(players)} />
-            <Stat
-              label={t('stats.memory')}
-              value={memory > 0 ? formatBytes(memory, i18n.language) : '0'}
-              detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
-            />
-          </>
-        )}
-      </section>
+      {(admin || list.some((instance) => can(instance, 'stats.view'))) && (
+        <section className="stats" aria-label={t('stats.title')}>
+          <Stat label={t('stats.players')} value={String(players)} color={players > 0 ? 'var(--green)' : undefined} />
+          <Stat
+            label={t('stats.memory')}
+            value={formatBytes(memory, i18n.language)}
+            detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
+          />
+          <Stat label={t('stats.disk')} value={list.length > 0 && measured.length === 0 ? '…' : formatBytes(disk, i18n.language)} />
+          <Stat label={t('stats.cpu')} value={`${Math.round(cpu)} %`} />
+        </section>
+      )}
 
       {instances === null && !error && <p className="shadow">{t('common.loading')}</p>}
       {instances !== null && list.length === 0 && (
@@ -124,7 +125,7 @@ export function Dashboard() {
 
       <section className="cards" aria-label={t('stats.instances')}>
         {filtered.map((instance) => (
-          <InstanceCard key={instance.name} instance={instance} onChanged={load} />
+          <InstanceCard key={instance.name} instance={instance} bytes={sizes[instance.name]} onChanged={load} />
         ))}
       </section>
 
@@ -143,8 +144,8 @@ function Stat({ label, value, color, detail }: { label: string; value: string; c
   )
 }
 
-function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: () => Promise<void> }) {
-  const { t } = useTranslation()
+function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; bytes?: number; onChanged: () => Promise<void> }) {
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const now = useNow()
   const [error, setError] = useState<unknown>(null)
@@ -155,7 +156,6 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
   const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const stats = can(instance, 'stats.view')
-  const size = useDiskSize(instance)
   const copyable = Boolean(instance.status.tunnel.address)
 
   async function toggle() {
@@ -233,7 +233,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
           {stats && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="muted small">{t('card.size')}</span>
-              <span>{size}</span>
+              <span>{bytes === undefined ? '…' : formatBytes(bytes, i18n.language)}</span>
             </div>
           )}
         </div>

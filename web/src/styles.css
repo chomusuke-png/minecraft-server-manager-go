@@ -142,8 +142,12 @@ select.field { appearance: auto; }
 .page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .page-title { font-size: 36px; font-weight: 700; text-shadow: 3px 3px 0 #000; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+/* cuatro en fila, o dos y dos: nunca una sola abajo */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1250px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .stats { gap: 10px; } .stats > .stat { padding: 12px; } .stats .stat-value { font-size: 22px; } }
 .stat { padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
+.stat-value > span { white-space: nowrap; }
 .stat-value { font-size: 30px; font-weight: 700; text-shadow: 2px 2px 0 #000; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 20px; }
