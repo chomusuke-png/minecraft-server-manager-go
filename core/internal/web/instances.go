@@ -75,6 +75,8 @@ type instanceView struct {
 	LockedBy string `json:"lockedBy,omitempty"`
 	// lo que puede hacer en ella quien pregunta
 	Permissions []permission `json:"permissions"`
+	// cambia con el icono, vacio si no tiene
+	Icon string `json:"icon,omitempty"`
 }
 
 // visibleStatus deja el estado sin los jugadores ni el consumo si no los puede
@@ -121,6 +123,7 @@ func (s *Server) view(summary instance.Summary, id identity, language string) in
 		Status:          visibleStatus(s.servers.Status(summary.Name), id, language),
 	}
 	view.Permissions = id.permissions(summary.Name)
+	view.Icon = iconVersion(summary.Dir)
 	if !id.can(summary.Name, permInstall) {
 		// es una ruta de esta maquina
 		view.JavaPath = ""

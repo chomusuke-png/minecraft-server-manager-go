@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Line, type Permission, type ServerEvent } from '../api'
-import { ErrorAlert, PlayerAvatar, StatusBadge } from '../components/ui'
+import { ErrorAlert, Modal, PlayerAvatar, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp } from '../session'
@@ -10,13 +10,15 @@ import { useStream } from '../stream'
 import { CrashNotice } from '../components/CrashNotice'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
+import { ServerBanner } from '../components/ServerBanner'
+import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
 import { FilesTab } from './FilesTab'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
-type Tab = 'console' | 'players' | 'install' | 'addons' | 'files' | 'properties' | 'settings' | 'danger'
+type Tab = 'console' | 'players' | 'install' | 'addons' | 'files' | 'settings'
 // con que permisos se ve cada pestaña: alcanza con uno
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
@@ -24,9 +26,7 @@ const tabs: [Tab, Permission[]][] = [
   ['install', ['instance.install']],
   ['addons', ['addons.manage']],
   ['files', ['files.view']],
-  ['properties', ['properties.edit']],
-  ['settings', ['instance.settings', 'instance.tunnel']],
-  ['danger', ['instance.delete']],
+  ['settings', ['instance.settings', 'instance.tunnel', 'properties.edit', 'instance.delete']],
 ]
 
 // los errores de Java que se arreglan consiguiendo otro runtime
@@ -137,9 +137,7 @@ export function InstancePage() {
       {tab === 'install' && <InstallTab instance={instance} />}
       {tab === 'addons' && <AddonsTab instance={instance} />}
       {tab === 'files' && <FilesTab instance={instance} />}
-      {tab === 'properties' && <PropertiesTab instance={instance} />}
-      {tab === 'settings' && <SettingsTab instance={instance} onSaved={setInstance} />}
-      {tab === 'danger' && <DangerTab instance={instance} />}
+      {tab === 'settings' && <InstanceSettings instance={instance} onSaved={setInstance} />}
     </>
   )
 }
@@ -182,6 +180,7 @@ function Header({
       </Link>
       <div className="page-header">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+          {instance.icon && <ServerIcon instance={instance} size={40} />}
           <h1 className="page-title" style={{ overflowWrap: 'anywhere' }}>
             {instance.name}
           </h1>
@@ -528,7 +527,20 @@ function InstallTab({ instance }: { instance: Instance }) {
   )
 }
 
-function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
+// InstanceSettings junta en una pagina lo que se cambia de una instancia, cada
+// parte con su permiso
+function InstanceSettings({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
+  return (
+    <>
+      {can(instance, 'properties.edit') && <ServerBanner instance={instance} onSaved={onSaved} />}
+      {(can(instance, 'instance.settings') || can(instance, 'instance.tunnel')) && <GeneralSettings instance={instance} onSaved={onSaved} />}
+      {can(instance, 'properties.edit') && <PropertiesTab instance={instance} />}
+      {can(instance, 'instance.delete') && <DeleteInstance instance={instance} />}
+    </>
+  )
+}
+
+function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
   const { t } = useTranslation()
   const general = can(instance, 'instance.settings')
   const canTunnel = can(instance, 'instance.tunnel')
@@ -560,7 +572,7 @@ function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (inst
     <form className="panel" onSubmit={submit}>
       <div className="grass-edge" />
       <div className="section form">
-        <h2>{t('settings.title')}</h2>
+        <h2>{t('settings.general')}</h2>
         {locked && <div className="alert alert-warn">{t('settings.stopFirst')}</div>}
         <ErrorAlert error={error} />
         {saved && (
@@ -625,12 +637,36 @@ function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (inst
   )
 }
 
-function DangerTab({ instance }: { instance: Instance }) {
+// DeleteInstance es una franja al final de Ajustes. el nombre se pide en una
+// ventana, para que no haya un formulario de borrar siempre a la vista
+function DeleteInstance({ instance }: { instance: Instance }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const locked = isActive(instance.status.state) || instance.job?.state === 'running'
+
+  return (
+    <section className="panel">
+      <div className="grass-edge" style={{ background: 'var(--danger)' }} />
+      <div className="section" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <h2>{t('danger.title')}</h2>
+          <span className="muted small">{t(locked ? 'danger.stopFirst' : 'danger.warning')}</span>
+        </div>
+        <button type="button" className="btn btn-red" disabled={locked} onClick={() => setOpen(true)}>
+          {t('danger.open')}
+        </button>
+      </div>
+      {open && <DeleteModal instance={instance} onClose={close} />}
+    </section>
+  )
+}
+
+function DeleteModal({ instance, onClose }: { instance: Instance; onClose: () => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<unknown>(null)
-  const locked = isActive(instance.status.state) || instance.job?.state === 'running'
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -644,24 +680,24 @@ function DangerTab({ instance }: { instance: Instance }) {
   }
 
   return (
-    <form className="panel" onSubmit={submit}>
-      <div className="grass-edge" style={{ background: 'var(--danger)' }} />
-      <div className="section form">
-        <h2>{t('danger.title')}</h2>
+    <Modal title={t('danger.title')} onClose={onClose}>
+      <form className="form" onSubmit={submit}>
         <p style={{ margin: 0, color: '#ffc4bc' }}>{t('danger.warning')}</p>
-        {locked && <div className="alert alert-warn">{t('settings.stopFirst')}</div>}
         <ErrorAlert error={error} />
         <div className="form-row">
           <label htmlFor="confirm">{t('danger.confirm', { name: instance.name })}</label>
-          <input id="confirm" className="field" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" disabled={locked} />
+          <input id="confirm" className="field" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
         </div>
-        <div>
-          <button type="submit" className="btn btn-red" disabled={locked || confirm !== instance.name}>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button type="button" className="btn" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="btn btn-red" disabled={confirm !== instance.name}>
             {t('danger.submit')}
           </button>
         </div>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }
 

@@ -42,6 +42,7 @@ const (
 	codePermissionInvalid      = "role.permission_invalid"
 	codeUploadTooLarge         = "file.upload_too_large"
 	codeNoCrashLog             = "crash.no_log"
+	codeIconInvalid            = "icon.invalid"
 )
 
 var webCodes = []string{
@@ -51,7 +52,7 @@ var webCodes = []string{
 	codeEULARequired, codeInternal,
 	codeForbidden, codePasswordChangeRequired, codePasswordLong, codePasswordSame, codeCurrentPasswordWrong,
 	codeUserExists, codeUserNotFound, codeLastAdmin, codeOwnPassword, codeRoleNotFound, codeRoleExists,
-	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog,
+	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog, codeIconInvalid,
 	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,

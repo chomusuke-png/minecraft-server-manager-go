@@ -1,4 +1,5 @@
 {
+    "icon.invalid": "El icono tiene que ser un PNG de 64×64.",
     "server.closed_loading": "El servidor se cerró solo antes de terminar de cargar (código {exitCode}).",
     "crash.no_log": "No hay un registro de esa caída.",
     "file.not_found": "'{name}' no existe.",

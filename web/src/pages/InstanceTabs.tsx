@@ -2,6 +2,7 @@ import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useR
 import { useTranslation } from 'react-i18next'
 import { api, type AddonKind, type Addons, type Instance, type PropertyEntry } from '../api'
 import { formatBytes, isActive } from '../components/helpers'
+import { PixelIcon } from '../components/PixelIcon'
 import { ErrorAlert } from '../components/ui'
 
 // AddonsTab maneja plugins y mods. subir se puede con el servidor andando
@@ -144,13 +145,25 @@ function AddonList({
 
 const booleanValues = new Set(['true', 'false'])
 
-// PropertiesTab edita server.properties: cada clave con un campo segun su
-// valor, y solo se mandan las que cambiaron
+// lo que casi todos cambian, en el orden en que se muestra. lleva un nombre
+// claro (prop.<clave>) y va siempre a la vista; el resto son las avanzadas. si
+// la version de Minecraft no tiene alguna, no aparece. el motd se cambia en
+// ServerBanner, con sus colores
+const basicFields = ['gamemode', 'difficulty', 'max-players', 'view-distance', 'simulation-distance', 'spawn-protection']
+const basicChecks = ['pvp', 'hardcore', 'white-list', 'online-mode', 'allow-flight', 'enable-command-block']
+const choices: Record<string, string[]> = {
+  gamemode: ['survival', 'creative', 'adventure', 'spectator'],
+  difficulty: ['peaceful', 'easy', 'normal', 'hard'],
+}
+
+// PropertiesTab edita server.properties: lo esencial a la vista y lo demas
+// detras de un boton. solo se mandan las claves que cambiaron
 export function PropertiesTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [entries, setEntries] = useState<PropertyEntry[] | null>(null)
   const [changes, setChanges] = useState<Record<string, string>>({})
   const [search, setSearch] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
 
@@ -159,10 +172,8 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
     api.properties(instance.name).then(setEntries, setError)
   }, [instance.name, instance.propertiesReady])
 
-  const visible = useMemo(
-    () => (entries ?? []).filter((entry) => entry.key.includes(search.trim().toLowerCase())),
-    [entries, search],
-  )
+  const advanced = useMemo(() => (entries ?? []).filter((entry) => entry.key !== 'motd' && !basicFields.includes(entry.key) && !basicChecks.includes(entry.key)), [entries])
+  const found = advanced.filter((entry) => entry.key.includes(search.trim().toLowerCase()))
 
   if (!instance.propertiesReady) {
     return (
@@ -174,6 +185,9 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
   if (!entries) return error ? <ErrorAlert error={error} /> : <p className="shadow">{t('common.loading')}</p>
 
   const pending = Object.keys(changes).length
+  // los cambios que quedaron escondidos al contraer
+  const hidden = expanded ? 0 : advanced.filter((entry) => entry.key in changes).length
+  const pick = (keys: string[]) => keys.flatMap((key) => entries.filter((entry) => entry.key === key))
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -198,6 +212,47 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
     })
   }
 
+  function field(entry: PropertyEntry, label: string) {
+    const value = changes[entry.key] ?? entry.value
+    const id = `prop-${entry.key}`
+    const color = entry.key in changes ? 'var(--yellow)' : undefined
+    if (booleanValues.has(entry.value)) {
+      return (
+        <label key={entry.key} className="check" style={{ color }}>
+          <input type="checkbox" checked={value === 'true'} onChange={(e) => change(entry.key, entry.value, String(e.target.checked))} />
+          {label}
+        </label>
+      )
+    }
+    const options = choices[entry.key]
+    return (
+      <div key={entry.key} className="form-row">
+        <label htmlFor={id} style={{ color }}>
+          {label}
+        </label>
+        {options ? (
+          <select id={id} className="field" value={value} onChange={(e) => change(entry.key, entry.value, e.target.value)}>
+            {/* las versiones viejas los escriben con numeros: se deja lo que habia */}
+            {!options.includes(entry.value) && <option value={entry.value}>{entry.value}</option>}
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {t(`prop.${entry.key}.${option}`)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={id}
+            className="field"
+            inputMode={/^-?\d+$/.test(entry.value) ? 'numeric' : undefined}
+            value={value}
+            onChange={(e) => change(entry.key, entry.value, e.target.value)}
+          />
+        )}
+      </div>
+    )
+  }
+
   return (
     <form className="panel" onSubmit={submit}>
       <div className="grass-edge" />
@@ -212,38 +267,26 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
             {t('props.saved')}
           </div>
         )}
-        <label className="visually-hidden" htmlFor="props-search">
-          {t('props.search')}
-        </label>
-        <input id="props-search" className="field" type="search" placeholder={t('props.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="grid-2 grid-free">
-          {visible.map((entry) => {
-            const value = changes[entry.key] ?? entry.value
-            const id = `prop-${entry.key}`
-            const edited = entry.key in changes
-            if (booleanValues.has(entry.value)) {
-              return (
-                <label key={entry.key} className="check" style={{ color: edited ? 'var(--yellow)' : undefined }}>
-                  <input type="checkbox" checked={value === 'true'} onChange={(e) => change(entry.key, entry.value, String(e.target.checked))} />
-                  {entry.key}
-                </label>
-              )
-            }
-            return (
-              <div key={entry.key} className="form-row">
-                <label htmlFor={id} style={{ color: edited ? 'var(--yellow)' : undefined }}>
-                  {entry.key}
-                </label>
-                <input
-                  id={id}
-                  className="field"
-                  inputMode={/^-?\d+$/.test(entry.value) ? 'numeric' : undefined}
-                  value={value}
-                  onChange={(e) => change(entry.key, entry.value, e.target.value)}
-                />
-              </div>
-            )
-          })}
+        <div className="grid-2">{pick(basicFields).map((entry) => field(entry, t(`prop.${entry.key}`)))}</div>
+        <div className="grid-2">{pick(basicChecks).map((entry) => field(entry, t(`prop.${entry.key}`)))}</div>
+
+        <div>
+          <button type="button" className="btn btn-small" aria-expanded={expanded} aria-controls="props-advanced" onClick={() => setExpanded(!expanded)}>
+            <PixelIcon name={expanded ? 'up' : 'down'} />
+            {t(expanded ? 'props.hideAdvanced' : 'props.showAdvanced', { count: advanced.length })}
+          </button>
+          {hidden > 0 && (
+            <span className="small" style={{ marginLeft: 12, color: 'var(--yellow)' }}>
+              {t('props.hiddenChanges', { count: hidden })}
+            </span>
+          )}
+        </div>
+        <div id="props-advanced" className="form" hidden={!expanded}>
+          <label className="visually-hidden" htmlFor="props-search">
+            {t('props.search')}
+          </label>
+          <input id="props-search" className="field" type="search" placeholder={t('props.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="grid-2 grid-free">{found.map((entry) => field(entry, entry.key))}</div>
         </div>
         <div className="sticky-actions">
           <button type="submit" className="btn btn-green" disabled={pending === 0}>
@@ -258,6 +301,13 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
                 {t('props.changed', { count: pending })}
               </span>
             </>
+          )}
+          {expanded && (
+            // la barra queda siempre a la vista: evita subir toda la lista para contraerla
+            <button type="button" className="btn btn-small" style={{ marginLeft: 'auto' }} onClick={() => setExpanded(false)}>
+              <PixelIcon name="up" />
+              {t('props.hideAdvanced')}
+            </button>
           )}
         </div>
       </div>

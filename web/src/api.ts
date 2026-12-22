@@ -120,6 +120,8 @@ export interface Instance {
   lockedBy?: 'cli' | 'panel'
   // lo que puede hacer en ella la cuenta que esta usando el panel
   permissions: Permission[]
+  // cambia cuando cambia el icono; no viene si no tiene
+  icon?: string
 }
 
 export interface Line {
@@ -272,7 +274,8 @@ function withLanguage(path: string): string {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
-  const isForm = body instanceof FormData
+  // archivos: van tal cual, y el navegador les pone su Content-Type
+  const isForm = body instanceof FormData || body instanceof Blob
   try {
     response = await fetch(withLanguage(path), {
       method,
@@ -359,6 +362,9 @@ export const api = {
   restart: (name: string) => request<Status>('POST', `/api/instances/${encode(name)}/restart`),
   command: (name: string, command: string) => request<void>('POST', `/api/instances/${encode(name)}/command`, { command }),
   logs: (name: string, after = 0) => request<Line[]>('GET', `/api/instances/${encode(name)}/logs?after=${after}`),
+  setIcon: (name: string, icon: Blob) => request<Instance>('PUT', `/api/instances/${encode(name)}/icon`, icon),
+  deleteIcon: (name: string) => request<Instance>('DELETE', `/api/instances/${encode(name)}/icon`),
+  iconURL: (name: string, version: string) => `/api/instances/${encode(name)}/icon?v=${encode(version)}`,
   size: (name: string) => request<{ bytes: number }>('GET', `/api/instances/${encode(name)}/size`),
   crash: (name: string) => request<{ source: string; text: string }>('GET', `/api/instances/${encode(name)}/crash`),
   events: (name: string) => request<ServerEvent[]>('GET', `/api/instances/${encode(name)}/events`),

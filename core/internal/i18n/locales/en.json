@@ -1,4 +1,5 @@
 {
+    "icon.invalid": "The icon must be a 64×64 PNG.",
     "server.closed_loading": "The server closed by itself before it finished loading (code {exitCode}).",
     "crash.no_log": "There is no log of that crash.",
     "file.not_found": "'{name}' does not exist.",

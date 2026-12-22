@@ -101,8 +101,9 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 - **Pestaña Jugadores**: los conectados con botones para expulsar, banear, dar o quitar OP y sumar o sacar de la whitelist, y las listas de operadores, baneados (con el motivo) y whitelist, desde donde se puede quitar el OP, desbanear o sacar a alguien. También puedes dar OP, banear o sumar a la whitelist a alguien que no está conectado. Al expulsar o banear puedes escribir un motivo, que ve el jugador. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
 - **Extensiones**: subir plugins y mods (`.jar`), activarlos, desactivarlos y borrarlos. Subir se puede con el servidor andando; se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
 - **Archivos**: toda la carpeta de la instancia, con el mundo, los registros y la configuración de los plugins. Se pueden abrir y editar los archivos de texto de hasta 1 MB, subir, descargar y borrar. Borrar pide el servidor detenido.
-- **server.properties**: editar cualquier clave del archivo, que conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
-- **Ajustes de cada instancia**: RAM, túnel y puerto.
+- **Icono y mensaje del servidor**: arriba de los ajustes de la instancia, tal como se ven en la lista de Minecraft. El icono puede ser cualquier imagen, que el panel deja en 64×64, y el mensaje se edita con sus colores. Los ve quien juega después de reiniciar el servidor.
+- **server.properties**, dentro de los ajustes de la instancia: lo más usado a la vista y el resto en "Mostrar opciones avanzadas". Se puede editar cualquier clave del archivo, que conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
+- **Ajustes de cada instancia**: RAM, túnel y puerto, y borrarla.
 - **Apariencia**: idioma del panel y tema de colores (Tierra, Pizarra o Cerezo). También puedes importar un tema propio en JSON con `name`, `base` (`dirt`, `slate` o `cherry`) y `colors`; los colores que no pongas salen del tema base, y exportar un tema te da la plantilla con todas las claves. Se guarda en el navegador, no en `config.json`.
 - **Ajustes generales**: lo mismo que `config.json` (Java y RAM por defecto, idioma del menú, aviso de versiones nuevas), descargar Playit y ngrok, el token de ngrok y el estado de Playit. Los cambios se aplican la próxima vez que inicies cada servidor. Si hay una versión nueva del programa, el panel la avisa abajo a la izquierda.
 
@@ -149,7 +150,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |
-| Editar `server.properties` | |
+| Editar `server.properties` | Incluye el icono y el mensaje del servidor. |
 | Instalar versiones y reparar Java | |
 | Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
 | Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |

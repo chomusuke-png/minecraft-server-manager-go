@@ -8,6 +8,7 @@ import { MemoryBar } from './InstancePage'
 import { CrashNotice } from '../components/CrashNotice'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
+import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSize } from '../components/useDiskSize'
 import { useStream } from '../stream'
 
@@ -188,7 +189,8 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
       <div className="grass-edge" />
       <div className="card-body">
         <div className="card-head">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+          <ServerIcon instance={instance} size={48} />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
             <h2 className="shadow" style={{ fontSize: 20, overflowWrap: 'anywhere' }}>
               <Link to={`/instances/${encodeURIComponent(instance.name)}`}>{instance.name}</Link>
             </h2>
