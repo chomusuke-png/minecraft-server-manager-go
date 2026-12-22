@@ -513,9 +513,10 @@ func (s *Supervisor) readOutput(srv *server, reader io.Reader, modKeys []string)
 		text := strings.TrimRight(scanner.Text(), "\r")
 		s.appendLine(srv, text)
 
-		s.trackPlayers(srv, text)
+		plain := stripANSI(text)
+		s.trackPlayers(srv, plain)
 
-		if doneLine.MatchString(text) {
+		if doneLine.MatchString(plain) {
 			s.mu.Lock()
 			becameReady := srv.state == StateStarting
 			if becameReady {

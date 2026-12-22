@@ -8,6 +8,7 @@ import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp } from '../session'
 import { useStream } from '../stream'
 import { CrashNotice } from '../components/CrashNotice'
+import { ConsoleLine } from '../components/ConsoleLine'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
 import { ServerBanner } from '../components/ServerBanner'
@@ -308,14 +309,6 @@ function Readiness({
   )
 }
 
-function lineClass(text: string): string | undefined {
-  if (text.startsWith('> ')) return 'line-command'
-  if (/\bERROR\b|Exception|FATAL/.test(text)) return 'line-error'
-  if (/\bWARN\b/.test(text)) return 'line-warn'
-  if (/Done \([0-9.,]+s\)!/.test(text)) return 'line-ready'
-  return undefined
-}
-
 function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) {
   const { t } = useTranslation()
   const output = useRef<HTMLDivElement>(null)
@@ -373,9 +366,7 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
             >
               {lines.length === 0 && <span className="muted">{t('console.empty')}</span>}
               {lines.map((line) => (
-                <div key={line.seq} className={lineClass(line.text)}>
-                  {line.text}
-                </div>
+                <ConsoleLine key={line.seq} text={line.text} />
               ))}
             </div>
             {can(instance, 'console.send') && (

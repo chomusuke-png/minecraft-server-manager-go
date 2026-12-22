@@ -38,6 +38,12 @@ func TestHelperProcess(t *testing.T) {
 			fmt.Println("\tat com.shiny.Shiny.<init>(Shiny.java:9) ~[shiny.jar%23200!/:1.0] {re:classloading}")
 			os.Exit(1)
 		}
+	case "colors":
+		fmt.Println("\x1b[32;1m[Server thread/INFO]: Done (1.000s)! For help, type \"help\"\x1b[0m")
+		fmt.Println("[12:00:00 INFO]: \x1b[33;1mSteve joined the game\x1b[0;39m")
+		time.Sleep(200 * time.Millisecond)
+		fmt.Println("\x1b[38;5;14mse cayo\x1b[m")
+		os.Exit(1)
 	case "halfload":
 		os.Exit(0)
 	case "report":

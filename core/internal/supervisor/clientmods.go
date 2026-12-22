@@ -45,7 +45,7 @@ func (s *Supervisor) handleClientMods(srv *server, result runResult, round int) 
 	var console []string
 	for _, line := range srv.logs {
 		if line.Seq > result.firstLine {
-			console = append(console, line.Text)
+			console = append(console, stripANSI(line.Text))
 		}
 	}
 	s.mu.Unlock()

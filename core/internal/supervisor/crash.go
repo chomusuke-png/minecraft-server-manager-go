@@ -160,7 +160,7 @@ func (s *Supervisor) noteCrash(srv *server, result runResult, code string, param
 		return 1
 	})
 	for _, line := range srv.logs[max(first, len(srv.logs)-crashTailLines):] {
-		stored.Tail = append(stored.Tail, line.Text)
+		stored.Tail = append(stored.Tail, stripANSI(line.Text))
 	}
 	stored.HasLog = stored.Report != "" || len(stored.Tail) > 0
 	crash := stored.Crash
