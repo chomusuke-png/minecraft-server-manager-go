@@ -50,6 +50,8 @@ type addonsView struct {
 	Kinds   []mods.Kind  `json:"kinds"`
 	Plugins []mods.Addon `json:"plugins"`
 	Mods    []mods.Addon `json:"mods"`
+	// si se pueden buscar plugins para esta instancia
+	PluginSearch bool `json:"pluginSearch"`
 }
 
 func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +65,7 @@ func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
 		loader = summary.Meta.LoaderType
 	}
 	view := addonsView{Kinds: mods.KindsFor(loader), Plugins: []mods.Addon{}, Mods: []mods.Addon{}}
+	view.PluginSearch = canSearchPlugins(summary.Meta)
 	if view.Kinds == nil {
 		view.Kinds = []mods.Kind{}
 	}

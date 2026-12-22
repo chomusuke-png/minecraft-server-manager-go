@@ -100,7 +100,7 @@ export interface ApiErrorBody {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download'
+  kind: 'install' | 'java' | 'download' | 'plugin'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   progress?: { file: string; read: number; total: number }
@@ -212,6 +212,19 @@ export interface Addons {
   kinds: AddonKind[]
   plugins: Addon[]
   mods: Addon[]
+  // si se pueden buscar plugins para esta instancia
+  pluginSearch: boolean
+}
+
+export interface PluginHit {
+  id: number
+  title: string
+  description: string
+  author: string
+  icon?: string
+  url: string
+  downloads: number
+  installed: boolean
 }
 
 export interface FileEntry {
@@ -388,6 +401,9 @@ export const api = {
     for (const file of files) form.append('file', file, file.name)
     return request<Addons>('POST', `/api/instances/${encode(name)}/addons/${kind}`, form)
   },
+  searchPlugins: (name: string, text: string, offset: number) =>
+    request<{ hits: PluginHit[]; total: number }>('GET', `/api/instances/${encode(name)}/plugins/search?q=${encode(text)}&offset=${offset}`),
+  installPlugin: (name: string, id: number) => request<Job>('POST', `/api/instances/${encode(name)}/plugins/${id}/install`),
   toggleAddon: (name: string, kind: AddonKind, file: string, enabled: boolean) =>
     request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),
   deleteAddon: (name: string, kind: AddonKind, file: string) =>

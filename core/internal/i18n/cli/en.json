@@ -1,4 +1,5 @@
 {
+    "Hangar devolvió una descarga que no se puede verificar: %s": "Hangar returned a download that cannot be verified: %s",
     "Uso: msm passwd <usuario>": "Usage: msm passwd <user>",
     "No se pudo cambiar la contraseña: %v": "The password could not be changed: %v",
     "Contraseña temporal de %s: %s": "Temporary password for %s: %s",

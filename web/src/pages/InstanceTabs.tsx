@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type AddonKind, type Addons, type Instance, type PropertyEntry } from '../api'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
+import { PluginSearch } from '../components/PluginSearch'
 import { ErrorAlert } from '../components/ui'
 
 // AddonsTab maneja plugins y mods. subir se puede con el servidor andando
@@ -11,6 +12,8 @@ export function AddonsTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [addons, setAddons] = useState<Addons | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [searching, setSearching] = useState(false)
+  const closeSearch = useCallback(() => setSearching(false), [])
   const locked = isActive(instance.status.state) || instance.job?.state === 'running'
 
   const load = useCallback(() => api.addons(instance.name).then(setAddons, setError), [instance.name])
@@ -40,8 +43,10 @@ export function AddonsTab({ instance }: { instance: Instance }) {
           locked={locked}
           onChange={setAddons}
           onError={setError}
+          onSearch={kind === 'plugins' && addons.pluginSearch ? () => setSearching(true) : undefined}
         />
       ))}
+      {searching && <PluginSearch instance={instance} onInstalled={load} onClose={closeSearch} />}
     </>
   )
 }
@@ -53,6 +58,7 @@ function AddonList({
   locked,
   onChange,
   onError,
+  onSearch,
 }: {
   instance: Instance
   kind: AddonKind
@@ -60,6 +66,7 @@ function AddonList({
   locked: boolean
   onChange: (addons: Addons) => void
   onError: (error: unknown) => void
+  onSearch?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
@@ -89,7 +96,12 @@ function AddonList({
       <div className="section">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <h2>{t(`addons.title.${kind}`)}</h2>
-          <div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {onSearch && (
+              <button type="button" className="btn btn-small" onClick={onSearch}>
+                {t('plugins.search')}
+              </button>
+            )}
             <input ref={input} type="file" accept=".jar" multiple hidden onChange={(e) => void upload(e)} />
             <button
               type="button"

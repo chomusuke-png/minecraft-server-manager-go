@@ -172,6 +172,12 @@ func SetEnabled(serverDir string, kind Kind, name string, enabled bool) error {
 	return nil
 }
 
+// Exists dice si ya hay un archivo con ese nombre, activo o no
+func Exists(serverDir string, kind Kind, name string) bool {
+	_, _, err := locate(serverDir, kind, name)
+	return err == nil
+}
+
 func addToWhitelist(serverDir, name string) error {
 	if err := ensureWhitelist(serverDir); err != nil {
 		return err

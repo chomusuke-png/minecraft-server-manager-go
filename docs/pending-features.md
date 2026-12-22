@@ -22,13 +22,16 @@ A tener en cuenta:
 - Sin túnel, la IP de la casa queda visible y sin protección contra DDoS.
 - Abrir el puerto solo (UPnP) sería opcional, porque muchos routers lo traen apagado.
 
-## Buscador de plugins y mods
+## Buscador de mods
 
-Buscar en Modrinth desde la pestaña de extensiones e instalar sin bajar el `.jar` por fuera.
+La pestaña Complementos ya busca plugins en Hangar. Falta lo mismo para mods, que no están en Hangar: habría que usar otro sitio, como Modrinth.
 
-- Mostrar solo lo compatible con la versión y el tipo de servidor de la instancia.
+- Mostrar solo lo compatible con la versión y el loader de la instancia.
 - Instalar en un clic, junto con las dependencias obligatorias.
-- Avisar cuando hay una versión nueva de algo instalado y poder actualizarlo.
+
+## Actualizar plugins
+
+Avisar cuando hay una versión nueva de un plugin instalado y poder actualizarlo.
 
 ## Tareas programadas
 

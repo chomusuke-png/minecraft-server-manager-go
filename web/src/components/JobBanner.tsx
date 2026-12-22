@@ -10,6 +10,7 @@ export function JobBanner({ job }: { job: Job }) {
     install: t('install.running'),
     java: t('java.running'),
     download: t('tool.downloading'),
+    plugin: t('plugins.installing'),
   }
   const progress = job.progress
   const percent = progress && progress.total > 0 ? Math.min(100, (progress.read / progress.total) * 100) : null

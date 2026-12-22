@@ -55,6 +55,7 @@ var webCodes = []string{
 	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog, codeIconInvalid,
 	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
+	codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginDependency, codePluginInstallFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
@@ -95,6 +96,7 @@ var statusFor = map[string]int{
 	files.CodeFailed:                 http.StatusInternalServerError,
 	codeUploadTooLarge:               http.StatusRequestEntityTooLarge,
 	codeNoCrashLog:                   http.StatusNotFound,
+	codePluginSearchFailed:           http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,
 	"properties.missing":             http.StatusConflict,

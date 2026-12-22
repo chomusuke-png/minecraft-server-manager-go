@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"minecraft-manager/internal/config"
+	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/supervisor"
 )
@@ -35,7 +36,9 @@ type Server struct {
 	jobs    *jobs
 	hub     *hub
 	ops     operations
-	mux     *http.ServeMux
+	// donde se buscan los plugins
+	hangar *hangar.Client
+	mux    *http.ServeMux
 	// quien puede usar cada ruta, para los tests
 	rules   map[string]access
 	updates updateCache
@@ -49,7 +52,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), mux: http.NewServeMux(), rules: map[string]access{}}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), mux: http.NewServeMux(), rules: map[string]access{}}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -127,6 +130,8 @@ func (s *Server) routes() {
 	handle("GET /api/update", admin, s.handleUpdateCheck)
 	handle("GET /api/instances/{name}/addons", on(permAddons), s.handleListAddons)
 	handle("POST /api/instances/{name}/addons/{kind}", on(permAddons), s.handleUploadAddon)
+	handle("GET /api/instances/{name}/plugins/search", on(permAddons), s.handleSearchPlugins)
+	handle("POST /api/instances/{name}/plugins/{project}/install", on(permAddons), s.handleInstallPlugin)
 	handle("PATCH /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleToggleAddon)
 	handle("DELETE /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleDeleteAddon)
 	handle("GET /api/instances/{name}/properties", on(permProperties), s.handleGetProperties)
