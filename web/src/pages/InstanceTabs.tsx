@@ -1,10 +1,11 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type AddonKind, type Addons, type Instance, type PropertyEntry } from '../api'
+import { api, type AddonAction, type AddonKind, type Addons, type Instance, type PropertyEntry } from '../api'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
 import { PluginSearch } from '../components/PluginSearch'
 import { ErrorAlert } from '../components/ui'
+import { AddonBulk } from './AddonBulk'
 
 // AddonsTab maneja plugins y mods. subir se puede con el servidor andando
 // (se cargan al reiniciar); activar, desactivar y borrar piden detenerlo
@@ -43,6 +44,7 @@ export function AddonsTab({ instance }: { instance: Instance }) {
           locked={locked}
           onChange={setAddons}
           onError={setError}
+          onReload={load}
           onSearch={kind === 'plugins' && addons.pluginSearch ? () => setSearching(true) : undefined}
         />
       ))}
@@ -58,6 +60,7 @@ function AddonList({
   locked,
   onChange,
   onError,
+  onReload,
   onSearch,
 }: {
   instance: Instance
@@ -66,11 +69,16 @@ function AddonList({
   locked: boolean
   onChange: (addons: Addons) => void
   onError: (error: unknown) => void
+  onReload: () => Promise<void>
   onSearch?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [marked, setMarked] = useState<string[]>([])
+  const [working, setWorking] = useState(false)
+  // los que ya no estan dejan de contar
+  const selected = addons.filter((addon) => marked.includes(addon.name))
 
   async function run(action: () => Promise<Addons>) {
     onError(null)
@@ -79,6 +87,20 @@ function AddonList({
     } catch (err) {
       onError(err)
     }
+  }
+
+  async function bulk(action: AddonAction, files: string[]) {
+    setWorking(true)
+    onError(null)
+    try {
+      onChange(await api.bulkAddons(instance.name, kind, action, files))
+      setMarked([])
+    } catch (err) {
+      // pudo haber hecho una parte
+      await onReload()
+      onError(err)
+    }
+    setWorking(false)
   }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
@@ -117,43 +139,60 @@ function AddonList({
           {t('addons.hint')} {kind === 'mods' && t('addons.modsHint')}
         </p>
         {addons.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('addons.empty')}</p>}
-        {addons.map((addon) => (
-          <div key={addon.name} className="slot" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '8px 10px' }}>
-            <span style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere', color: addon.enabled ? 'var(--text)' : 'var(--muted)' }}>
-              {addon.name}
-            </span>
-            <span className="small" style={{ color: addon.enabled ? 'var(--green)' : 'var(--muted)' }}>
-              {addon.enabled ? t('addons.enabled') : t('addons.disabled')}
-            </span>
-            <span className="muted small">{formatBytes(addon.size, i18n.language)}</span>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button
-                type="button"
-                className={`btn btn-small btn-pixel ${addon.enabled ? '' : 'btn-green'}`}
-                disabled={locked}
-                onClick={() => void run(() => api.toggleAddon(instance.name, kind, addon.name, !addon.enabled))}
-                aria-label={t(addon.enabled ? 'addons.disableName' : 'addons.enableName', { name: addon.name })}
-                title={t(addon.enabled ? 'addons.disable' : 'addons.enable')}
-              >
-                <PixelIcon name="power" />
-              </button>
-              <button
-                type="button"
-                className="btn btn-red btn-small btn-pixel"
-                disabled={locked}
-                onClick={() => {
-                  if (window.confirm(t('addons.confirmDelete', { name: addon.name }))) {
-                    void run(() => api.deleteAddon(instance.name, kind, addon.name))
-                  }
-                }}
-                aria-label={t('addons.deleteName', { name: addon.name })}
-                title={t('addons.delete')}
-              >
-                <PixelIcon name="trash" />
-              </button>
-            </div>
+        {addons.length > 0 && (
+          <div className="file-list">
+            {addons.length > 1 && (
+              <AddonBulk addons={addons} selected={selected} disabled={locked || working} onSelect={setMarked} onAction={bulk} />
+            )}
+            {addons.map((addon) => (
+              <div key={addon.name} className="slot addon-row">
+                {addons.length > 1 && (
+                  <input
+                    type="checkbox"
+                    className="addon-mark"
+                    checked={marked.includes(addon.name)}
+                    disabled={locked || working}
+                    aria-label={t('addons.select', { name: addon.name })}
+                    onChange={(e) => setMarked(e.target.checked ? [...marked, addon.name] : marked.filter((name) => name !== addon.name))}
+                  />
+                )}
+                <span style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere', color: addon.enabled ? 'var(--text)' : 'var(--muted)' }}>
+                  {addon.name}
+                </span>
+                <span className="small" style={{ color: addon.enabled ? 'var(--green)' : 'var(--muted)' }}>
+                  {addon.enabled ? t('addons.enabled') : t('addons.disabled')}
+                </span>
+                <span className="muted small">{formatBytes(addon.size, i18n.language)}</span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className={`btn btn-small btn-pixel ${addon.enabled ? '' : 'btn-green'}`}
+                    disabled={locked}
+                    onClick={() => void run(() => api.toggleAddon(instance.name, kind, addon.name, !addon.enabled))}
+                    aria-label={t(addon.enabled ? 'addons.disableName' : 'addons.enableName', { name: addon.name })}
+                    title={t(addon.enabled ? 'addons.disable' : 'addons.enable')}
+                  >
+                    <PixelIcon name="power" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-red btn-small btn-pixel"
+                    disabled={locked}
+                    onClick={() => {
+                      if (window.confirm(t('addons.confirmDelete', { name: addon.name }))) {
+                        void run(() => api.deleteAddon(instance.name, kind, addon.name))
+                      }
+                    }}
+                    aria-label={t('addons.deleteName', { name: addon.name })}
+                    title={t('addons.delete')}
+                  >
+                    <PixelIcon name="trash" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
     </section>
   )

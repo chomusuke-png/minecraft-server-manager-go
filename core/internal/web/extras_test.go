@@ -184,3 +184,50 @@ func TestPanelRespectsTheConsoleLock(t *testing.T) {
 		t.Error("al terminar la tarea deberia soltar la instancia")
 	}
 }
+
+func TestBulkAddons(t *testing.T) {
+	panel, fake, c := setup(t)
+	c.loginAsAdmin(panel)
+	c.do("POST", "/api/instances", map[string]any{"name": "mia"})
+	for _, name := range []string{"a.jar", "b.jar", "c.jar"} {
+		c.upload("/api/instances/mia/addons/mods", "file", name, "jar")
+	}
+	bulk := func(action string, files ...string) (int, map[string]any) {
+		return c.do("POST", "/api/instances/mia/addons/mods/bulk", map[string]any{"action": action, "files": files})
+	}
+	state := func() string {
+		_, body := c.do("GET", "/api/instances/mia/addons", nil)
+		got := ""
+		for _, item := range body["mods"].([]any) {
+			addon := item.(map[string]any)
+			got += fmt.Sprintf("%s:%v ", addon["name"], addon["enabled"])
+		}
+		return got
+	}
+
+	if status, body := bulk("disable", "a.jar", "b.jar"); status != http.StatusOK || state() != "a.jar:false b.jar:false c.jar:true " {
+		t.Errorf("got %d %v %s", status, body, state())
+	}
+	bulk("enable", "a.jar")
+	if got := state(); got != "a.jar:true b.jar:false c.jar:true " {
+		t.Errorf("got %s", got)
+	}
+
+	fake.setState("mia", supervisor.StateRunning)
+	if status, _ := bulk("delete", "a.jar"); status != http.StatusConflict {
+		t.Errorf("con el servidor andando no deberia borrar: %d", status)
+	}
+	fake.setState("mia", supervisor.StateStopped)
+
+	// los que fallan no frenan al resto
+	status, body := bulk("delete", "no-esta.jar", "../../server.jar", "a.jar", "b.jar")
+	if status == http.StatusOK || errorCode(body) != codeAddonBulkFailed || body["error"].(map[string]any)["params"].(map[string]any)["files"] != "no-esta.jar, ../../server.jar" {
+		t.Errorf("got %d %v", status, body)
+	}
+	if got := state(); got != "c.jar:true " {
+		t.Errorf("got %s", got)
+	}
+	if status, _ := bulk("otra", "c.jar"); status != http.StatusBadRequest {
+		t.Errorf("got %d", status)
+	}
+}

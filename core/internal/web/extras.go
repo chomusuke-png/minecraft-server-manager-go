@@ -196,6 +196,58 @@ func (s *Server) handleDeleteAddon(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	s.sizes.forget(summary.Name)
+	s.handleListAddons(w, r)
+}
+
+// handleBulkAddons hace lo mismo con varios .jar a la vez. si alguno falla
+// sigue con el resto, y al final dice cuales fueron
+func (s *Server) handleBulkAddons(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Action string   `json:"action"`
+		Files  []string `json:"files"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	summary, err := s.idle(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	kind, err := addonKind(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+
+	var apply func(file string) error
+	switch body.Action {
+	case "enable", "disable":
+		apply = func(file string) error { return mods.SetEnabled(summary.Dir, kind, file, body.Action == "enable") }
+	case "delete":
+		apply = func(file string) error { return mods.Remove(summary.Dir, kind, file) }
+		defer s.sizes.forget(summary.Name)
+	default:
+		writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "action"}))
+		return
+	}
+
+	var failed []string
+	var firstErr error
+	for _, file := range body.Files {
+		if err := apply(file); err != nil {
+			failed = append(failed, file)
+			if firstErr == nil {
+				firstErr = err
+			}
+		}
+	}
+	if firstErr != nil {
+		writeError(w, r, i18n.Wrap(firstErr, codeAddonBulkFailed, i18n.Params{"files": strings.Join(failed, ", "), "error": firstErr}))
+		return
+	}
 	s.handleListAddons(w, r)
 }
 

@@ -43,6 +43,7 @@ const (
 	codeUploadTooLarge         = "file.upload_too_large"
 	codeNoCrashLog             = "crash.no_log"
 	codeIconInvalid            = "icon.invalid"
+	codeAddonBulkFailed        = "addon.bulk_failed"
 )
 
 var webCodes = []string{
@@ -55,7 +56,7 @@ var webCodes = []string{
 	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog, codeIconInvalid,
 	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
-	codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
+	codeAddonBulkFailed, codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 

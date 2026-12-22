@@ -276,8 +276,15 @@ select.field { appearance: auto; }
 .crash-log { margin: 0; max-height: 60vh; overflow: auto; padding: 10px 12px; font-family: inherit; font-size: 13px; line-height: 1.5; color: var(--text); text-shadow: none; }
 .modal-wide { max-width: 960px; }
 
+/* seleccion de complementos */
+.addon-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 44px; padding: 0 12px; }
+.addon-bulk .check input { margin: 0; }
+.addon-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 4px 10px; }
+.addon-mark { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.addon-names { max-height: 40vh; margin: 0; padding: 8px 12px 8px 30px; overflow-y: auto; overflow-wrap: anywhere; }
+
 /* buscador de plugins */
-.plugin-list { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
+.plugin-list { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }
 .plugin-list > .btn { align-self: center; flex-shrink: 0; margin: 6px 0; }
 .plugin-row { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; }
 .plugin-row > img, .plugin-noicon { width: 40px; height: 40px; border: 2px solid #000; background: var(--btn-dark); object-fit: cover; }

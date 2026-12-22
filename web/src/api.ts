@@ -208,6 +208,8 @@ export interface Addon {
 
 export type AddonKind = 'plugins' | 'mods'
 
+export type AddonAction = 'enable' | 'disable' | 'delete'
+
 export interface Addons {
   kinds: AddonKind[]
   plugins: Addon[]
@@ -420,6 +422,8 @@ export const api = {
   installPlugin: (name: string, source: PluginSource, id: number) => request<Job>('POST', `/api/instances/${encode(name)}/plugins/${source}/${id}/install`),
   toggleAddon: (name: string, kind: AddonKind, file: string, enabled: boolean) =>
     request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),
+  bulkAddons: (name: string, kind: AddonKind, action: AddonAction, files: string[]) =>
+    request<Addons>('POST', `/api/instances/${encode(name)}/addons/${kind}/bulk`, { action, files }),
   deleteAddon: (name: string, kind: AddonKind, file: string) =>
     request<Addons>('DELETE', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`),
 

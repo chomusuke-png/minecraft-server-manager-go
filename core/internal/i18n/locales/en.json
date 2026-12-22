@@ -111,6 +111,7 @@
     "plugin.not_a_plugin": "{name} does not contain a plugin this server can load.",
     "plugin.install_failed": "The plugin could not be installed: {error}",
     "addon.name_invalid": "Invalid file name: {name}. It must be a .jar.",
+    "addon.bulk_failed": "These files failed: {files}. First error: {error}",
     "addon.not_found": "{name} does not exist.",
     "addon.too_large": "The file is too large (maximum {maxMB} MB).",
     "addon.upload_failed": "The file could not be uploaded: {error}",
