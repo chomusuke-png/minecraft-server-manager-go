@@ -21,3 +21,21 @@ A tener en cuenta:
 - Con CGNAT no se pueden abrir puertos: hace falta una IP pública o un túnel.
 - Sin túnel, la IP de la casa queda visible y sin protección contra DDoS.
 - Abrir el puerto solo (UPnP) sería opcional, porque muchos routers lo traen apagado.
+
+## Buscador de plugins y mods
+
+Buscar en Modrinth desde la pestaña de extensiones e instalar sin bajar el `.jar` por fuera.
+
+- Mostrar solo lo compatible con la versión y el tipo de servidor de la instancia.
+- Instalar en un clic, junto con las dependencias obligatorias.
+- Avisar cuando hay una versión nueva de algo instalado y poder actualizarlo.
+
+## Tareas programadas
+
+Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
+
+- Reiniciar, con aviso previo en el chat.
+- Encender y apagar.
+- Mandar un comando a la consola.
+
+Solo corren mientras `msm serve` está abierto. Más adelante servirían para automatizar los backups.
