@@ -35,6 +35,8 @@ type Crash struct {
 	// lo que dice el informe que paso
 	Reason string `json:"reason,omitempty"`
 	HasLog bool   `json:"has_log"`
+	// los mods que parecen ser solo de cliente y no se desactivaron solos
+	Suspects []Suspect `json:"suspects,omitempty"`
 	// Code y Params como texto. lo completa quien lo muestra, en su idioma
 	Message string `json:"message,omitempty"`
 }
@@ -143,8 +145,8 @@ func reportReason(dir, report string) string {
 }
 
 // noteCrash guarda la caida y la deja en el estado del servidor
-func (s *Supervisor) noteCrash(srv *server, result runResult, code string, params i18n.Params) {
-	stored := storedCrash{Crash: Crash{Time: time.Now(), Code: code, Params: params, Report: result.report}}
+func (s *Supervisor) noteCrash(srv *server, result runResult, code string, params i18n.Params, suspects []Suspect) {
+	stored := storedCrash{Crash: Crash{Time: time.Now(), Code: code, Params: params, Report: result.report, Suspects: suspects}}
 	if result.report != "" {
 		stored.Reason = reportReason(srv.dir, result.report)
 	}

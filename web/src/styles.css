@@ -267,6 +267,8 @@ select.field { appearance: auto; }
 .crash-notice > .pixel-icon { width: 27px; height: 27px; filter: drop-shadow(2px 2px 0 #000); }
 .crash-down { background: var(--danger); color: #fff; text-shadow: 2px 2px 0 var(--danger-dark); box-shadow: inset 2px 2px 0 var(--danger-light), inset -2px -3px 0 var(--danger-dark); }
 .crash-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.crash-suspect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.crash-suspect > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .crash-log { margin: 0; max-height: 60vh; overflow: auto; padding: 10px 12px; font-family: inherit; font-size: 13px; line-height: 1.5; color: var(--text); text-shadow: none; }
 .modal-wide { max-width: 960px; }
 

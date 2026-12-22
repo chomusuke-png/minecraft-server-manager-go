@@ -11,9 +11,17 @@ import (
 type forgeDependency struct {
 	ModID string `toml:"modId"`
 	Side  string `toml:"side"`
+	// Forge y NeoForge viejo usan mandatory; NeoForge nuevo, type
+	Mandatory *bool  `toml:"mandatory"`
+	Type      string `toml:"type"`
 }
 
 type forgeModsToml struct {
+	// la marca oficial de Forge desde 1.20.2: el mod no se carga en un servidor
+	ClientSideOnly bool `toml:"clientSideOnly"`
+	// "javafml", o el ID de otro mod que sabe cargar a este
+	ModLoader string `toml:"modLoader"`
+
 	Mods []struct {
 		ModID string `toml:"modId"`
 	} `toml:"mods"`
@@ -21,9 +29,20 @@ type forgeModsToml struct {
 }
 
 func getForgeModEnvironment(jarPath string) (string, error) {
-	zipReader, err := zip.OpenReader(jarPath)
+	meta, err := readForgeModsToml(jarPath)
 	if err != nil {
 		return "", err
+	}
+	if isForgeModClientOnly(meta) {
+		return "client", nil
+	}
+	return "*", nil
+}
+
+func readForgeModsToml(jarPath string) (forgeModsToml, error) {
+	zipReader, err := zip.OpenReader(jarPath)
+	if err != nil {
+		return forgeModsToml{}, err
 	}
 	defer zipReader.Close()
 
@@ -36,33 +55,30 @@ func getForgeModEnvironment(jarPath string) (string, error) {
 		}
 	}
 
-	return "", i18n.Errorf("mods.toml no encontrado")
+	return forgeModsToml{}, i18n.Errorf("mods.toml no encontrado")
 }
 
-func parseForgeModsToml(zipEntry *zip.File) (string, error) {
+func parseForgeModsToml(zipEntry *zip.File) (forgeModsToml, error) {
 	entryReader, err := zipEntry.Open()
 	if err != nil {
-		return "", err
+		return forgeModsToml{}, err
 	}
 	defer entryReader.Close()
 
 	content, err := io.ReadAll(entryReader)
 	if err != nil {
-		return "", err
+		return forgeModsToml{}, err
 	}
 
 	var meta forgeModsToml
-	if err := toml.Unmarshal(content, &meta); err != nil {
-		return "", err
-	}
-
-	if isForgeModClientOnly(meta) {
-		return "client", nil
-	}
-	return "*", nil
+	err = toml.Unmarshal(content, &meta)
+	return meta, err
 }
 
 func isForgeModClientOnly(meta forgeModsToml) bool {
+	if meta.ClientSideOnly {
+		return true
+	}
 	if len(meta.Mods) == 0 {
 		return false
 	}

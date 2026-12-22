@@ -67,6 +67,8 @@ func Run(cfg *config.Config, version string) {
 		}
 
 		mods.DisableClientMods(selectedInstanceDir)
+		// desde aca no se sabe con que mods llega a encender
+		mods.ForgetWorking(selectedInstanceDir)
 
 		// iniciarla desde aca tambien da por visto el aviso de caida del panel
 		supervisor.ForgetCrash(selectedInstanceDir)

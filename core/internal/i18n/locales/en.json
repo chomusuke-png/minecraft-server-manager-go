@@ -98,6 +98,8 @@
     "tool.download_failed": "{tool} could not be downloaded: {error}",
     "player.joined": "{player} joined the server.",
     "player.left": "{player} left the server.",
+    "mods.client_disabled": "These mods only work on the client and were crashing the server, so they were disabled: {mods}.",
+    "mods.client_suspect": "The server could not start because a mod uses parts of the game that only exist on the client. It was not disabled automatically: decide what to do with it.",
     "mods.disabled": "{count} client-only mods were disabled.",
     "addon.name_invalid": "Invalid file name: {name}. It must be a .jar.",
     "addon.not_found": "{name} does not exist.",

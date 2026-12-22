@@ -30,6 +30,14 @@ func TestHelperProcess(t *testing.T) {
 	case "crash":
 		fmt.Println("Exception in server tick loop")
 		os.Exit(1)
+	case "clientmod":
+		// como Forge: se cae mientras el mod siga activo
+		if _, err := os.Stat("mods/shiny.jar"); err == nil {
+			fmt.Println("[12:00:00] [main/ERROR] [minecraft/Main]: Failed to start the minecraft server")
+			fmt.Println("java.lang.RuntimeException: Attempted to load class net/minecraft/client/gui/screens/Screen for invalid dist DEDICATED_SERVER")
+			fmt.Println("\tat com.shiny.Shiny.<init>(Shiny.java:9) ~[shiny.jar%23200!/:1.0] {re:classloading}")
+			os.Exit(1)
+		}
 	case "halfload":
 		os.Exit(0)
 	case "report":

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Instance } from '../api'
+import { api, type Instance, type Suspect } from '../api'
+import { can } from '../session'
 import { isActive } from './helpers'
 import { PixelIcon } from './PixelIcon'
 import { ErrorAlert, Modal } from './ui'
@@ -21,6 +22,8 @@ export function CrashNotice({ instance }: { instance: Instance }) {
   const crash = instance.status.crash
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(dismissedKey(instance.name)))
   const [showLog, setShowLog] = useState(false)
+  const [suspect, setSuspect] = useState<Suspect | null>(null)
+  const closeSuspect = useCallback(() => setSuspect(null), [])
   const closeLog = useCallback(() => setShowLog(false), [])
   if (!crash) return null
 
@@ -55,6 +58,18 @@ export function CrashNotice({ instance }: { instance: Instance }) {
               {t('crash.reason', { reason: crash.reason })}
             </span>
           )}
+          {crash.suspects?.map((item) => (
+            <div key={item.mod} className="crash-suspect">
+              <span className="small">
+                <strong>{item.mod}</strong> · {t(`crash.suspect.${item.why}`, { mods: item.needed_by?.join(', ') })}
+              </span>
+              {down && can(instance, 'addons.manage') && (
+                <button type="button" className="btn btn-small" onClick={() => setSuspect(item)}>
+                  {t(can(instance, 'server.start') ? 'crash.disableAndStart' : 'addons.disable')}
+                </button>
+              )}
+            </div>
+          ))}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {crash.has_log && (
@@ -71,7 +86,47 @@ export function CrashNotice({ instance }: { instance: Instance }) {
       </div>
       {/* afuera, para que no herede los colores del aviso */}
       {showLog && <CrashLog instance={instance.name} onClose={closeLog} />}
+      {suspect && down && <DisableSuspect instance={instance} suspect={suspect} onClose={closeSuspect} />}
     </>
+  )
+}
+
+function DisableSuspect({ instance, suspect, onClose }: { instance: Instance; suspect: Suspect; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const starts = can(instance, 'server.start')
+
+  async function disable() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.toggleAddon(instance.name, 'mods', suspect.mod, false)
+      if (starts) await api.start(instance.name)
+      onClose()
+    } catch (failure) {
+      setError(failure)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={t('crash.disableTitle')} onClose={onClose}>
+      <p style={{ margin: 0, overflowWrap: 'anywhere' }}>{t('crash.disableText', { mod: suspect.mod })}</p>
+      {suspect.needed_by && (
+        <p style={{ margin: 0, overflowWrap: 'anywhere' }}>{t('crash.disableNeeded', { mods: suspect.needed_by.join(', ') })}</p>
+      )}
+      <p style={{ margin: 0 }}>{t('crash.disableWarning')}</p>
+      <ErrorAlert error={error} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
+        <button type="button" className="btn" onClick={onClose}>
+          {t('common.cancel')}
+        </button>
+        <button type="button" className="btn btn-red" disabled={busy} onClick={() => void disable()}>
+          {t(starts ? 'crash.disableAndStart' : 'addons.disable')}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

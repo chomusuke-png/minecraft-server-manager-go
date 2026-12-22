@@ -66,6 +66,14 @@ export interface Crash {
   report?: string
   reason?: string
   has_log: boolean
+  suspects?: Suspect[]
+}
+
+// un mod que parece ser solo de cliente y no se desactivo solo
+export interface Suspect {
+  mod: string
+  why: 'unsure' | 'worked' | 'needed' | 'protected' | 'limit' | 'failed'
+  needed_by?: string[]
 }
 
 export interface Status {

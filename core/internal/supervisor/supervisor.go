@@ -25,6 +25,7 @@ import (
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/launch"
 	"minecraft-manager/internal/lock"
+	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/procstats"
 	"minecraft-manager/internal/properties"
 )
@@ -331,6 +332,7 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 	defer instanceLock.Release()
 
 	s.prepare(s, srv.name, srv.dir, p.meta)
+	clientModRounds := 0
 	stopTunnel := s.startTunnel(srv, p.tunnel)
 	defer stopTunnel()
 
@@ -349,7 +351,7 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 			return
 		case result.startErr != nil:
 			params := i18n.Params{"error": result.startErr.Error()}
-			s.noteCrash(srv, result, CodeStartFailed, params)
+			s.noteCrash(srv, result, CodeStartFailed, params, nil)
 			s.giveUp(srv, CodeStartFailed, params)
 			return
 		case result.exitErr == nil && result.ready && result.report == "":
@@ -365,8 +367,14 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 			code = CodeClosedLoading
 		}
 		params := i18n.Params{"exitCode": result.exitCode}
-		s.noteCrash(srv, result, code, params)
+		disabled, suspects := s.handleClientMods(srv, result, clientModRounds)
 		s.emit(srv.name, code, params)
+		if len(disabled) > 0 {
+			clientModRounds++
+			code, params = CodeClientModDisabled, i18n.Params{"mods": strings.Join(disabled, ", ")}
+			s.emit(srv.name, code, params)
+		}
+		s.noteCrash(srv, result, code, params, suspects)
 
 		if result.javaMismatch {
 			s.giveUp(srv, CodeJavaMismatch, i18n.Params{
@@ -376,9 +384,18 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 			return
 		}
 
-		if crashes := s.recordCrash(srv); crashes >= s.maxCrashes {
-			s.giveUp(srv, CodeRestartGaveUp, i18n.Params{"crashes": crashes})
+		switch {
+		case len(disabled) > 0:
+			// ya no es el mismo arranque: no cuenta para rendirse
+		case !result.ready && len(suspects) > 0:
+			// sin tocar los mods volveria a caerse igual
+			s.giveUp(srv, CodeClientModSuspect, nil)
 			return
+		default:
+			if crashes := s.recordCrash(srv); crashes >= s.maxCrashes {
+				s.giveUp(srv, CodeRestartGaveUp, i18n.Params{"crashes": crashes})
+				return
+			}
 		}
 
 		s.mu.Lock()
@@ -423,6 +440,8 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	s.mu.Lock()
 	previousLine := srv.seq
 	s.mu.Unlock()
+	// se anotan antes de arrancar: con el servidor andando se pueden subir otros
+	modKeys := mods.EnabledKeys(srv.dir)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -457,7 +476,7 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	readDone := make(chan struct{})
 	go func() {
 		defer close(readDone)
-		s.readOutput(srv, reader)
+		s.readOutput(srv, reader, modKeys)
 	}()
 
 	exited := make(chan struct{})
@@ -487,7 +506,7 @@ func (s *Supervisor) runOnce(srv *server, p plan) runResult {
 	}
 }
 
-func (s *Supervisor) readOutput(srv *server, reader io.Reader) {
+func (s *Supervisor) readOutput(srv *server, reader io.Reader, modKeys []string) {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 64*1024), maxLineBytes)
 	for scanner.Scan() {
@@ -504,6 +523,7 @@ func (s *Supervisor) readOutput(srv *server, reader io.Reader) {
 			}
 			s.mu.Unlock()
 			if becameReady {
+				mods.RememberWorking(srv.dir, modKeys)
 				s.emit(srv.name, CodeRunning, nil)
 			}
 		}

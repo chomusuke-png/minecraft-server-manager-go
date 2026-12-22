@@ -32,6 +32,8 @@ const (
 	CodePlayerJoined      = "player.joined"
 	CodePlayerLeft        = "player.left"
 	CodeModsDisabled      = "mods.disabled"
+	CodeClientModDisabled = "mods.client_disabled"
+	CodeClientModSuspect  = "mods.client_suspect"
 )
 
 var allCodes = []string{
@@ -41,5 +43,5 @@ var allCodes = []string{
 	CodeStopped, CodeKilled, CodeCrashed, CodeClosedLoading, CodeRestarting, CodeRestartGaveUp,
 	CodeStartFailed, CodeJavaMismatch, CodeTunnelStarted,
 	CodeTunnelPlayit, CodeTunnelMissing, CodeTunnelFailed, CodeTunnelNoPort,
-	CodePlayerJoined, CodePlayerLeft, CodeModsDisabled,
+	CodePlayerJoined, CodePlayerLeft, CodeModsDisabled, CodeClientModDisabled, CodeClientModSuspect,
 }

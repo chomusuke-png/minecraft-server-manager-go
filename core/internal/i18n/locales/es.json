@@ -98,6 +98,8 @@
     "tool.download_failed": "No se pudo descargar {tool}: {error}",
     "player.joined": "{player} entró al servidor.",
     "player.left": "{player} salió del servidor.",
+    "mods.client_disabled": "Solo sirven en el cliente y hacían caer el servidor, así que se desactivaron: {mods}.",
+    "mods.client_suspect": "El servidor no pudo arrancar porque un mod usa partes del juego que solo existen en el cliente. No se desactivó solo: decide qué hacer con él.",
     "mods.disabled": "Se desactivaron {count} mods que solo sirven en el cliente.",
     "addon.name_invalid": "Nombre de archivo inválido: {name}. Tiene que ser un .jar.",
     "addon.not_found": "{name} no existe.",
