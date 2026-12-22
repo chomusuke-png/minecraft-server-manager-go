@@ -36,18 +36,19 @@ type Server struct {
 	hub     *hub
 	ops     operations
 	mux     *http.ServeMux
+	// quien puede usar cada ruta, para los tests
+	rules   map[string]access
 	updates updateCache
 }
 
-// NewServer arma el panel. authPath es donde se guarda la cuenta de
-// administrador
+// NewServer arma el panel. authPath es donde se guardan las cuentas
 func NewServer(store *config.Store, version string, servers Servers, authPath string) (*Server, error) {
 	a, err := newAuth(authPath)
 	if err != nil {
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), mux: http.NewServeMux()}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), mux: http.NewServeMux(), rules: map[string]access{}}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -56,67 +57,78 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	return s, nil
 }
 
-// SetupToken es el codigo de un solo uso para crear el administrador, vacio si
-// ya existe
+// SetupToken es el codigo de un solo uso para crear el primer administrador,
+// vacio si ya existe
 func (s *Server) SetupToken() string {
 	return s.auth.SetupToken()
 }
 
 func (s *Server) routes() {
-	public := func(pattern string, handler http.HandlerFunc) {
-		s.mux.Handle(pattern, handler)
+	// toda ruta declara quien la puede usar
+	handle := func(pattern string, rule access, handler http.HandlerFunc) {
+		s.rules[pattern] = rule
+		s.mux.Handle(pattern, s.guard(rule, handler))
 	}
-	private := func(pattern string, handler http.HandlerFunc) {
-		s.mux.Handle(pattern, s.requireSession(handler))
-	}
 
-	public("GET /api/health", s.handleHealth)
-	public("GET /api/setup", s.handleSetupStatus)
-	public("POST /api/setup", s.handleSetup)
-	public("POST /api/login", s.handleLogin)
-	public("POST /api/logout", s.handleLogout)
-	private("GET /api/me", s.handleMe)
+	handle("GET /api/health", public, s.handleHealth)
+	handle("GET /api/setup", public, s.handleSetupStatus)
+	handle("POST /api/setup", public, s.handleSetup)
+	handle("POST /api/login", public, s.handleLogin)
+	handle("POST /api/logout", public, s.handleLogout)
+	handle("GET /api/me", self, s.handleMe)
+	handle("POST /api/me/password", self, s.handleChangePassword)
 
-	private("GET /api/catalog/loaders", s.handleLoaders)
-	private("GET /api/catalog/loaders/{loader}/mc-versions", s.handleMCVersions)
-	private("GET /api/catalog/loaders/{loader}/mc-versions/{mc}/versions", s.handleLoaderVersions)
-	private("GET /api/catalog/arclight/{mc}/bases", s.handleArclightBases)
-	private("GET /api/catalog/world-types", s.handleWorldTypes)
-	private("GET /api/catalog/properties-defaults", s.handleNewPropertiesDefaults)
+	handle("GET /api/users", admin, s.handleListUsers)
+	handle("POST /api/users", admin, s.handleCreateUser)
+	handle("PATCH /api/users/{user}", admin, s.handleUpdateUser)
+	handle("DELETE /api/users/{user}", admin, s.handleDeleteUser)
 
-	private("GET /api/instances", s.handleListInstances)
-	private("POST /api/instances", s.handleCreateInstance)
-	private("GET /api/instances/{name}", s.handleGetInstance)
-	private("DELETE /api/instances/{name}", s.handleDeleteInstance)
-	private("PATCH /api/instances/{name}/settings", s.handleUpdateSettings)
-	private("POST /api/instances/{name}/install", s.handleInstall)
-	private("POST /api/instances/{name}/java/repair", s.handleRepairJava)
-	private("GET /api/instances/{name}/properties/defaults", s.handlePropertiesDefaults)
-	private("POST /api/instances/{name}/properties", s.handleWriteProperties)
-	private("POST /api/instances/{name}/eula", s.handleAcceptEULA)
-	private("POST /api/instances/{name}/start", s.handleStart)
-	private("POST /api/instances/{name}/stop", s.handleStop)
-	private("POST /api/instances/{name}/restart", s.handleRestart)
-	private("POST /api/instances/{name}/command", s.handleCommand)
-	private("GET /api/instances/{name}/logs", s.handleLogs)
-	private("GET /api/instances/{name}/events", s.handleEvents)
-	private("GET /api/jobs/{id}", s.handleJob)
-	private("GET /api/settings", s.handleGetSettings)
-	private("PATCH /api/settings", s.handleUpdateSettingsGlobal)
-	private("GET /api/tunnels/playit", s.handlePlayitStatus)
-	private("POST /api/tools/{tool}/download", s.handleDownloadTool)
-	private("GET /api/stream", s.handleStream)
-	private("GET /api/update", s.handleUpdateCheck)
-	private("GET /api/instances/{name}/addons", s.handleListAddons)
-	private("POST /api/instances/{name}/addons/{kind}", s.handleUploadAddon)
-	private("PATCH /api/instances/{name}/addons/{kind}/{file}", s.handleToggleAddon)
-	private("DELETE /api/instances/{name}/addons/{kind}/{file}", s.handleDeleteAddon)
-	private("GET /api/instances/{name}/properties", s.handleGetProperties)
-	private("PATCH /api/instances/{name}/properties", s.handleUpdateProperties)
-	private("GET /api/instances/{name}/players", s.handleListPlayers)
-	private("POST /api/instances/{name}/players/{player}/{action}", s.handlePlayerAction)
+	handle("GET /api/roles", admin, s.handleListRoles)
+	handle("POST /api/roles", admin, s.handleCreateRole)
+	handle("PATCH /api/roles/{role}", admin, s.handleUpdateRole)
+	handle("DELETE /api/roles/{role}", admin, s.handleDeleteRole)
 
-	public("GET /", s.handleFrontend)
+	handle("GET /api/catalog/loaders", member, s.handleLoaders)
+	handle("GET /api/catalog/loaders/{loader}/mc-versions", member, s.handleMCVersions)
+	handle("GET /api/catalog/loaders/{loader}/mc-versions/{mc}/versions", member, s.handleLoaderVersions)
+	handle("GET /api/catalog/arclight/{mc}/bases", member, s.handleArclightBases)
+	handle("GET /api/catalog/world-types", member, s.handleWorldTypes)
+	handle("GET /api/catalog/properties-defaults", admin, s.handleNewPropertiesDefaults)
+
+	handle("GET /api/instances", member, s.handleListInstances)
+	handle("POST /api/instances", admin, s.handleCreateInstance)
+	handle("GET /api/instances/{name}", on(permView), s.handleGetInstance)
+	handle("DELETE /api/instances/{name}", on(permDelete), s.handleDeleteInstance)
+	// cada ajuste pide su permiso en el handler
+	handle("PATCH /api/instances/{name}/settings", on(permView), s.handleUpdateSettings)
+	handle("POST /api/instances/{name}/install", on(permInstall), s.handleInstall)
+	handle("POST /api/instances/{name}/java/repair", on(permInstall), s.handleRepairJava)
+	handle("GET /api/instances/{name}/properties/defaults", on(permProperties), s.handlePropertiesDefaults)
+	handle("POST /api/instances/{name}/properties", on(permProperties), s.handleWriteProperties)
+	handle("POST /api/instances/{name}/eula", on(permInstall), s.handleAcceptEULA)
+	handle("POST /api/instances/{name}/start", on(permStart), s.handleStart)
+	handle("POST /api/instances/{name}/stop", on(permStop), s.handleStop)
+	handle("POST /api/instances/{name}/restart", on(permRestart), s.handleRestart)
+	handle("POST /api/instances/{name}/command", on(permConsoleSend), s.handleCommand)
+	handle("GET /api/instances/{name}/logs", on(permConsoleRead), s.handleLogs)
+	handle("GET /api/instances/{name}/events", on(permStats), s.handleEvents)
+	handle("GET /api/jobs/{id}", member, s.handleJob)
+	handle("GET /api/settings", admin, s.handleGetSettings)
+	handle("PATCH /api/settings", admin, s.handleUpdateSettingsGlobal)
+	handle("GET /api/tunnels/playit", admin, s.handlePlayitStatus)
+	handle("POST /api/tools/{tool}/download", admin, s.handleDownloadTool)
+	handle("GET /api/stream", member, s.handleStream)
+	handle("GET /api/update", admin, s.handleUpdateCheck)
+	handle("GET /api/instances/{name}/addons", on(permAddons), s.handleListAddons)
+	handle("POST /api/instances/{name}/addons/{kind}", on(permAddons), s.handleUploadAddon)
+	handle("PATCH /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleToggleAddon)
+	handle("DELETE /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleDeleteAddon)
+	handle("GET /api/instances/{name}/properties", on(permProperties), s.handleGetProperties)
+	handle("PATCH /api/instances/{name}/properties", on(permProperties), s.handleUpdateProperties)
+	handle("GET /api/instances/{name}/players", on(permStats), s.handleListPlayers)
+	handle("POST /api/instances/{name}/players/{player}/{action}", on(permPlayers), s.handlePlayerAction)
+
+	handle("GET /", public, s.handleFrontend)
 }
 
 // ServeHTTP agrega los headers de seguridad y la revision de origen antes de
@@ -159,16 +171,6 @@ func sameOrigin(r *http.Request) bool {
 	}
 	parsed, err := url.Parse(origin)
 	return err == nil && parsed.Host == r.Host
-}
-
-func (s *Server) requireSession(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := s.auth.sessionFor(r); !ok {
-			writeError(w, r, i18n.NewError(codeAuthRequired, nil))
-			return
-		}
-		next(w, r)
-	}
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -238,6 +240,8 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
-	username, _ := s.auth.sessionFor(r)
-	writeJSON(w, http.StatusOK, map[string]any{"username": username, "version": s.version})
+	id := who(r)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"username": id.username, "admin": id.admin, "mustChange": id.mustChange, "version": s.version,
+	})
 }

@@ -22,6 +22,11 @@ import (
 // lo que puede tardar en apagarse un servidor guardando el mundo, mas margen
 const shutdownTimeout = 2 * time.Minute
 
+// UsersPath es donde el panel guarda las cuentas
+func UsersPath() string {
+	return approot.Path("panel_users.json")
+}
+
 // Run es el comando "msm serve": levanta el panel y lo deja corriendo hasta
 // Ctrl+C, que apaga todos los servidores de forma prolija antes de salir
 func Run(cfg *config.Config, version string, args []string) error {
@@ -43,9 +48,9 @@ func Run(cfg *config.Config, version string, args []string) error {
 
 	store := config.NewStore(cfg, config.Path())
 	sup := supervisor.New(store)
-	panel, err := NewServer(store, version, sup, approot.Path("panel_auth.json"))
+	panel, err := NewServer(store, version, sup, UsersPath())
 	if err != nil {
-		return fmt.Errorf("no se pudo cargar la cuenta del panel: %w", err)
+		return fmt.Errorf("no se pudieron cargar las cuentas del panel: %w", err)
 	}
 
 	listener, err := net.Listen("tcp", *addr)

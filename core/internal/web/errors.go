@@ -12,20 +12,33 @@ import (
 
 // los codigos propios de la API. los de los demas paquetes vienen en sus errores
 const (
-	codeAuthRequired       = "auth.required"
-	codeInvalidCredentials = "auth.invalid_credentials"
-	codeTooManyAttempts    = "auth.too_many_attempts"
-	codeSetupDone          = "auth.setup_done"
-	codeSetupTokenInvalid  = "auth.setup_token_invalid"
-	codePasswordWeak       = "auth.password_weak"
-	codeUsernameInvalid    = "auth.username_invalid"
-	codeBadRequest         = "request.invalid"
-	codeForbiddenOrigin    = "request.origin"
-	codeInstanceBusy       = "instance.busy"
-	codeConfirmMismatch    = "instance.confirm_mismatch"
-	codeJobNotFound        = "job.not_found"
-	codeEULARequired       = "eula.must_accept"
-	codeInternal           = "internal.error"
+	codeAuthRequired           = "auth.required"
+	codeInvalidCredentials     = "auth.invalid_credentials"
+	codeTooManyAttempts        = "auth.too_many_attempts"
+	codeSetupDone              = "auth.setup_done"
+	codeSetupTokenInvalid      = "auth.setup_token_invalid"
+	codePasswordWeak           = "auth.password_weak"
+	codeUsernameInvalid        = "auth.username_invalid"
+	codeBadRequest             = "request.invalid"
+	codeForbiddenOrigin        = "request.origin"
+	codeInstanceBusy           = "instance.busy"
+	codeConfirmMismatch        = "instance.confirm_mismatch"
+	codeJobNotFound            = "job.not_found"
+	codeEULARequired           = "eula.must_accept"
+	codeInternal               = "internal.error"
+	codeForbidden              = "auth.forbidden"
+	codePasswordChangeRequired = "auth.password_change_required"
+	codePasswordLong           = "auth.password_long"
+	codePasswordSame           = "auth.password_same"
+	codeCurrentPasswordWrong   = "auth.current_password_wrong"
+	codeUserExists             = "user.exists"
+	codeUserNotFound           = "user.not_found"
+	codeLastAdmin              = "user.last_admin"
+	codeOwnPassword            = "user.own_password"
+	codeRoleNotFound           = "role.not_found"
+	codeRoleExists             = "role.exists"
+	codeRoleNameInvalid        = "role.name_invalid"
+	codePermissionInvalid      = "role.permission_invalid"
 )
 
 var webCodes = []string{
@@ -33,6 +46,9 @@ var webCodes = []string{
 	codeSetupTokenInvalid, codePasswordWeak, codeUsernameInvalid, codeBadRequest,
 	codeForbiddenOrigin, codeInstanceBusy, codeConfirmMismatch, codeJobNotFound,
 	codeEULARequired, codeInternal,
+	codeForbidden, codePasswordChangeRequired, codePasswordLong, codePasswordSame, codeCurrentPasswordWrong,
+	codeUserExists, codeUserNotFound, codeLastAdmin, codeOwnPassword, codeRoleNotFound, codeRoleExists,
+	codeRoleNameInvalid, codePermissionInvalid,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
@@ -54,6 +70,13 @@ var statusFor = map[string]int{
 	codeForbiddenOrigin:              http.StatusForbidden,
 	codeInstanceBusy:                 http.StatusConflict,
 	codeJobNotFound:                  http.StatusNotFound,
+	codeForbidden:                    http.StatusForbidden,
+	codePasswordChangeRequired:       http.StatusForbidden,
+	codeUserExists:                   http.StatusConflict,
+	codeUserNotFound:                 http.StatusNotFound,
+	codeLastAdmin:                    http.StatusConflict,
+	codeRoleExists:                   http.StatusConflict,
+	codeRoleNotFound:                 http.StatusNotFound,
 	codeInternal:                     http.StatusInternalServerError,
 	"instance.not_found":             http.StatusNotFound,
 	"instance.locked_cli":            http.StatusConflict,

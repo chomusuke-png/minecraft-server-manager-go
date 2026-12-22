@@ -28,5 +28,9 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "passwd" {
+		os.Exit(app.Passwd(os.Args[2:]))
+	}
+
 	app.Run(cfg, version)
 }

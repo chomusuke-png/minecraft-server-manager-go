@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from
 import { useTranslation } from 'react-i18next'
 import { api, type Instance, type ListedPlayer, type PlayerAction, type Players } from '../api'
 import { ErrorAlert, Modal, PlayerAvatar } from '../components/ui'
+import { can } from '../session'
 
 // el servidor escribe ops.json y compañia un instante despues de recibir el
 // comando, asi que las listas se vuelven a leer con un poco de margen
@@ -53,11 +54,14 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   const isOp = (name: string) => players.ops.some((op) => sameName(op.name, name))
   const isWhitelisted = (name: string) => players.whitelist.some((entry) => sameName(entry.name, name))
   const disabled = !running || busy
+  const manage = can(instance, 'players.manage')
+  // dar op equivale a mandar comandos
+  const giveOp = can(instance, 'console.send')
 
   return (
     <>
       <ErrorAlert error={error} />
-      {!running && <div className="alert alert-warn">{t('players.startToAct')}</div>}
+      {!running && manage && <div className="alert alert-warn">{t('players.startToAct')}</div>}
 
       <section className="panel">
         <div className="grass-edge" />
@@ -72,13 +76,17 @@ export function PlayersTab({ instance }: { instance: Instance }) {
           {online.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('side.noPlayers')}</p>}
           {online.map((player) => (
             <PlayerRow key={player} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist')]}>
-              <button type="button" className="btn btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'kick' })}>
-                {t('players.kick')}
-              </button>
-              <button type="button" className="btn btn-red btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'ban' })}>
-                {t('players.ban')}
-              </button>
-              {isOp(player) ? (
+              {manage && (
+                <>
+                  <button type="button" className="btn btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'kick' })}>
+                    {t('players.kick')}
+                  </button>
+                  <button type="button" className="btn btn-red btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'ban' })}>
+                    {t('players.ban')}
+                  </button>
+                </>
+              )}
+              {giveOp && (isOp(player) ? (
                 <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'deop')}>
                   {t('players.deop')}
                 </button>
@@ -86,8 +94,8 @@ export function PlayersTab({ instance }: { instance: Instance }) {
                 <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'op')}>
                   {t('players.op')}
                 </button>
-              )}
-              {isWhitelisted(player) ? (
+              ))}
+              {manage && (isWhitelisted(player) ? (
                 <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'whitelist-remove')}>
                   {t('players.whitelistRemove')}
                 </button>
@@ -95,16 +103,16 @@ export function PlayersTab({ instance }: { instance: Instance }) {
                 <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'whitelist-add')}>
                   {t('players.whitelistAdd')}
                 </button>
-              )}
+              ))}
             </PlayerRow>
           ))}
         </div>
       </section>
 
-      <AddPlayer disabled={disabled} onAction={(player, action) => (action === 'ban' ? setAsking({ player, action }) : void run(player, action))} />
+      {manage && <AddPlayer giveOp={giveOp} disabled={disabled} onAction={(player, action) => (action === 'ban' ? setAsking({ player, action }) : void run(player, action))} />}
 
       <PlayerList title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
-        {(op) => (
+        {(op) => giveOp && (
           <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(op.name, 'deop')}>
             {t('players.deop')}
           </button>
@@ -112,7 +120,7 @@ export function PlayersTab({ instance }: { instance: Instance }) {
       </PlayerList>
 
       <PlayerList title={t('players.banned')} empty={t('players.bannedEmpty')} players={players.banned} detail={(entry) => entry.reason ?? ''}>
-        {(entry) => (
+        {(entry) => manage && (
           <button type="button" className="btn btn-green btn-small" disabled={disabled} onClick={() => void run(entry.name, 'pardon')}>
             {t('players.pardon')}
           </button>
@@ -125,7 +133,7 @@ export function PlayersTab({ instance }: { instance: Instance }) {
         hint={players.whitelistEnabled ? t('players.whitelistOn') : t('players.whitelistOff')}
         players={players.whitelist}
       >
-        {(entry) => (
+        {(entry) => manage && (
           <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(entry.name, 'whitelist-remove')}>
             {t('players.whitelistRemove')}
           </button>
@@ -209,7 +217,7 @@ function PlayerList({
 
 // AddPlayer sirve para los que no estan conectados: dar op, banear o sumar a la
 // whitelist a alguien antes de que entre
-function AddPlayer({ disabled, onAction }: { disabled: boolean; onAction: (player: string, action: 'op' | 'ban' | 'whitelist-add') => void }) {
+function AddPlayer({ giveOp, disabled, onAction }: { giveOp: boolean; disabled: boolean; onAction: (player: string, action: 'op' | 'ban' | 'whitelist-add') => void }) {
   const { t } = useTranslation()
   const [name, setName] = useState('')
   const valid = playerNamePattern.test(name.trim())
@@ -248,9 +256,11 @@ function AddPlayer({ disabled, onAction }: { disabled: boolean; onAction: (playe
           <button type="submit" className="btn btn-small" disabled={disabled || !valid}>
             {t('players.whitelistAdd')}
           </button>
-          <button type="button" className="btn btn-small" disabled={disabled || !valid} onClick={() => act('op')}>
-            {t('players.op')}
-          </button>
+          {giveOp && (
+            <button type="button" className="btn btn-small" disabled={disabled || !valid} onClick={() => act('op')}>
+              {t('players.op')}
+            </button>
+          )}
           <button type="button" className="btn btn-red btn-small" disabled={disabled || !valid} onClick={() => act('ban')}>
             {t('players.ban')}
           </button>

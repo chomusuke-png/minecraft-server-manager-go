@@ -4,6 +4,56 @@ import { currentLanguage } from './i18n'
 
 export type State = 'stopped' | 'starting' | 'running' | 'stopping' | 'restarting' | 'crashed'
 
+// instance.view lo da cualquier rol; el resto se elige al armarlo
+export type Permission =
+  | 'instance.view'
+  | 'server.start'
+  | 'server.stop'
+  | 'server.restart'
+  | 'stats.view'
+  | 'console.read'
+  | 'console.send'
+  | 'players.manage'
+  | 'instance.settings'
+  | 'instance.tunnel'
+  | 'properties.edit'
+  | 'instance.install'
+  | 'addons.manage'
+  | 'instance.delete'
+
+export interface Role {
+  id: string
+  name: string
+  permissions: Permission[]
+}
+
+export interface PermissionInfo {
+  id: Permission
+  // viene incluido, porque sin el no se podria usar
+  requires?: Permission
+  // equivale a darle el control de la maquina
+  runsCode?: boolean
+}
+
+export interface Me {
+  username: string
+  admin: boolean
+  // tiene una contraseña temporal: hasta cambiarla no puede hacer nada mas
+  mustChange: boolean
+  version: string
+}
+
+export interface User {
+  username: string
+  admin: boolean
+  mustChange: boolean
+  // el ID del rol en cada instancia
+  instances: Record<string, string>
+}
+
+// el ID del rol en cada instancia. vacio es sin acceso
+export type Grants = Record<string, string>
+
 export interface Status {
   name: string
   state: State
@@ -44,7 +94,8 @@ export interface Instance {
   effectiveRamGB: number
   tunnel: 'playit' | 'ngrok' | 'none'
   port?: number
-  javaPath: string
+  // solo si puede instalar: es una ruta de la maquina del panel
+  javaPath?: string
   installed: boolean
   propertiesReady: boolean
   eulaAccepted: boolean
@@ -52,6 +103,8 @@ export interface Instance {
   job?: Job
   // otro proceso la esta usando, como el menu de consola
   lockedBy?: 'cli' | 'panel'
+  // lo que puede hacer en ella la cuenta que esta usando el panel
+  permissions: Permission[]
 }
 
 export interface Line {
@@ -177,7 +230,8 @@ export class ApiError extends Error {
   }
 }
 
-// cuando una request responde que hace falta sesion, la app vuelve al login
+// cuando una request responde que hace falta sesion, o cambiar una contraseña
+// temporal, la app vuelve a revisar con quien esta
 let onUnauthorized: () => void = () => {}
 export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
@@ -212,7 +266,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     const error = new ApiError(response.status, data.error ?? { code: 'unknown', message: response.statusText })
-    if (error.code === 'auth.required' && path !== '/api/me') onUnauthorized()
+    if ((error.code === 'auth.required' || error.code === 'auth.password_change_required') && path !== '/api/me') onUnauthorized()
     throw error
   }
   return data as T
@@ -227,7 +281,18 @@ export const api = {
   login: (username: string, password: string, remember: boolean) =>
     request<{ username: string }>('POST', '/api/login', { username, password, remember }),
   logout: () => request<void>('POST', '/api/logout'),
-  me: () => request<{ username: string; version: string }>('GET', '/api/me'),
+  me: () => request<Me>('GET', '/api/me'),
+  changePassword: (current: string, next: string) => request<void>('POST', '/api/me/password', { current, next }),
+
+  users: () => request<User[]>('GET', '/api/users'),
+  createUser: (user: { username: string; password: string; admin: boolean; instances: Grants }) => request<User>('POST', '/api/users', user),
+  updateUser: (username: string, patch: { admin?: boolean; instances?: Grants; password?: string }) =>
+    request<User>('PATCH', `/api/users/${encode(username)}`, patch),
+  roles: () => request<{ roles: Role[]; permissions: PermissionInfo[] }>('GET', '/api/roles'),
+  createRole: (role: { name: string; permissions: Permission[] }) => request<Role>('POST', '/api/roles', role),
+  updateRole: (id: string, role: { name: string; permissions: Permission[] }) => request<Role>('PATCH', `/api/roles/${encode(id)}`, role),
+  deleteRole: (id: string) => request<void>('DELETE', `/api/roles/${encode(id)}`),
+  deleteUser: (username: string) => request<void>('DELETE', `/api/users/${encode(username)}`),
 
   loaders: () => request<Loader[]>('GET', '/api/catalog/loaders'),
   mcVersions: (loader: string) =>
@@ -271,7 +336,6 @@ export const api = {
   playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
   updateInfo: () => request<UpdateInfo>('GET', '/api/update'),
 
-
   addons: (name: string) => request<Addons>('GET', `/api/instances/${encode(name)}/addons`),
   uploadAddons: (name: string, kind: AddonKind, files: File[]) => {
     const form = new FormData()
@@ -291,6 +355,13 @@ export const api = {
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
   job: (id: string) => request<Job>('GET', `/api/jobs/${encode(id)}`),
   downloadTool: (tool: 'playit' | 'ngrok') => request<Job>('POST', `/api/tools/${tool}/download`),
+}
+
+// checkSession avisa si la sesion ya no vale. el stream no dice por que se corto
+export function checkSession() {
+  api.me().catch((err) => {
+    if (err instanceof ApiError && err.code === 'auth.required') onUnauthorized()
+  })
 }
 
 // streamURL es la URL de los avisos en vivo, con el idioma de los mensajes

@@ -2,11 +2,42 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Job, type Settings } from '../api'
 import { AppearanceSettings } from '../components/Appearance'
+import { ChangePasswordForm } from '../components/ChangePassword'
 import { PlayitClaim } from '../components/playit'
 import { ErrorAlert } from '../components/ui'
+import { useSession } from '../session'
 import { useStream } from '../stream'
 
+// SettingsPage tiene lo de cada uno para todos, y la configuracion del programa
+// solo para los administradores
 export function SettingsPage() {
+  const { t } = useTranslation()
+  const { username, admin } = useSession()
+  return (
+    <>
+      <header>
+        <h1 className="page-title">{t('global.title')}</h1>
+        <p className="muted shadow" style={{ margin: '4px 0 0' }}>
+          {t(admin ? 'global.subtitle' : 'account.subtitle')}
+        </p>
+      </header>
+      <AppearanceSettings />
+      <section className="panel">
+        <div className="grass-edge" />
+        <div className="section">
+          <h2>{t('account.title')}</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            {t('account.intro', { name: username })}
+          </p>
+          <ChangePasswordForm username={username} />
+        </div>
+      </section>
+      {admin && <ProgramSettings />}
+    </>
+  )
+}
+
+function ProgramSettings() {
   const { t } = useTranslation()
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -48,14 +79,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">{t('global.title')}</h1>
-        <p className="muted shadow" style={{ margin: '4px 0 0' }}>
-          {t('global.subtitle')}
-        </p>
-      </header>
       <ErrorAlert error={error} />
-      <AppearanceSettings />
       <GeneralSettings settings={settings} onSaved={setSettings} />
 
       <section className="panel">

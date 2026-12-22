@@ -63,7 +63,7 @@ type instanceView struct {
 	EffectiveRAMGB int    `json:"effectiveRamGB"`
 	Tunnel         string `json:"tunnel"`
 	Port           int    `json:"port,omitempty"`
-	JavaPath       string `json:"javaPath"`
+	JavaPath       string `json:"javaPath,omitempty"`
 
 	Installed       bool `json:"installed"`
 	PropertiesReady bool `json:"propertiesReady"`
@@ -73,9 +73,23 @@ type instanceView struct {
 	Job    *Job              `json:"job,omitempty"`
 	// "cli" o "panel" si otro proceso la esta usando, como el menu de consola
 	LockedBy string `json:"lockedBy,omitempty"`
+	// lo que puede hacer en ella quien pregunta
+	Permissions []permission `json:"permissions"`
 }
 
-func (s *Server) view(summary instance.Summary) instanceView {
+// visibleStatus deja el estado sin los jugadores ni el consumo si no los puede ver
+func visibleStatus(status supervisor.Status, id identity) supervisor.Status {
+	if !id.can(status.Name, permStats) {
+		status.Players = []string{}
+		status.MaxPlayers = 0
+		status.MemoryBytes = 0
+		status.CPUPercent = 0
+	}
+	return status
+}
+
+// view arma la instancia como la ve ese usuario
+func (s *Server) view(summary instance.Summary, id identity) instanceView {
 	meta := summary.Meta
 	if meta == nil {
 		meta = &instance.InstanceMeta{}
@@ -95,7 +109,12 @@ func (s *Server) view(summary instance.Summary) instanceView {
 		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
 		PropertiesReady: properties.Exists(summary.Dir),
 		EULAAccepted:    eula.Accepted(summary.Dir),
-		Status:          s.servers.Status(summary.Name),
+		Status:          visibleStatus(s.servers.Status(summary.Name), id),
+	}
+	view.Permissions = id.permissions(summary.Name)
+	if !id.can(summary.Name, permInstall) {
+		// es una ruta de esta maquina
+		view.JavaPath = ""
 	}
 	if job, ok := s.jobs.current(summary.Name); ok {
 		view.Job = &job
@@ -112,9 +131,12 @@ func (s *Server) handleListInstances(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	id := who(r)
 	views := make([]instanceView, 0, len(summaries))
 	for _, summary := range summaries {
-		views = append(views, s.view(summary))
+		if id.can(summary.Name, permView) {
+			views = append(views, s.view(summary, id))
+		}
 	}
 	writeJSON(w, http.StatusOK, views)
 }
@@ -125,7 +147,7 @@ func (s *Server) handleGetInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, s.view(summary))
+	writeJSON(w, http.StatusOK, s.view(summary, who(r)))
 }
 
 func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
@@ -151,6 +173,13 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// pudo haber otra con este nombre, borrada desde el menu de consola
+	if _, err := instance.Get(body.Name); err != nil {
+		if err := s.auth.forgetInstance(body.Name); err != nil {
+			writeError(w, r, err)
+			return
+		}
+	}
 	if _, err := instance.Create(body.Name, instance.InstanceMeta{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel}); err != nil {
 		writeError(w, r, err)
 		return
@@ -160,7 +189,7 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, s.view(summary))
+	writeJSON(w, http.StatusCreated, s.view(summary, who(r)))
 }
 
 // idle revisa que la instancia exista y que no este corriendo ni tenga una
@@ -229,6 +258,10 @@ func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	if err := s.auth.forgetInstance(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -247,6 +280,12 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	id := who(r)
+	if ((body.RAMGB != nil || body.Port != nil) && !id.can(summary.Name, permSettings)) ||
+		(body.Tunnel != nil && !id.can(summary.Name, permTunnel)) {
+		writeError(w, r, i18n.NewError(codeForbidden, nil))
+		return
+	}
 
 	settings := service.Settings{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Port: body.Port}
 	if _, err := service.UpdateSettings(summary.Dir, settings); err != nil {
@@ -262,7 +301,7 @@ func (s *Server) respondInstance(w http.ResponseWriter, r *http.Request, name st
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, s.view(summary))
+	writeJSON(w, http.StatusOK, s.view(summary, who(r)))
 }
 
 func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
@@ -286,6 +325,10 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Properties != nil {
+		if !who(r).can(summary.Name, permProperties) {
+			writeError(w, r, i18n.NewError(codeForbidden, nil))
+			return
+		}
 		// se revisa antes de instalar para no bajar nada si el mundo viene mal.
 		// el level-type exacto depende de la version, que se sabe al final
 		if properties.Exists(summary.Dir) {
@@ -516,7 +559,7 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, s.servers.Status(name))
+	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r)))
 }
 
 func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
@@ -525,7 +568,7 @@ func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, s.servers.Status(name))
+	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r)))
 }
 
 func (s *Server) handleRestart(w http.ResponseWriter, r *http.Request) {
@@ -539,12 +582,17 @@ func (s *Server) handleRestart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, i18n.NewError(codeInstanceBusy, i18n.Params{"name": name}))
 		return
 	}
+	if !isActive(s.servers.Status(name).State) && !who(r).can(name, permStart) {
+		// reiniciar uno detenido lo enciende
+		writeError(w, r, i18n.NewError(codeForbidden, nil))
+		return
+	}
 	// Restart espera a que termine el apagado, que puede tardar: se responde
 	// al toque y el resultado llega por el stream
 	go func() {
 		_ = s.servers.Restart(name, supervisor.StartOptions{IgnoreJavaMismatch: body.IgnoreJavaMismatch})
 	}()
-	writeJSON(w, http.StatusAccepted, s.servers.Status(name))
+	writeJSON(w, http.StatusAccepted, visibleStatus(s.servers.Status(name), who(r)))
 }
 
 func (s *Server) handleCommand(w http.ResponseWriter, r *http.Request) {
@@ -601,7 +649,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleJob(w http.ResponseWriter, r *http.Request) {
 	job, ok := s.jobs.get(r.PathValue("id"))
-	if !ok {
+	if !ok || !(streamItem{kind: "job", instance: job.Instance}).visibleTo(who(r)) {
 		writeError(w, r, i18n.NewError(codeJobNotFound, nil))
 		return
 	}

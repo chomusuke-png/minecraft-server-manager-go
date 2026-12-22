@@ -89,7 +89,7 @@ La primera vez que lo abres no hay ninguna cuenta. La consola donde corre `msm s
 [*] Todavía no hay administrador. Ábrelo en el navegador y usa este código para crearlo: 42fa59c56e24
 ```
 
-En el navegador te pide ese código, un usuario y una contraseña de al menos 8 caracteres. El código existe para que nadie más pueda quedarse con el panel si lo abriste a la red antes de crear la cuenta: solo lo ve quien tiene acceso a la consola. La contraseña se guarda con bcrypt en `panel_auth.json`, al lado del ejecutable. Si la olvidas, borra ese archivo y vuelve a abrir el panel para crear la cuenta de nuevo.
+En el navegador te pide ese código, un usuario y una contraseña de al menos 8 caracteres. El código existe para que nadie más pueda quedarse con el panel si lo abriste a la red antes de crear la cuenta: solo lo ve quien tiene acceso a la consola. Esa primera cuenta es la del administrador. Las cuentas se guardan en `panel_users.json`, al lado del ejecutable, con las contraseñas cifradas con bcrypt. Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y el archivo anterior queda como `panel_auth.json.bak`.
 
 ### Qué puedes hacer desde el panel
 
@@ -126,16 +126,46 @@ Algunas formas de hacerlo, de la más simple a la más manual:
   msm serve --addr 0.0.0.0:8443 --tls-cert cert.pem --tls-key key.pem
   ```
 
-Otras protecciones que trae siempre: después de 5 contraseñas incorrectas desde la misma IP el login queda bloqueado 15 minutos, las sesiones duran 12 horas (30 días con "mantener la sesión"), y reiniciar el panel cierra todas las sesiones.
+Otras protecciones que trae siempre: después de 5 contraseñas incorrectas desde la misma IP el login queda bloqueado 15 minutos, las sesiones duran 12 horas (30 días con "mantener la sesión") aunque reinicies el panel, y cambiar una contraseña cierra las demás sesiones de esa cuenta.
 
 | Opción | Qué hace |
 |---|---|
 | `--addr` | Dirección y puerto donde escucha. Por defecto `127.0.0.1:8080`; `0.0.0.0:8080` lo abre a la red. |
 | `--tls-cert`, `--tls-key` | Certificado y clave para servir HTTPS. Van juntos. |
 
+### Usuarios y permisos
+
+Un administrador puede todo. Desde **Usuarios** arma los roles y crea las demás cuentas, con una contraseña temporal que cada persona cambia al entrar.
+
+Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da uno por instancia. Las instancias donde no tiene rol ni siquiera le aparecen. Por ejemplo, un rol con solo "Iniciar" deja prender ese servidor y nada más.
+
+| Permiso | |
+|---|---|
+| Iniciar, Detener, Reiniciar | Van por separado. |
+| Ver jugadores y consumo | Quién está conectado, CPU, RAM y los eventos. |
+| Leer la consola | Muestra las IP de los jugadores. |
+| Mandar comandos | Incluye dar y quitar OP, y leer la consola. |
+| Expulsar, banear y whitelist | Incluye ver los jugadores. |
+| Cambiar RAM y puerto | |
+| Cambiar el túnel | |
+| Editar `server.properties` | |
+| Instalar versiones y reparar Java | |
+| Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
+| Borrar la instancia | |
+
+Cualquier rol deja ver la instancia, si está encendida y su dirección. Los cambios a un rol se aplican al instante. Crear instancias, los ajustes generales y manejar usuarios son solo de los administradores.
+
+Cada uno cambia su contraseña en Ajustes → Mi cuenta. Si un usuario la olvida, un administrador le pone otra temporal desde Usuarios. Si la olvida un administrador, se recupera desde la consola, incluso con el panel abierto:
+
+```bash
+msm passwd admin
+```
+
+El menú de consola no pide cuenta: quien tiene acceso a la máquina ya puede todo.
+
 ## `config.json`
 
-Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para todo lo demás que crea el programa (`instances/`, `runtimes/`, el registro de Playit y `panel_auth.json`). Casi todo se puede cambiar también desde Ajustes en el panel web.
+Vive al lado del ejecutable y se genera solo la primera vez. Lo mismo vale para todo lo demás que crea el programa (`instances/`, `runtimes/`, el registro de Playit, `panel_users.json` y `panel_sessions.json`). Casi todo se puede cambiar también desde Ajustes en el panel web.
 
 | Campo | Qué hace |
 |---|---|

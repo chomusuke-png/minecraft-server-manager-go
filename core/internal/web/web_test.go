@@ -125,7 +125,7 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		JavaPath: "java", JarName: "server.jar", RAMGB: 4,
 		PlayitPath: filepath.Join(t.TempDir(), "playit.exe"), NgrokPath: filepath.Join(t.TempDir(), "ngrok.exe"),
 	}
-	panel, err := NewServer(config.NewStore(cfg, ""), "v-test", fake, filepath.Join(t.TempDir(), "panel_auth.json"))
+	panel, err := NewServer(config.NewStore(cfg, ""), "v-test", fake, filepath.Join(t.TempDir(), "panel_users.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestSetupNeedsTheConsoleToken(t *testing.T) {
 
 func TestCredentialsPersistAcrossRestarts(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "panel_auth.json")
+	path := filepath.Join(dir, "panel_users.json")
 	first, err := newAuth(path)
 	if err != nil {
 		t.Fatal(err)

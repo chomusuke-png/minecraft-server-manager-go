@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type Job, type Line, type ServerEvent, type Status, streamURL } from './api'
+import { checkSession, type Job, type Line, type ServerEvent, type Status, streamURL } from './api'
 
 export interface StreamHandlers {
   onLine?: (instance: string, line: Line) => void
@@ -29,6 +29,10 @@ export function useStream(instance: string | undefined, handlers: StreamHandlers
     source.onopen = () => {
       if (opened) current.current.onReconnect?.()
       opened = true
+    }
+    source.onerror = () => {
+      // cerrado del todo es que el panel respondio con un error, no que se corto
+      if (source.readyState === EventSource.CLOSED) checkSession()
     }
     source.addEventListener('line', (message) => {
       const data = JSON.parse((message as MessageEvent).data)

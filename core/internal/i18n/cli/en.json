@@ -1,4 +1,8 @@
 {
+    "Uso: msm passwd <usuario>": "Usage: msm passwd <user>",
+    "No se pudo cambiar la contraseña: %v": "The password could not be changed: %v",
+    "Contraseña temporal de %s: %s": "Temporary password for %s: %s",
+    "El panel le va a pedir que la cambie al entrar, y sus sesiones abiertas se cerraron.": "The panel will ask to change it on login, and its open sessions were closed.",
     "\r[*] Descargando... [%s] %5.1f%%  %s/%s  %s": "\r[*] Downloading... [%s] %5.1f%%  %s/%s  %s",
     "  %d) Cancelar": "  %d) Cancel",
     "  %d) Escribir una versión": "  %d) Type a version",

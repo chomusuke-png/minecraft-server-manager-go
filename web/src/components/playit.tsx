@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type PlayitStatus } from '../api'
+import { useSession } from '../session'
 
 // usePlayitStatus consulta el estado de Playit cada tanto: el link de
-// vinculacion aparece unos segundos despues de que arranca el agente
+// vinculacion aparece unos segundos despues de que arranca el agente. solo lo
+// puede ver un administrador, porque quien lo abre se queda con el tunel
 export function usePlayitStatus(every = 10000): PlayitStatus | null {
+  const { admin } = useSession()
   const [status, setStatus] = useState<PlayitStatus | null>(null)
 
   useEffect(() => {
+    if (!admin) return
     let active = true
     const load = () =>
       api.playitStatus().then(
@@ -20,7 +24,7 @@ export function usePlayitStatus(every = 10000): PlayitStatus | null {
       active = false
       clearInterval(timer)
     }
-  }, [every])
+  }, [every, admin])
 
   return status
 }

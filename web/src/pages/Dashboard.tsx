@@ -6,6 +6,7 @@ import { ErrorAlert, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
+import { can, canSetUp, useSession } from '../session'
 import { useStream } from '../stream'
 
 export function Dashboard() {
@@ -13,6 +14,7 @@ export function Dashboard() {
   const [instances, setInstances] = useState<Instance[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [search, setSearch] = useState('')
+  const { admin } = useSession()
   const playit = usePlayitStatus()
 
   const load = useCallback(async () => {
@@ -78,9 +80,11 @@ export function Dashboard() {
               style={{ background: 'transparent', border: 0, outline: 'none', color: '#fff', height: 40, width: 200 }}
             />
           </label>
-          <Link className="btn btn-green" to="/new">
-            + {t('dashboard.new')}
-          </Link>
+          {admin && (
+            <Link className="btn btn-green" to="/new">
+              + {t('dashboard.new')}
+            </Link>
+          )}
         </div>
       </header>
 
@@ -90,21 +94,27 @@ export function Dashboard() {
       <section className="stats" aria-label={t('dashboard.title')}>
         <Stat label={t('stats.instances')} value={String(list.length)} />
         <Stat label={t('stats.online')} value={String(online)} color="var(--green)" />
-        <Stat label={t('stats.players')} value={String(players)} />
-        <Stat
-          label={t('stats.memory')}
-          value={memory > 0 ? formatBytes(memory, i18n.language) : '0'}
-          detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
-        />
+        {(admin || list.some((instance) => can(instance, 'stats.view'))) && (
+          <>
+            <Stat label={t('stats.players')} value={String(players)} />
+            <Stat
+              label={t('stats.memory')}
+              value={memory > 0 ? formatBytes(memory, i18n.language) : '0'}
+              detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
+            />
+          </>
+        )}
       </section>
 
       {instances === null && !error && <p className="shadow">{t('common.loading')}</p>}
       {instances !== null && list.length === 0 && (
         <div className="panel empty">
-          <p style={{ margin: '0 0 16px' }}>{t('dashboard.empty')}</p>
-          <Link className="btn btn-green" to="/new">
-            + {t('dashboard.new')}
-          </Link>
+          <p style={{ margin: admin ? '0 0 16px' : 0 }}>{t(admin ? 'dashboard.empty' : 'dashboard.noAccess')}</p>
+          {admin && (
+            <Link className="btn btn-green" to="/new">
+              + {t('dashboard.new')}
+            </Link>
+          )}
         </div>
       )}
       {list.length > 0 && filtered.length === 0 && <p className="shadow">{t('dashboard.noMatches')}</p>}
@@ -141,6 +151,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
   const active = isActive(instance.status.state)
   const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
+  const stats = can(instance, 'stats.view')
   const copyable = Boolean(instance.status.tunnel.address)
 
   async function toggle() {
@@ -192,25 +203,29 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
         </div>
 
         <div className="card-stats">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted small">{t('card.players')}</span>
-            <span>
-              {active
-                ? `${instance.status.players.length}${instance.status.max_players ? ` / ${instance.status.max_players}` : ''}`
-                : '—'}
-            </span>
-          </div>
+          {stats && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span className="muted small">{t('card.players')}</span>
+              <span>
+                {active
+                  ? `${instance.status.players.length}${instance.status.max_players ? ` / ${instance.status.max_players}` : ''}`
+                  : '—'}
+              </span>
+            </div>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span className="muted small">{t('card.uptime')}</span>
             <span>{instance.status.state === 'running' ? uptime(instance.status.started_at, now) : '—'}</span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted small">{t('card.cpu')}</span>
-            <span>{active ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
-          </div>
+          {stats && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span className="muted small">{t('card.cpu')}</span>
+              <span>{active ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
+            </div>
+          )}
         </div>
 
-        <MemoryBar instance={instance} />
+        {stats && <MemoryBar instance={instance} />}
 
         <div className="slot address-row">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>
@@ -227,7 +242,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
         <ErrorAlert error={error} />
 
         <div className="card-actions">
-          {ready ? (
+          {ready && can(instance, active ? 'server.stop' : 'server.start') && (
             <button
               type="button"
               className={active ? 'btn' : 'btn btn-green'}
@@ -236,26 +251,29 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
             >
               {active ? t('action.stop') : t('action.start')}
             </button>
-          ) : (
+          )}
+          {!ready && canSetUp(instance) && (
             <button type="button" className="btn btn-green" onClick={() => navigate(`/instances/${encodeURIComponent(instance.name)}/setup`)}>
               {t('card.setup')}
             </button>
           )}
           <Link className="btn" to={`/instances/${encodeURIComponent(instance.name)}`}>
-            {t('card.console')}
+            {t(can(instance, 'console.read') ? 'card.console' : 'card.open')}
           </Link>
-          <button
-            type="button"
-            className="btn btn-icon"
-            aria-label={t('card.restart')}
-            title={t('card.restart')}
-            disabled={!ready || instance.job?.state === 'running'}
-            onClick={() => void restart()}
-          >
-            <svg width="18" height="18" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-              <path d="M2 1h4v1h1v1H6V2H2v1H1v2h1v1h4V5h1v1H6v1H2V6H1V5H0V3h1V2h1zM5 3h3v1H5z" />
-            </svg>
-          </button>
+          {can(instance, 'server.restart') && (
+            <button
+              type="button"
+              className="btn btn-icon"
+              aria-label={t('card.restart')}
+              title={t('card.restart')}
+              disabled={!ready || !active || instance.job?.state === 'running'}
+              onClick={() => void restart()}
+            >
+              <svg width="18" height="18" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                <path d="M2 1h4v1h1v1H6V2H2v1H1v2h1v1h4V5h1v1H6v1H2V6H1V5H0V3h1V2h1zM5 3h3v1H5z" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
     </article>

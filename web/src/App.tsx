@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { UpdateInfo } from './api'
+import type { Me, UpdateInfo } from './api'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
 import { ErrorAlert } from './components/ui'
-import { LoginPage, SetupPage } from './pages/Auth'
+import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
 import { SettingsPage } from './pages/Settings'
 import { SetupWizard } from './pages/SetupWizard'
+import { UsersPage } from './pages/Users'
+import { SessionContext, useSession } from './session'
 
-type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'ready'; username: string; version: string } | { kind: 'error'; error: unknown }
+type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'temporary'; me: Me } | { kind: 'ready'; me: Me } | { kind: 'error'; error: unknown }
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
@@ -23,7 +25,7 @@ export default function App() {
         return
       }
       const me = await api.me()
-      setPhase({ kind: 'ready', username: me.username, version: me.version })
+      setPhase({ kind: me.mustChange ? 'temporary' : 'ready', me })
     } catch (err) {
       if (err && typeof err === 'object' && 'code' in err && err.code === 'auth.required') {
         setPhase({ kind: 'login' })
@@ -35,7 +37,7 @@ export default function App() {
 
   useEffect(() => {
     void check()
-    setUnauthorizedHandler(() => setPhase({ kind: 'login' }))
+    setUnauthorizedHandler(() => void check())
   }, [check])
 
   switch (phase.kind) {
@@ -45,10 +47,16 @@ export default function App() {
       return <SetupPage onDone={() => void check()} />
     case 'login':
       return <LoginPage onDone={() => void check()} />
+    case 'temporary':
+      return <TemporaryPasswordPage username={phase.me.username} onDone={() => void check()} />
     case 'error':
       return <ErrorScreen error={phase.error} onRetry={() => void check()} />
     case 'ready':
-      return <Shell username={phase.username} version={phase.version} onLogout={() => setPhase({ kind: 'login' })} />
+      return (
+        <SessionContext value={phase.me}>
+          <Shell onLogout={() => setPhase({ kind: 'login' })} />
+        </SessionContext>
+      )
   }
 }
 
@@ -75,13 +83,15 @@ function ErrorScreen({ error, onRetry }: { error: unknown; onRetry: () => void }
   )
 }
 
-function Shell({ username, version, onLogout }: { username: string; version: string; onLogout: () => void }) {
+function Shell({ onLogout }: { onLogout: () => void }) {
   const { t } = useTranslation()
+  const { username, admin, version } = useSession()
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
 
   useEffect(() => {
-    api.updateInfo().then(setUpdate, () => undefined)
-  }, [])
+    // actualizar el programa es cosa del administrador
+    if (admin) api.updateInfo().then(setUpdate, () => undefined)
+  }, [admin])
 
   async function logout() {
     await api.logout().catch(() => undefined)
@@ -104,6 +114,11 @@ function Shell({ username, version, onLogout }: { username: string; version: str
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'slot active' : '')}>
             {t('nav.servers')}
           </NavLink>
+          {admin && (
+            <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
+              {t('nav.users')}
+            </NavLink>
+          )}
           <NavLink to="/settings" className={({ isActive }) => (isActive ? 'slot active' : '')}>
             {t('nav.settings')}
           </NavLink>
@@ -124,7 +139,8 @@ function Shell({ username, version, onLogout }: { username: string; version: str
       <main className="content">
         <Routes>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/new" element={<SetupWizard />} />
+          {admin && <Route path="/new" element={<SetupWizard />} />}
+          {admin && <Route path="/users" element={<UsersPage />} />}
           <Route path="/instances/:name" element={<InstancePage />} />
           <Route path="/instances/:name/setup" element={<SetupWizard />} />
           <Route path="/settings" element={<SettingsPage />} />

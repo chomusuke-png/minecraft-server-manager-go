@@ -10,7 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"regexp"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -20,76 +20,82 @@ import (
 )
 
 const (
-	sessionCookie       = "msm_session"
-	sessionTTL          = 12 * time.Hour
-	rememberTTL         = 30 * 24 * time.Hour
-	minPasswordLength   = 8
+	sessionCookie     = "msm_session"
+	sessionTTL        = 12 * time.Hour
+	rememberTTL       = 30 * 24 * time.Hour
+	minPasswordLength = 8
+	// bcrypt no acepta mas
+	maxPasswordBytes    = 72
 	maxLoginFailures    = 5
 	loginFailuresWindow = 15 * time.Minute
+	// cada cuanto se mira si "msm passwd" cambio el archivo de cuentas
+	reloadEvery = time.Second
 )
 
-var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,32}$`)
+// bcryptCost es variable para que los tests no tarden
+var bcryptCost = bcrypt.DefaultCost
 
 // dummyHash es un hash valido de una contraseña al azar, para comparar contra
-// algo con el mismo costo cuando no hay administrador
+// algo con el mismo costo cuando el usuario no existe
 var dummyHash = sync.OnceValue(func() []byte {
-	hash, err := bcrypt.GenerateFromPassword([]byte(randomToken(16)), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(randomToken(16)), bcryptCost)
 	if err != nil {
 		panic(err)
 	}
 	return hash
 })
 
-// credentials es lo que se guarda en disco: nunca la contraseña, solo su hash
-type credentials struct {
-	Username     string `json:"username"`
-	PasswordHash string `json:"password_hash"`
-}
-
 type session struct {
-	username string
-	expires  time.Time
+	Username string `json:"username"`
+	// la Epoch de la cuenta cuando se abrio: si cambio, la sesion ya no vale
+	Epoch   string    `json:"epoch"`
+	Expires time.Time `json:"expires"`
 }
 
-// auth maneja la cuenta de administrador, las sesiones y el limite de intentos
+// auth maneja las cuentas, las sesiones y el limite de intentos
 type auth struct {
-	path string
+	path         string
+	sessionsPath string
 
 	mu       sync.Mutex
-	admin    *credentials
+	data     accounts
+	loaded   os.FileInfo
+	checked  time.Time
 	sessions map[string]session // por hash del token, nunca el token
 	failures map[string][]time.Time
 	// codigo de un solo uso que se imprime en la consola al arrancar sin
-	// administrador: quien no ve la consola no puede reclamar el panel
+	// cuentas: quien no ve la consola no puede reclamar el panel
 	setupToken string
 
 	now func() time.Time
 }
 
+// newAuth carga las cuentas de path. las sesiones van al lado, y si todavia
+// esta el archivo de un solo administrador de antes se convierte
 func newAuth(path string) (*auth, error) {
 	a := &auth{
-		path:     path,
-		sessions: map[string]session{},
-		failures: map[string][]time.Time{},
-		now:      time.Now,
+		path:         path,
+		sessionsPath: filepath.Join(filepath.Dir(path), "panel_sessions.json"),
+		sessions:     map[string]session{},
+		failures:     map[string][]time.Time{},
+		now:          time.Now,
 	}
-
-	data, err := os.ReadFile(path)
-	switch {
-	case err == nil:
-		var stored credentials
-		if err := json.Unmarshal(data, &stored); err != nil {
-			return nil, err
-		}
-		if stored.Username != "" && stored.PasswordHash != "" {
-			a.admin = &stored
-		}
-	case !errors.Is(err, os.ErrNotExist):
+	if err := a.migrate(); err != nil {
 		return nil, err
 	}
-
-	if a.admin == nil {
+	if err := a.load(); err != nil {
+		return nil, err
+	}
+	if len(a.data.Users) == 0 {
 		a.setupToken = randomToken(6)
+	}
+
+	// sin las sesiones guardadas solo hay que volver a entrar
+	if data, err := os.ReadFile(a.sessionsPath); err == nil {
+		stored := map[string]session{}
+		if json.Unmarshal(data, &stored) == nil {
+			a.sessions = stored
+		}
 	}
 	return a, nil
 }
@@ -107,52 +113,58 @@ func hashToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// needsSetup dice si todavia no hay administrador
+// writePrivate reemplaza el archivo de una vez, para que un corte de luz no
+// deje las cuentas a medio escribir
+func writePrivate(path string, value any) error {
+	data, err := json.MarshalIndent(value, "", "    ")
+	if err != nil {
+		return err
+	}
+	temporary := path + ".tmp"
+	if err := os.WriteFile(temporary, data, 0600); err != nil {
+		return err
+	}
+	if err := os.Rename(temporary, path); err != nil {
+		_ = os.Remove(temporary)
+		return err
+	}
+	return nil
+}
+
+// needsSetup dice si todavia no hay cuentas
 func (a *auth) needsSetup() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.admin == nil
+	return len(a.data.Users) == 0
 }
 
-// SetupToken es el codigo a mostrar en la consola, vacio si ya hay administrador
+// SetupToken es el codigo a mostrar en la consola, vacio si ya hay cuentas
 func (a *auth) SetupToken() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.setupToken
 }
 
-// setup crea el administrador. solo funciona una vez y con el codigo de la consola
+// setup crea el primer administrador. solo funciona una vez y con el codigo de
+// la consola
 func (a *auth) setup(token, username, password string) error {
-	if !usernamePattern.MatchString(username) {
-		return i18n.NewError(codeUsernameInvalid, nil)
-	}
-	if len(password) < minPasswordLength {
-		return i18n.NewError(codePasswordWeak, i18n.Params{"min": minPasswordLength})
-	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	account, err := newUser(username, password)
 	if err != nil {
 		return err
 	}
+	account.Admin = true
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.admin != nil {
+	if len(a.data.Users) > 0 {
 		return i18n.NewError(codeSetupDone, nil)
 	}
 	if subtle.ConstantTimeCompare([]byte(token), []byte(a.setupToken)) != 1 {
 		return i18n.NewError(codeSetupTokenInvalid, nil)
 	}
-
-	admin := &credentials{Username: username, PasswordHash: string(hash)}
-	data, err := json.MarshalIndent(admin, "", "    ")
-	if err != nil {
+	if err := a.save(accounts{Users: []*user{account}}); err != nil {
 		return err
 	}
-	if err := os.WriteFile(a.path, data, 0600); err != nil {
-		return err
-	}
-	a.admin = admin
 	a.setupToken = ""
 	return nil
 }
@@ -160,26 +172,25 @@ func (a *auth) setup(token, username, password string) error {
 // login revisa las credenciales y devuelve el token de una sesion nueva
 func (a *auth) login(ip, username, password string, remember bool) (string, time.Duration, error) {
 	a.mu.Lock()
-	if wait := a.lockedFor(ip); wait > 0 {
+	if err := a.locked(ip); err != nil {
 		a.mu.Unlock()
-		return "", 0, i18n.NewError(codeTooManyAttempts, i18n.Params{"minutes": int(wait.Minutes()) + 1})
+		return "", 0, err
 	}
-	admin := a.admin
-	a.mu.Unlock()
-
+	a.reload(true)
 	// se compara igual aunque el usuario no exista, para que el tiempo de
 	// respuesta no delate cuales existen
 	hash := dummyHash()
-	userMatches := false
-	if admin != nil {
-		hash = []byte(admin.PasswordHash)
-		userMatches = subtle.ConstantTimeCompare([]byte(username), []byte(admin.Username)) == 1
+	account := a.find(username)
+	if account != nil {
+		hash = []byte(account.PasswordHash)
 	}
-	passwordMatches := bcrypt.CompareHashAndPassword(hash, []byte(password)) == nil
+	a.mu.Unlock()
+
+	matches := bcrypt.CompareHashAndPassword(hash, []byte(password)) == nil
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if !userMatches || !passwordMatches {
+	if account == nil || !matches {
 		a.failures[ip] = append(a.recentFailures(ip), a.now())
 		return "", 0, i18n.NewError(codeInvalidCredentials, nil)
 	}
@@ -190,7 +201,8 @@ func (a *auth) login(ip, username, password string, remember bool) (string, time
 		ttl = rememberTTL
 	}
 	token := randomToken(32)
-	a.sessions[hashToken(token)] = session{username: admin.Username, expires: a.now().Add(ttl)}
+	a.sessions[hashToken(token)] = session{Username: account.Username, Epoch: account.Epoch, Expires: a.now().Add(ttl)}
+	a.saveSessions()
 	return token, ttl, nil
 }
 
@@ -204,35 +216,46 @@ func (a *auth) recentFailures(ip string) []time.Time {
 	return recent
 }
 
-// lockedFor dice cuanto falta para poder volver a intentar desde esa IP
-func (a *auth) lockedFor(ip string) time.Duration {
+// locked es el error de una IP que fallo demasiadas veces, nil si puede probar
+func (a *auth) locked(ip string) error {
 	recent := a.recentFailures(ip)
 	a.failures[ip] = recent
 	if len(recent) < maxLoginFailures {
-		return 0
+		return nil
 	}
-	return loginFailuresWindow - a.now().Sub(recent[0])
+	wait := loginFailuresWindow - a.now().Sub(recent[0])
+	return i18n.NewError(codeTooManyAttempts, i18n.Params{"minutes": int(wait.Minutes()) + 1})
 }
 
-// sessionFor devuelve el usuario de la sesion de la request, si hay una valida
-func (a *auth) sessionFor(r *http.Request) (string, bool) {
+// valid devuelve la cuenta de una sesion, nil si vencio o la cuenta cambio de
+// contraseña o ya no existe
+func (a *auth) valid(current session) *user {
+	account := a.find(current.Username)
+	if account == nil || account.Epoch != current.Epoch || a.now().After(current.Expires) {
+		return nil
+	}
+	return account
+}
+
+// sessionFor devuelve quien hace la request, si trae una sesion valida
+func (a *auth) sessionFor(r *http.Request) (identity, bool) {
 	cookie, err := r.Cookie(sessionCookie)
 	if err != nil || cookie.Value == "" {
-		return "", false
+		return identity{}, false
 	}
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	key := hashToken(cookie.Value)
-	current, ok := a.sessions[key]
+	a.reload(false)
+	current, ok := a.sessions[hashToken(cookie.Value)]
 	if !ok {
-		return "", false
+		return identity{}, false
 	}
-	if a.now().After(current.expires) {
-		delete(a.sessions, key)
-		return "", false
+	account := a.valid(current)
+	if account == nil {
+		return identity{}, false
 	}
-	return current.username, true
+	return a.data.identity(account), true
 }
 
 func (a *auth) logout(r *http.Request) {
@@ -241,8 +264,82 @@ func (a *auth) logout(r *http.Request) {
 		return
 	}
 	a.mu.Lock()
-	delete(a.sessions, hashToken(cookie.Value))
+	defer a.mu.Unlock()
+	key := hashToken(cookie.Value)
+	if _, ok := a.sessions[key]; ok {
+		delete(a.sessions, key)
+		a.saveSessions()
+	}
+}
+
+// saveSessions guarda las sesiones para que sobrevivan a un reinicio, y de paso
+// limpia las que ya no sirven. si no se puede escribir siguen valiendo hasta
+// cerrar el panel
+func (a *auth) saveSessions() {
+	for key, current := range a.sessions {
+		if a.valid(current) == nil {
+			delete(a.sessions, key)
+		}
+	}
+	_ = writePrivate(a.sessionsPath, a.sessions)
+}
+
+// changePassword cambia la contraseña de la cuenta de la request. cierra sus
+// otras sesiones y deja abierta esta
+func (a *auth) changePassword(r *http.Request, current, next string) error {
+	cookie, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return i18n.NewError(codeAuthRequired, nil)
+	}
+	key, ip := hashToken(cookie.Value), clientIP(r)
+
+	a.mu.Lock()
+	open, ok := a.sessions[key]
+	account := a.valid(open)
+	if !ok || account == nil {
+		a.mu.Unlock()
+		return i18n.NewError(codeAuthRequired, nil)
+	}
+	// con el mismo limite que el login: si no, una sesion robada serviria para
+	// probar contraseñas sin freno
+	if err := a.locked(ip); err != nil {
+		a.mu.Unlock()
+		return err
+	}
+	username, epoch, hash := account.Username, account.Epoch, []byte(account.PasswordHash)
 	a.mu.Unlock()
+
+	if bcrypt.CompareHashAndPassword(hash, []byte(current)) != nil {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.failures[ip] = append(a.recentFailures(ip), a.now())
+		return i18n.NewError(codeCurrentPasswordWrong, nil)
+	}
+	if next == current {
+		return i18n.NewError(codePasswordSame, nil)
+	}
+	newHash, err := hashPassword(next)
+	if err != nil {
+		return err
+	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	changed, err := a.update(username, func(account *user) error {
+		if account.Epoch != epoch {
+			// un administrador la cambio mientras tanto
+			return i18n.NewError(codeAuthRequired, nil)
+		}
+		account.setPassword(newHash, false)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	open.Epoch = changed.Epoch
+	a.sessions[key] = open
+	a.saveSessions()
+	return nil
 }
 
 // clientIP es la IP de la conexion. no se confia en X-Forwarded-For porque
@@ -253,4 +350,8 @@ func clientIP(r *http.Request) string {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+func missing(err error) bool {
+	return errors.Is(err, os.ErrNotExist)
 }

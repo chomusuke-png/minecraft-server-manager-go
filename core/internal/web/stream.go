@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -22,7 +24,20 @@ type hub struct {
 type streamItem struct {
 	kind     string
 	instance string
-	payload  func(language string) any
+	// lo que se manda depende de quien lo recibe
+	payload func(language string, id identity) (kind string, body any)
+}
+
+// visibleTo dice si el usuario puede recibir este aviso. las lineas son la
+// consola, y las descargas de Playit y ngrok no son de ninguna instancia
+func (item streamItem) visibleTo(id identity) bool {
+	switch {
+	case strings.HasPrefix(item.instance, toolJobPrefix):
+		return id.admin
+	case item.kind == "line":
+		return id.can(item.instance, permConsoleRead)
+	}
+	return id.can(item.instance, permView)
 }
 
 func newHub(servers Servers) *hub {
@@ -30,7 +45,7 @@ func newHub(servers Servers) *hub {
 }
 
 func (h *hub) publishJob(job Job) {
-	h.broadcast(streamItem{kind: "job", instance: job.Instance, payload: func(string) any { return job }})
+	h.broadcast(streamItem{kind: "job", instance: job.Instance, payload: func(string, identity) (string, any) { return "job", job }})
 }
 
 func (h *hub) broadcast(item streamItem) {
@@ -67,14 +82,18 @@ func (h *hub) run() {
 		switch {
 		case notice.Line != nil:
 			line := *notice.Line
-			h.broadcast(streamItem{kind: "line", instance: notice.Instance, payload: func(string) any {
-				return map[string]any{"instance": notice.Instance, "seq": line.Seq, "time": line.Time, "text": line.Text}
+			h.broadcast(streamItem{kind: "line", instance: notice.Instance, payload: func(string, identity) (string, any) {
+				return "line", map[string]any{"instance": notice.Instance, "seq": line.Seq, "time": line.Time, "text": line.Text}
 			}})
 		case notice.Event != nil:
 			event := *notice.Event
-			h.broadcast(streamItem{kind: "event", instance: notice.Instance, payload: func(language string) any {
-				view := newEventView(event, language)
-				return map[string]any{"event": view, "status": h.servers.Status(event.Instance)}
+			h.broadcast(streamItem{kind: "event", instance: notice.Instance, payload: func(language string, id identity) (string, any) {
+				status := visibleStatus(h.servers.Status(event.Instance), id)
+				if !id.can(event.Instance, permStats) {
+					// el evento puede nombrar a un jugador: solo se cuenta como quedo
+					return "status", status
+				}
+				return "event", map[string]any{"event": newEventView(event, language), "status": status}
 			}})
 		}
 	}
@@ -96,7 +115,9 @@ func (h *hub) pushStatuses() {
 				continue
 			}
 			current := status
-			h.broadcast(streamItem{kind: "status", instance: current.Name, payload: func(string) any { return current }})
+			h.broadcast(streamItem{kind: "status", instance: current.Name, payload: func(_ string, id identity) (string, any) {
+				return "status", visibleStatus(current, id)
+			}})
 		}
 	}
 }
@@ -112,6 +133,10 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	only := r.URL.Query().Get("instance")
+	if only != "" && !who(r).can(only, permView) {
+		writeError(w, r, i18n.NewError("instance.not_found", i18n.Params{"name": only}))
+		return
+	}
 	language := languageOf(r)
 
 	header := w.Header()
@@ -135,17 +160,30 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-heartbeat.C:
+			if _, ok := s.auth.sessionFor(r); !ok {
+				return
+			}
 			fmt.Fprint(w, ": ping\n\n")
 			flusher.Flush()
 		case item := <-client:
 			if only != "" && item.instance != only {
 				continue
 			}
-			data, err := json.Marshal(item.payload(language))
+			// se revisa en cada aviso: la cuenta pudo perder el acceso o cerrar la
+			// sesion con el stream abierto
+			id, ok := s.auth.sessionFor(r)
+			if !ok || id.mustChange {
+				return
+			}
+			if !item.visibleTo(id) {
+				continue
+			}
+			kind, body := item.payload(language, id)
+			data, err := json.Marshal(body)
 			if err != nil {
 				continue
 			}
-			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", item.kind, data)
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", kind, data)
 			flusher.Flush()
 		}
 	}

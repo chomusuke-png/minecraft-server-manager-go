@@ -130,7 +130,13 @@ func (s *Server) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	command, err := playerCommand(r.PathValue("action"), r.PathValue("player"), body.Reason)
+	// op y deop equivalen a mandar comandos: con op se tiene la consola del juego
+	action := r.PathValue("action")
+	if (action == "op" || action == "deop") && !who(r).can(summary.Name, permConsoleSend) {
+		writeError(w, r, i18n.NewError(codeForbidden, nil))
+		return
+	}
+	command, err := playerCommand(action, r.PathValue("player"), body.Reason)
 	if err != nil {
 		writeError(w, r, err)
 		return

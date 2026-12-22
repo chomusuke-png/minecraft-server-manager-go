@@ -1,10 +1,11 @@
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ApiError, api, type Instance, type Line, type ServerEvent } from '../api'
+import { ApiError, api, type Instance, type Line, type Permission, type ServerEvent } from '../api'
 import { ErrorAlert, PlayerAvatar, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
+import { can, canSetUp } from '../session'
 import { useStream } from '../stream'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
@@ -13,7 +14,16 @@ import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
 type Tab = 'console' | 'players' | 'install' | 'addons' | 'properties' | 'settings' | 'danger'
-const tabs: Tab[] = ['console', 'players', 'install', 'addons', 'properties', 'settings', 'danger']
+// con que permisos se ve cada pestaña: alcanza con uno
+const tabs: [Tab, Permission[]][] = [
+  ['console', ['instance.view']],
+  ['players', ['stats.view']],
+  ['install', ['instance.install']],
+  ['addons', ['addons.manage']],
+  ['properties', ['properties.edit']],
+  ['settings', ['instance.settings', 'instance.tunnel']],
+  ['danger', ['instance.delete']],
+]
 
 // los errores de Java que se arreglan consiguiendo otro runtime
 const javaCodes = ['java.missing', 'java.incompatible', 'server.java_mismatch']
@@ -38,7 +48,8 @@ export function InstancePage() {
   }, [name])
 
   const loadConsole = useCallback(async () => {
-    const [logs, history] = await Promise.all([api.logs(name), api.events(name)]).catch(() => [[], []] as [Line[], ServerEvent[]])
+    // por separado: puede tener permiso para los eventos y no para la consola
+    const [logs, history] = await Promise.all([api.logs(name).catch((): Line[] => []), api.events(name).catch((): ServerEvent[] => [])])
     setLines(logs)
     setEvents(history)
   }, [name])
@@ -86,7 +97,8 @@ export function InstancePage() {
   }
 
   const requested = params.get('tab') as Tab | null
-  const tab: Tab = requested && tabs.includes(requested) ? requested : 'console'
+  const visible = tabs.filter(([, needed]) => needed.some((permission) => can(instance, permission))).map(([item]) => item)
+  const tab: Tab = requested && visible.includes(requested) ? requested : 'console'
   const selectTab = (next: Tab) => setParams(next === 'console' ? {} : { tab: next }, { replace: true })
 
   return (
@@ -97,7 +109,7 @@ export function InstancePage() {
       <Readiness instance={instance} javaProblem={javaProblem} onChanged={load} onJavaFixed={() => setJavaProblem(null)} />
 
       <nav className="tabs" role="tablist" aria-label={t('detail.tabs')}>
-        {tabs.map((item) => (
+        {visible.map((item) => (
           <button
             key={item}
             type="button"
@@ -106,7 +118,7 @@ export function InstancePage() {
             aria-selected={tab === item}
             onClick={() => selectTab(item)}
           >
-            {t(`detail.tab.${item}`)}
+            {t(item === 'console' && !can(instance, 'console.read') ? 'detail.tab.status' : `detail.tab.${item}`)}
           </button>
         ))}
       </nav>
@@ -172,10 +184,12 @@ function Header({
           )}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <button type="button" className="btn" disabled={!ready || busy || !active || instance.status.state === 'stopping'} onClick={() => void run(() => api.restart(instance.name))}>
-            {t('action.restart')}
-          </button>
-          {active ? (
+          {can(instance, 'server.restart') && (
+            <button type="button" className="btn" disabled={!ready || busy || !active || instance.status.state === 'stopping'} onClick={() => void run(() => api.restart(instance.name))}>
+              {t('action.restart')}
+            </button>
+          )}
+          {active && can(instance, 'server.stop') && (
             <button
               type="button"
               className="btn btn-red"
@@ -184,7 +198,8 @@ function Header({
             >
               {t('action.stop')}
             </button>
-          ) : (
+          )}
+          {!active && can(instance, 'server.start') && (
             <button type="button" className="btn btn-green" disabled={!ready || busy} onClick={() => void run(() => api.start(instance.name))}>
               {t('action.start')}
             </button>
@@ -253,19 +268,23 @@ function Readiness({
       {!setupDone(instance) && (
         <div className="alert alert-warn" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <span>{t(instance.installed ? 'detail.setupPending' : 'detail.notInstalled')}</span>
-          <Link className="btn btn-green btn-small" to={`/instances/${encodeURIComponent(instance.name)}/setup`}>
-            {t('detail.continueSetup')}
-          </Link>
+          {canSetUp(instance) && (
+            <Link className="btn btn-green btn-small" to={`/instances/${encodeURIComponent(instance.name)}/setup`}>
+              {t('detail.continueSetup')}
+            </Link>
+          )}
         </div>
       )}
       {javaProblem && (
         <div className="alert alert-warn" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <span>{t('detail.javaProblem')}</span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-green btn-small" onClick={() => void fixJava()}>
-              {t('detail.fixJava')}
-            </button>
-            {javaProblem === 'java.incompatible' && (
+            {can(instance, 'instance.install') && (
+              <button type="button" className="btn btn-green btn-small" onClick={() => void fixJava()}>
+                {t('detail.fixJava')}
+              </button>
+            )}
+            {javaProblem === 'java.incompatible' && can(instance, 'server.start') && (
               <button type="button" className="btn btn-small" onClick={() => void startAnyway()}>
                 {t('detail.startAnyway')}
               </button>
@@ -321,88 +340,96 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
 
   return (
     <div className="detail">
-      <div className="detail-main">
-        <section className="console" aria-label={t('detail.tab.console')}>
-          <div className="console-head muted small">
-            <span>{t('console.live')}</span>
-            <span>logs/latest.log</span>
-          </div>
-          <div
-            ref={output}
-            className="console-output"
-            role="log"
-            aria-live="polite"
-            tabIndex={0}
-            onScroll={(event) => {
-              if (scrollingByCode.current) return
-              const node = event.currentTarget
-              stickToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40
-            }}
-          >
-            {lines.length === 0 && <span className="muted">{t('console.empty')}</span>}
-            {lines.map((line) => (
-              <div key={line.seq} className={lineClass(line.text)}>
-                {line.text}
-              </div>
-            ))}
-          </div>
-          <form className="console-form" onSubmit={send}>
-            <label htmlFor="command" className="visually-hidden">
-              {t('console.commandLabel')}
-            </label>
-            <span aria-hidden="true" style={{ color: 'var(--green)', paddingLeft: 6 }}>
-              /
-            </span>
-            <input
-              id="command"
-              value={command}
-              onChange={(event) => setCommand(event.target.value)}
-              placeholder={t('console.placeholder')}
-              disabled={!active}
-              autoComplete="off"
-            />
-            <button type="submit" className="btn btn-green" disabled={!active || !command.trim()}>
-              {t('console.send')}
-            </button>
-          </form>
-        </section>
-        <ErrorAlert error={error} />
-      </div>
+      {can(instance, 'console.read') && (
+        <div className="detail-main">
+          <section className="console" aria-label={t('detail.tab.console')}>
+            <div className="console-head muted small">
+              <span>{t('console.live')}</span>
+              <span>logs/latest.log</span>
+            </div>
+            <div
+              ref={output}
+              className="console-output"
+              role="log"
+              aria-live="polite"
+              tabIndex={0}
+              onScroll={(event) => {
+                if (scrollingByCode.current) return
+                const node = event.currentTarget
+                stickToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40
+              }}
+            >
+              {lines.length === 0 && <span className="muted">{t('console.empty')}</span>}
+              {lines.map((line) => (
+                <div key={line.seq} className={lineClass(line.text)}>
+                  {line.text}
+                </div>
+              ))}
+            </div>
+            {can(instance, 'console.send') && (
+              <form className="console-form" onSubmit={send}>
+                <label htmlFor="command" className="visually-hidden">
+                  {t('console.commandLabel')}
+                </label>
+                <span aria-hidden="true" style={{ color: 'var(--green)', paddingLeft: 6 }}>
+                  /
+                </span>
+                <input
+                  id="command"
+                  value={command}
+                  onChange={(event) => setCommand(event.target.value)}
+                  placeholder={t('console.placeholder')}
+                  disabled={!active}
+                  autoComplete="off"
+                />
+                <button type="submit" className="btn btn-green" disabled={!active || !command.trim()}>
+                  {t('console.send')}
+                </button>
+              </form>
+            )}
+          </section>
+          <ErrorAlert error={error} />
+        </div>
+      )}
 
       <aside className="detail-side">
-        <div className="panel side-box">
-          <h2 className="shadow" style={{ fontSize: 17 }}>
-            {t('side.resources')}
-          </h2>
-          <MemoryBar instance={instance} />
-          <div className="kv">
-            <span className="muted">{t('side.cpu')}</span>
-            <span>{isActive(instance.status.state) ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
-          </div>
-          <div className="kv">
-            <span className="muted">{t('card.restarts')}</span>
-            <span>{instance.status.restarts}</span>
-          </div>
-        </div>
-
-        <div className="panel side-box">
-          <div className="kv">
-            <h2 className="shadow" style={{ fontSize: 17 }}>
-              {t('side.players')}
-            </h2>
-            <span className="muted">
-              {instance.status.players.length}
-              {instance.status.max_players ? ` / ${instance.status.max_players}` : ''}
-            </span>
-          </div>
-          {instance.status.players.length === 0 && <span className="muted small">{t('side.noPlayers')}</span>}
-          {instance.status.players.map((player) => (
-            <div key={player} className="slot" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 4px 4px' }}>
-              <PlayerAvatar name={player} />
-              <span style={{ overflowWrap: 'anywhere' }}>{player}</span>
+        {can(instance, 'stats.view') && (
+          <>
+            <div className="panel side-box">
+              <h2 className="shadow" style={{ fontSize: 17 }}>
+                {t('side.resources')}
+              </h2>
+              <MemoryBar instance={instance} />
+              <div className="kv">
+                <span className="muted">{t('side.cpu')}</span>
+                <span>{isActive(instance.status.state) ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
+              </div>
+              <div className="kv">
+                <span className="muted">{t('card.restarts')}</span>
+                <span>{instance.status.restarts}</span>
+              </div>
             </div>
-          ))}
-        </div>
+
+            <div className="panel side-box">
+              <div className="kv">
+                <h2 className="shadow" style={{ fontSize: 17 }}>
+                  {t('side.players')}
+                </h2>
+                <span className="muted">
+                  {instance.status.players.length}
+                  {instance.status.max_players ? ` / ${instance.status.max_players}` : ''}
+                </span>
+              </div>
+              {instance.status.players.length === 0 && <span className="muted small">{t('side.noPlayers')}</span>}
+              {instance.status.players.map((player) => (
+                <div key={player} className="slot" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 4px 4px' }}>
+                  <PlayerAvatar name={player} />
+                  <span style={{ overflowWrap: 'anywhere' }}>{player}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="panel side-box">
           <h2 className="shadow" style={{ fontSize: 17 }}>
@@ -420,27 +447,31 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
             <span className="muted">{t('side.port')}</span>
             <span>{instance.port ?? '—'}</span>
           </div>
-          <div className="kv">
-            <span className="muted">{t('side.java')}</span>
-            <span className="small">{instance.javaPath}</span>
-          </div>
+          {instance.javaPath && (
+            <div className="kv">
+              <span className="muted">{t('side.java')}</span>
+              <span className="small">{instance.javaPath}</span>
+            </div>
+          )}
         </div>
 
-        <div className="panel side-box">
-          <h2 className="shadow" style={{ fontSize: 17 }}>
-            {t('side.events')}
-          </h2>
-          {events.length === 0 && <span className="muted small">{t('side.noEvents')}</span>}
-          {events
-            .slice(-8)
-            .reverse()
-            .map((event, index) => (
-              <div key={`${event.time}-${index}`} className="small" style={{ display: 'flex', gap: 8 }}>
-                <span className="muted">{new Date(event.time).toLocaleTimeString()}</span>
-                <span>{event.message}</span>
-              </div>
-            ))}
-        </div>
+        {can(instance, 'stats.view') && (
+          <div className="panel side-box">
+            <h2 className="shadow" style={{ fontSize: 17 }}>
+              {t('side.events')}
+            </h2>
+            {events.length === 0 && <span className="muted small">{t('side.noEvents')}</span>}
+            {events
+              .slice(-8)
+              .reverse()
+              .map((event, index) => (
+                <div key={`${event.time}-${index}`} className="small" style={{ display: 'flex', gap: 8 }}>
+                  <span className="muted">{new Date(event.time).toLocaleTimeString()}</span>
+                  <span>{event.message}</span>
+                </div>
+              ))}
+          </div>
+        )}
       </aside>
     </div>
   )
@@ -488,6 +519,8 @@ function InstallTab({ instance }: { instance: Instance }) {
 
 function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
   const { t } = useTranslation()
+  const general = can(instance, 'instance.settings')
+  const canTunnel = can(instance, 'instance.tunnel')
   const [ram, setRam] = useState(instance.ramGB)
   const [tunnel, setTunnel] = useState<string>(instance.tunnel)
   const [port, setPort] = useState(instance.port ?? 25565)
@@ -501,9 +534,9 @@ function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (inst
     setSaved(false)
     try {
       const updated = await api.updateSettings(instance.name, {
-        ramGB: ram,
-        tunnel,
-        ...(instance.propertiesReady ? { port } : {}),
+        ...(general ? { ramGB: ram } : {}),
+        ...(canTunnel ? { tunnel } : {}),
+        ...(general && instance.propertiesReady ? { port } : {}),
       })
       onSaved(updated)
       setSaved(true)
@@ -525,30 +558,34 @@ function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (inst
           </div>
         )}
         <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }} className="grid-2">
-          <div className="form-row">
-            <label htmlFor="settings-ram">{t('settings.ram')}</label>
-            <input
-              id="settings-ram"
-              type="number"
-              min={0}
-              className="field"
-              value={ram}
-              onChange={(e) => setRam(Number(e.target.value))}
-              aria-describedby="settings-ram-hint"
-            />
-            <span id="settings-ram-hint" className="muted small">
-              {t('create.ramHint')}
-            </span>
-          </div>
-          <div className="form-row">
-            <label htmlFor="settings-tunnel">{t('settings.tunnel')}</label>
-            <select id="settings-tunnel" className="field" value={tunnel} onChange={(e) => setTunnel(e.target.value)}>
-              <option value="playit">{t('tunnel.playit')}</option>
-              <option value="ngrok">{t('tunnel.ngrok')}</option>
-              <option value="none">{t('tunnel.none')}</option>
-            </select>
-          </div>
-          {instance.propertiesReady && (
+          {general && (
+            <div className="form-row">
+              <label htmlFor="settings-ram">{t('settings.ram')}</label>
+              <input
+                id="settings-ram"
+                type="number"
+                min={0}
+                className="field"
+                value={ram}
+                onChange={(e) => setRam(Number(e.target.value))}
+                aria-describedby="settings-ram-hint"
+              />
+              <span id="settings-ram-hint" className="muted small">
+                {t('create.ramHint')}
+              </span>
+            </div>
+          )}
+          {canTunnel && (
+            <div className="form-row">
+              <label htmlFor="settings-tunnel">{t('settings.tunnel')}</label>
+              <select id="settings-tunnel" className="field" value={tunnel} onChange={(e) => setTunnel(e.target.value)}>
+                <option value="playit">{t('tunnel.playit')}</option>
+                <option value="ngrok">{t('tunnel.ngrok')}</option>
+                <option value="none">{t('tunnel.none')}</option>
+              </select>
+            </div>
+          )}
+          {general && instance.propertiesReady && (
             <div className="form-row">
               <label htmlFor="settings-port">{t('settings.port')}</label>
               <input

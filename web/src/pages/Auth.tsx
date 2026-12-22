@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
+import { ChangePasswordForm } from '../components/ChangePassword'
 import { ErrorAlert, LanguageSwitch } from '../components/ui'
 
 function AuthFrame({ subtitle, children }: { subtitle: string; children: ReactNode }) {
@@ -92,6 +93,25 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
           </button>
         </div>
       </form>
+    </AuthFrame>
+  )
+}
+
+// TemporaryPasswordPage es lo primero que ve quien entra con una contraseña que
+// le puso un administrador
+export function TemporaryPasswordPage({ username, onDone }: { username: string; onDone: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <AuthFrame subtitle={t('account.temporaryTitle', { name: username })}>
+      <section className="panel">
+        <div className="grass-edge" />
+        <div className="section">
+          <p className="muted" style={{ margin: 0 }}>
+            {t('account.temporaryIntro')}
+          </p>
+          <ChangePasswordForm username={username} temporary onDone={onDone} />
+        </div>
+      </section>
     </AuthFrame>
   )
 }

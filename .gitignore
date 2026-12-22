@@ -13,3 +13,6 @@ backups/
 
 # build del frontend, lo genera "npm run build" en web/
 core/internal/web/dist/app/
+
+# cuentas y sesiones del panel web
+panel_*.json*

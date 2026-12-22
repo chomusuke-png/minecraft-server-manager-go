@@ -113,6 +113,10 @@ func (s *Server) handlePlayitStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.ops.playitStatus(s.store.Get()))
 }
 
+// toolJobPrefix distingue las tareas de herramientas de las de instancias, que
+// no pueden llevar ":" en el nombre
+const toolJobPrefix = "tool:"
+
 // handleDownloadTool descarga playit o ngrok donde dice config.json, igual
 // que ofrece el CLI cuando faltan
 func (s *Server) handleDownloadTool(w http.ResponseWriter, r *http.Request) {
@@ -130,7 +134,7 @@ func (s *Server) handleDownloadTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	job, err := s.jobs.start("tool:"+tool, "download", languageOf(r), func(report func(JobProgress)) error {
+	job, err := s.jobs.start(toolJobPrefix+tool, "download", languageOf(r), func(report func(JobProgress)) error {
 		// ngrok se baja a un temporal y despues se extrae: se sigue cualquier
 		// descarga mientras dure esta tarea
 		defer watchDownloads(report, "")()
