@@ -9,11 +9,11 @@ import { useStream } from '../stream'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
 import { useServerChoice } from '../components/useServerChoice'
-import { AddonsTab, BackupsTab, PropertiesTab } from './InstanceTabs'
+import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
-type Tab = 'console' | 'players' | 'install' | 'addons' | 'backups' | 'properties' | 'settings' | 'danger'
-const tabs: Tab[] = ['console', 'players', 'install', 'addons', 'backups', 'properties', 'settings', 'danger']
+type Tab = 'console' | 'players' | 'install' | 'addons' | 'properties' | 'settings' | 'danger'
+const tabs: Tab[] = ['console', 'players', 'install', 'addons', 'properties', 'settings', 'danger']
 
 // los errores de Java que se arreglan consiguiendo otro runtime
 const javaCodes = ['java.missing', 'java.incompatible', 'server.java_mismatch']
@@ -115,7 +115,6 @@ export function InstancePage() {
       {tab === 'players' && <PlayersTab instance={instance} />}
       {tab === 'install' && <InstallTab instance={instance} />}
       {tab === 'addons' && <AddonsTab instance={instance} />}
-      {tab === 'backups' && <BackupsTab instance={instance} keepMin={instance.effectiveBackupKeepMin} />}
       {tab === 'properties' && <PropertiesTab instance={instance} />}
       {tab === 'settings' && <SettingsTab instance={instance} onSaved={setInstance} />}
       {tab === 'danger' && <DangerTab instance={instance} />}
@@ -490,7 +489,6 @@ function InstallTab({ instance }: { instance: Instance }) {
 function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
   const { t } = useTranslation()
   const [ram, setRam] = useState(instance.ramGB)
-  const [keepMin, setKeepMin] = useState(instance.backupKeepMin)
   const [tunnel, setTunnel] = useState<string>(instance.tunnel)
   const [port, setPort] = useState(instance.port ?? 25565)
   const [error, setError] = useState<unknown>(null)
@@ -504,7 +502,6 @@ function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (inst
     try {
       const updated = await api.updateSettings(instance.name, {
         ramGB: ram,
-        backupKeepMin: keepMin,
         tunnel,
         ...(instance.propertiesReady ? { port } : {}),
       })
@@ -541,21 +538,6 @@ function SettingsTab({ instance, onSaved }: { instance: Instance; onSaved: (inst
             />
             <span id="settings-ram-hint" className="muted small">
               {t('create.ramHint')}
-            </span>
-          </div>
-          <div className="form-row">
-            <label htmlFor="settings-keep">{t('settings.keepMin')}</label>
-            <input
-              id="settings-keep"
-              type="number"
-              min={0}
-              className="field"
-              value={keepMin}
-              onChange={(e) => setKeepMin(Number(e.target.value))}
-              aria-describedby="settings-keep-hint"
-            />
-            <span id="settings-keep-hint" className="muted small">
-              {t('settings.keepMinHint')}
             </span>
           </div>
           <div className="form-row">

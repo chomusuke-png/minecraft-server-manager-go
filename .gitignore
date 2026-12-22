@@ -8,7 +8,7 @@ runtimes/
 # Instancias de servidor: mundos, logs, libraries/ y el jar del loader.
 instances/
 
-# Backups de mundos generados por internal/backup.
+# Backups de mundos que dejaron las versiones hasta la v2.0.0.
 backups/
 
 # build del frontend, lo genera "npm run build" en web/

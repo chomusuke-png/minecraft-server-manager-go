@@ -15,11 +15,9 @@ import (
 // settingsView es config.json como lo ve el panel. el token de ngrok nunca se
 // devuelve, solo si esta puesto
 type settingsView struct {
-	JavaPath            string `json:"javaPath"`
-	RAMGB               int    `json:"ramGB"`
-	BackupRetentionDays int    `json:"backupRetentionDays"`
-	BackupKeepMin       int    `json:"backupKeepMin"`
-	Language            string `json:"language"`
+	JavaPath string `json:"javaPath"`
+	RAMGB    int    `json:"ramGB"`
+	Language string `json:"language"`
 	// SystemLanguage es el idioma que usa la consola cuando Language esta vacio
 	SystemLanguage     string `json:"systemLanguage"`
 	DisableUpdateCheck bool   `json:"disableUpdateCheck"`
@@ -34,15 +32,13 @@ type settingsView struct {
 func (s *Server) settingsView() settingsView {
 	cfg := s.store.Get()
 	view := settingsView{
-		JavaPath:            cfg.JavaPath,
-		RAMGB:               cfg.RAMGB,
-		BackupRetentionDays: cfg.BackupRetentionDays,
-		BackupKeepMin:       cfg.BackupKeepMin,
-		Language:            cfg.Language,
-		SystemLanguage:      i18n.SystemLanguage(),
-		DisableUpdateCheck:  cfg.DisableUpdateCheck,
-		NgrokTokenSet:       cfg.NgrokAuthToken != "",
-		Playit:              s.ops.playitStatus(cfg),
+		JavaPath:           cfg.JavaPath,
+		RAMGB:              cfg.RAMGB,
+		Language:           cfg.Language,
+		SystemLanguage:     i18n.SystemLanguage(),
+		DisableUpdateCheck: cfg.DisableUpdateCheck,
+		NgrokTokenSet:      cfg.NgrokAuthToken != "",
+		Playit:             s.ops.playitStatus(cfg),
 	}
 	view.Ngrok.Installed = fileExists(cfg.NgrokPath)
 	return view
@@ -59,12 +55,10 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		JavaPath            *string `json:"javaPath"`
-		RAMGB               *int    `json:"ramGB"`
-		BackupRetentionDays *int    `json:"backupRetentionDays"`
-		BackupKeepMin       *int    `json:"backupKeepMin"`
-		Language            *string `json:"language"`
-		DisableUpdateCheck  *bool   `json:"disableUpdateCheck"`
+		JavaPath           *string `json:"javaPath"`
+		RAMGB              *int    `json:"ramGB"`
+		Language           *string `json:"language"`
+		DisableUpdateCheck *bool   `json:"disableUpdateCheck"`
 		// vacio lo borra
 		NgrokAuthToken *string `json:"ngrokAuthToken"`
 	}
@@ -86,18 +80,6 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 				return i18n.NewError("settings.global_ram_invalid", nil)
 			}
 			cfg.RAMGB = *body.RAMGB
-		}
-		if body.BackupRetentionDays != nil {
-			if *body.BackupRetentionDays <= 0 {
-				return i18n.NewError("settings.retention_invalid", nil)
-			}
-			cfg.BackupRetentionDays = *body.BackupRetentionDays
-		}
-		if body.BackupKeepMin != nil {
-			if *body.BackupKeepMin < 0 {
-				return i18n.NewError("settings.keep_min_invalid", nil)
-			}
-			cfg.BackupKeepMin = *body.BackupKeepMin
 		}
 		if body.Language != nil {
 			language := strings.TrimSpace(*body.Language)

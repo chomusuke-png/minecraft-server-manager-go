@@ -67,7 +67,6 @@ func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) err
 	}
 
 	updatedRAMGB := instance.PromptRAMUpdate(reader, meta.RAMGB)
-	updatedBackupKeepMin := instance.PromptBackupKeepMinUpdate(reader, meta.BackupKeepMin)
 	updatedTunnelProvider := instance.PromptTunnelProviderUpdate(reader, meta.TunnelProvider)
 
 	// si Mojang no responde pero la version no cambio, sigue valiendo lo que se
@@ -97,7 +96,6 @@ func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) err
 
 	settings := service.Settings{
 		RAMGB:          &updatedRAMGB,
-		BackupKeepMin:  &updatedBackupKeepMin,
 		TunnelProvider: &updatedTunnelProvider,
 	}
 	if _, err := service.UpdateSettings(instanceDir, settings); err != nil {

@@ -27,7 +27,7 @@ func Error(format string, args ...any) {
 }
 
 // Detail imprime una línea indentada, usada para sub-ítems de un mensaje
-// previo (ej. cada mod deshabilitado o backup eliminado).
+// previo (ej. cada mod deshabilitado).
 func Detail(format string, args ...any) {
 	fmt.Printf("    -> "+i18n.Translate(format)+"\n", args...)
 }

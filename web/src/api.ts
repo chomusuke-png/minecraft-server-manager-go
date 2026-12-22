@@ -27,7 +27,7 @@ export interface ApiErrorBody {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'backup' | 'restore'
+  kind: 'install' | 'java' | 'download'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   progress?: { file: string; read: number; total: number }
@@ -42,8 +42,6 @@ export interface Instance {
   loaderVersion?: string
   ramGB: number
   effectiveRamGB: number
-  backupKeepMin: number
-  effectiveBackupKeepMin: number
   tunnel: 'playit' | 'ngrok' | 'none'
   port?: number
   javaPath: string
@@ -113,8 +111,6 @@ export interface PlayitStatus {
 export interface Settings {
   javaPath: string
   ramGB: number
-  backupRetentionDays: number
-  backupKeepMin: number
   language: string
   systemLanguage: string
   disableUpdateCheck: boolean
@@ -124,12 +120,6 @@ export interface Settings {
 }
 
 export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'playit' | 'ngrok'>> & { ngrokAuthToken?: string }
-
-export interface Backup {
-  name: string
-  size: number
-  created: string
-}
 
 export interface Addon {
   name: string
@@ -257,7 +247,7 @@ export const api = {
     request<Instance>('POST', '/api/instances', { name, ramGB, tunnel }),
   deleteInstance: (name: string, confirm: string) =>
     request<void>('DELETE', `/api/instances/${encode(name)}`, { confirm }),
-  updateSettings: (name: string, settings: { ramGB?: number; backupKeepMin?: number; tunnel?: string; port?: number }) =>
+  updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; port?: number }) =>
     request<Instance>('PATCH', `/api/instances/${encode(name)}/settings`, settings),
   // con properties y acceptEula la instancia queda lista para arrancar al terminar
   install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean }) =>
@@ -281,12 +271,6 @@ export const api = {
   playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
   updateInfo: () => request<UpdateInfo>('GET', '/api/update'),
 
-  backups: (name: string) => request<Backup[]>('GET', `/api/instances/${encode(name)}/backups`),
-  createBackup: (name: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`),
-  restoreBackup: (name: string, file: string) =>
-    request<Job>('POST', `/api/instances/${encode(name)}/backups/${encode(file)}/restore`),
-  deleteBackup: (name: string, file: string) => request<void>('DELETE', `/api/instances/${encode(name)}/backups/${encode(file)}`),
-  backupURL: (name: string, file: string) => `/api/instances/${encode(name)}/backups/${encode(file)}`,
 
   addons: (name: string) => request<Addons>('GET', `/api/instances/${encode(name)}/addons`),
   uploadAddons: (name: string, kind: AddonKind, files: File[]) => {

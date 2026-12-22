@@ -3,7 +3,6 @@ package supervisor
 import (
 	"os"
 
-	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/mods"
@@ -13,24 +12,10 @@ import (
 )
 
 // defaultPrepare es el mantenimiento que el CLI hace antes de cada arranque:
-// deshabilitar los mods de cliente y respaldar el mundo
-func defaultPrepare(s *Supervisor, name, dir string, meta *instance.InstanceMeta) {
+// deshabilitar los mods de cliente
+func defaultPrepare(s *Supervisor, name, dir string, _ *instance.InstanceMeta) {
 	if disabled := mods.DisableClientMods(dir); disabled > 0 {
 		s.emit(name, CodeModsDisabled, i18n.Params{"count": disabled})
-	}
-
-	cfg := s.store.Get()
-	keepMin := cfg.BackupKeepMin
-	if meta.BackupKeepMin > 0 {
-		keepMin = meta.BackupKeepMin
-	}
-	manager := backup.New(dir, name, cfg.BackupRetentionDays, keepMin)
-	file, err := manager.Create()
-	switch {
-	case err != nil:
-		s.emit(name, CodeBackupFailed, i18n.Params{"error": err})
-	case file != "":
-		s.emit(name, CodeBackupCreated, i18n.Params{"file": file})
 	}
 }
 

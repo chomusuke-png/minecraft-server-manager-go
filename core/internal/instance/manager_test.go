@@ -107,18 +107,6 @@ func TestPromptRAMUpdate(t *testing.T) {
 	}
 }
 
-func TestPromptBackupKeepMinUpdate(t *testing.T) {
-	if got := PromptBackupKeepMinUpdate(readerFor("\n"), 3); got != 3 {
-		t.Errorf("got %d, want 3 (default)", got)
-	}
-	if got := PromptBackupKeepMinUpdate(readerFor("0\n"), 3); got != 0 {
-		t.Errorf("got %d, want 0 (0 es válido acá)", got)
-	}
-	if got := PromptBackupKeepMinUpdate(readerFor("-1\n5\n"), 3); got != 5 {
-		t.Errorf("got %d, want 5 tras rechazar -1", got)
-	}
-}
-
 func TestPromptTunnelProvider(t *testing.T) {
 	cases := []struct {
 		input string

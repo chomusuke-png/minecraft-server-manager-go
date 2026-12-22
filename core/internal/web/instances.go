@@ -59,14 +59,11 @@ type instanceView struct {
 	LoaderVersion string `json:"loaderVersion,omitempty"`
 	// RAMGB es la propia de la instancia, 0 si usa la global. EffectiveRAMGB
 	// es la que se va a usar
-	RAMGB          int `json:"ramGB"`
-	EffectiveRAMGB int `json:"effectiveRamGB"`
-	BackupKeepMin  int `json:"backupKeepMin"`
-	// el minimo que se usa de verdad: el propio o el global
-	EffectiveBackupKeepMin int    `json:"effectiveBackupKeepMin"`
-	Tunnel                 string `json:"tunnel"`
-	Port                   int    `json:"port,omitempty"`
-	JavaPath               string `json:"javaPath"`
+	RAMGB          int    `json:"ramGB"`
+	EffectiveRAMGB int    `json:"effectiveRamGB"`
+	Tunnel         string `json:"tunnel"`
+	Port           int    `json:"port,omitempty"`
+	JavaPath       string `json:"javaPath"`
 
 	Installed       bool `json:"installed"`
 	PropertiesReady bool `json:"propertiesReady"`
@@ -86,24 +83,19 @@ func (s *Server) view(summary instance.Summary) instanceView {
 	cfg := s.store.Get()
 
 	view := instanceView{
-		Name:                   summary.Name,
-		LoaderType:             meta.LoaderType,
-		MCVersion:              meta.MCVersion,
-		LoaderVersion:          meta.LoaderVersion,
-		RAMGB:                  meta.RAMGB,
-		EffectiveRAMGB:         launch.RAM(cfg, meta),
-		BackupKeepMin:          meta.BackupKeepMin,
-		EffectiveBackupKeepMin: cfg.BackupKeepMin,
-		Tunnel:                 summary.Tunnel(),
-		Port:                   summary.Port,
-		JavaPath:               launch.JavaPath(cfg, meta),
-		Installed:              launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
-		PropertiesReady:        properties.Exists(summary.Dir),
-		EULAAccepted:           eula.Accepted(summary.Dir),
-		Status:                 s.servers.Status(summary.Name),
-	}
-	if meta.BackupKeepMin > 0 {
-		view.EffectiveBackupKeepMin = meta.BackupKeepMin
+		Name:            summary.Name,
+		LoaderType:      meta.LoaderType,
+		MCVersion:       meta.MCVersion,
+		LoaderVersion:   meta.LoaderVersion,
+		RAMGB:           meta.RAMGB,
+		EffectiveRAMGB:  launch.RAM(cfg, meta),
+		Tunnel:          summary.Tunnel(),
+		Port:            summary.Port,
+		JavaPath:        launch.JavaPath(cfg, meta),
+		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
+		PropertiesReady: properties.Exists(summary.Dir),
+		EULAAccepted:    eula.Accepted(summary.Dir),
+		Status:          s.servers.Status(summary.Name),
 	}
 	if job, ok := s.jobs.current(summary.Name); ok {
 		view.Job = &job
@@ -242,10 +234,9 @@ func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		RAMGB         *int    `json:"ramGB"`
-		BackupKeepMin *int    `json:"backupKeepMin"`
-		Tunnel        *string `json:"tunnel"`
-		Port          *int    `json:"port"`
+		RAMGB  *int    `json:"ramGB"`
+		Tunnel *string `json:"tunnel"`
+		Port   *int    `json:"port"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -257,7 +248,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	settings := service.Settings{RAMGB: body.RAMGB, BackupKeepMin: body.BackupKeepMin, TunnelProvider: body.Tunnel, Port: body.Port}
+	settings := service.Settings{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Port: body.Port}
 	if _, err := service.UpdateSettings(summary.Dir, settings); err != nil {
 		writeError(w, r, err)
 		return

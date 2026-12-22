@@ -57,8 +57,3 @@ export function formatBytes(bytes: number, language: string): string {
   if (mb >= 10) return `${format(mb, 0)} MB`
   return `${format(mb, 1)} MB`
 }
-
-// formatDate muestra una fecha corta en el idioma del panel
-export function formatDate(value: string, language: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value))
-}

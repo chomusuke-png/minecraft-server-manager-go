@@ -129,7 +129,7 @@ func TestResolveInstallArclightBase(t *testing.T) {
 func TestApplyInstallKeepsInstanceSettings(t *testing.T) {
 	fake := stubNetwork(t)
 	dir := t.TempDir()
-	if err := instance.SaveMeta(dir, instance.InstanceMeta{RAMGB: 6, TunnelProvider: "ngrok", BackupKeepMin: 5}); err != nil {
+	if err := instance.SaveMeta(dir, instance.InstanceMeta{RAMGB: 6, TunnelProvider: "ngrok"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -148,7 +148,7 @@ func TestApplyInstallKeepsInstanceSettings(t *testing.T) {
 	if saved.LoaderType != "fabric" || saved.LoaderVersion != "0.16.9" || saved.JavaMajor != 21 {
 		t.Errorf("no guardo la instalacion: %+v", saved)
 	}
-	if saved.RAMGB != 6 || saved.TunnelProvider != "ngrok" || saved.BackupKeepMin != 5 {
+	if saved.RAMGB != 6 || saved.TunnelProvider != "ngrok" {
 		t.Errorf("piso los ajustes de la instancia: %+v", saved)
 	}
 	if meta.LoaderType != saved.LoaderType {
@@ -245,7 +245,7 @@ func TestUpdateSettingsRejectsAllIfOneIsInvalid(t *testing.T) {
 		t.Errorf("no deberia haber aplicado la RAM: %+v", saved)
 	}
 
-	for _, bad := range []Settings{{RAMGB: ptr(-1)}, {BackupKeepMin: ptr(-1)}, {Port: ptr(0)}, {Port: ptr(70000)}} {
+	for _, bad := range []Settings{{RAMGB: ptr(-1)}, {Port: ptr(0)}, {Port: ptr(70000)}} {
 		if _, err := UpdateSettings(dir, bad); err == nil {
 			t.Errorf("deberia rechazar %+v", bad)
 		}

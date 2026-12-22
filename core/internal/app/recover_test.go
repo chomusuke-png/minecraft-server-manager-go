@@ -71,7 +71,7 @@ func TestRecoverLoaderInstallConservaLaConfigExistente(t *testing.T) {
 	fakeForgeInstall(t, dir)
 
 	// un instance.json que perdio el comando de arranque pero tiene config propia
-	existing := instance.InstanceMeta{RAMGB: 6, TunnelProvider: "ngrok", BackupKeepMin: 5}
+	existing := instance.InstanceMeta{RAMGB: 6, TunnelProvider: "ngrok"}
 	if err := instance.SaveMeta(dir, existing); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestRecoverLoaderInstallConservaLaConfigExistente(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if meta.RAMGB != 6 || meta.TunnelProvider != "ngrok" || meta.BackupKeepMin != 5 {
+	if meta.RAMGB != 6 || meta.TunnelProvider != "ngrok" {
 		t.Errorf("se perdió la config de la instancia: %+v", meta)
 	}
 	if meta.LoaderType != "forge" || len(meta.LaunchArgs) == 0 {

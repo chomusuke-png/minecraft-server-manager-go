@@ -80,7 +80,7 @@ func promptRAM(reader *bufio.Reader, defaultValue int) int {
 func DeleteInstance(reader *bufio.Reader, instancePath string) error {
 	name := filepath.Base(instancePath)
 
-	logx.Warn("\nEsto borra '%s' por completo (mundo, backups, todo). No se puede deshacer.", instancePath)
+	logx.Warn("\nEsto borra '%s' por completo (mundo, mods, configuración, todo). No se puede deshacer.", instancePath)
 	confirmed, ok := prompt.Loop(reader, i18n.S("[?] Escribe '%s' para confirmar (Enter para cancelar): ", name), func(input string) (bool, bool, string) {
 		if input == "" {
 			return false, true, ""
@@ -256,20 +256,5 @@ func promptTunnel(reader *bufio.Reader, current string) string {
 			return "", false, "Entrada incorrecta, reintente."
 		}
 		return tunnelProviders[choice-1].value, true, ""
-	})
-}
-
-func PromptBackupKeepMinUpdate(reader *bufio.Reader, current int) int {
-	promptText := i18n.Translate("[?] Mínimo de backups a conservar (0 = el global)") + prompt.Default(prompt.OriginCurrent, current) + ": "
-	if current == 0 {
-		promptText = i18n.Mark("[?] Mínimo de backups a conservar (0 = el global) [global de config.json]: ")
-	}
-
-	return prompt.LoopDefault(reader, promptText, current, func(input string) (int, bool, string) {
-		value, err := strconv.Atoi(input)
-		if err != nil || value < 0 {
-			return 0, false, "Valor inválido, ingresa un número entero mayor o igual a 0."
-		}
-		return value, true, ""
 	})
 }

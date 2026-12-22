@@ -23,7 +23,6 @@ const (
 	CodeRestartGaveUp     = "server.restart_gave_up"
 	CodeStartFailed       = "server.start_failed"
 	CodeJavaMismatch      = "server.java_mismatch"
-	CodeBackupFailed      = "backup.failed"
 	CodeTunnelStarted     = "tunnel.started"
 	CodeTunnelPlayit      = "tunnel.playit_started"
 	CodeTunnelMissing     = "tunnel.missing"
@@ -31,7 +30,6 @@ const (
 	CodeTunnelNoPort      = "tunnel.no_port"
 	CodePlayerJoined      = "player.joined"
 	CodePlayerLeft        = "player.left"
-	CodeBackupCreated     = "backup.created"
 	CodeModsDisabled      = "mods.disabled"
 )
 
@@ -40,7 +38,7 @@ var allCodes = []string{
 	CodePortInUse, CodeEULANotAccepted, CodePropertiesMissing, CodeCommandInvalid,
 	CodeJavaMissing, CodeJavaIncompatible, CodeStarting, CodeRunning, CodeStopping,
 	CodeStopped, CodeKilled, CodeCrashed, CodeRestarting, CodeRestartGaveUp,
-	CodeStartFailed, CodeJavaMismatch, CodeBackupFailed, CodeTunnelStarted,
+	CodeStartFailed, CodeJavaMismatch, CodeTunnelStarted,
 	CodeTunnelPlayit, CodeTunnelMissing, CodeTunnelFailed, CodeTunnelNoPort,
-	CodePlayerJoined, CodePlayerLeft, CodeBackupCreated, CodeModsDisabled,
+	CodePlayerJoined, CodePlayerLeft, CodeModsDisabled,
 }

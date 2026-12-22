@@ -1,7 +1,7 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type AddonKind, type Addons, type Backup, type Instance, type PropertyEntry } from '../api'
-import { formatBytes, formatDate, isActive } from '../components/helpers'
+import { api, type AddonKind, type Addons, type Instance, type PropertyEntry } from '../api'
+import { formatBytes, isActive } from '../components/helpers'
 import { ErrorAlert } from '../components/ui'
 
 // AddonsTab maneja plugins y mods. subir se puede con el servidor andando
@@ -137,101 +137,6 @@ function AddonList({
             </div>
           </div>
         ))}
-      </div>
-    </section>
-  )
-}
-
-// BackupsTab lista los backups del mundo. crear y restaurar piden el servidor
-// detenido, porque con el mundo en uso puede quedar a medio guardar
-export function BackupsTab({ instance, keepMin }: { instance: Instance; keepMin: number }) {
-  const { t, i18n } = useTranslation()
-  const [backups, setBackups] = useState<Backup[] | null>(null)
-  const [error, setError] = useState<unknown>(null)
-  const [restored, setRestored] = useState(false)
-  const locked = isActive(instance.status.state) || instance.job?.state === 'running'
-  const previousJob = useRef(instance.job)
-
-  const load = useCallback(() => api.backups(instance.name).then(setBackups, setError), [instance.name])
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  // al terminar un backup o una restauracion cambia la lista
-  useEffect(() => {
-    const before = previousJob.current
-    previousJob.current = instance.job
-    if (before?.state === 'running' && instance.job?.state !== 'running') {
-      if (before.kind === 'restore' && instance.job?.state !== 'failed') setRestored(true)
-      void load()
-    }
-  }, [instance.job, load])
-
-  async function run(action: () => Promise<unknown>) {
-    setError(null)
-    setRestored(false)
-    try {
-      await action()
-      await load()
-    } catch (err) {
-      setError(err)
-    }
-  }
-
-  return (
-    <section className="panel">
-      <div className="grass-edge" />
-      <div className="section">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h2>{t('backups.title')}</h2>
-          <button type="button" className="btn btn-green btn-small" disabled={locked} onClick={() => void run(() => api.createBackup(instance.name))}>
-            {t('backups.create')}
-          </button>
-        </div>
-        <p className="muted small" style={{ margin: 0 }}>
-          {t('backups.intro', { keep: keepMin })}
-        </p>
-        {locked && <div className="alert alert-warn">{t('backups.stopFirst')}</div>}
-        {restored && (
-          <div className="alert alert-ok" role="status">
-            {t('backups.restored')}
-          </div>
-        )}
-        <ErrorAlert error={error} />
-        {backups?.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('backups.empty')}</p>}
-        {backups?.map((backup) => {
-          const date = formatDate(backup.created, i18n.language)
-          return (
-            <div key={backup.name} className="slot" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '8px 10px' }}>
-              <span style={{ flex: '1 1 180px' }}>{date}</span>
-              <span className="muted small">{formatBytes(backup.size, i18n.language)}</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                <a className="btn btn-small" href={api.backupURL(instance.name, backup.name)} download>
-                  {t('backups.download')}
-                </a>
-                <button
-                  type="button"
-                  className="btn btn-small"
-                  disabled={locked}
-                  onClick={() => {
-                    if (window.confirm(t('backups.confirmRestore', { date }))) void run(() => api.restoreBackup(instance.name, backup.name))
-                  }}
-                >
-                  {t('backups.restore')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-red btn-small"
-                  onClick={() => {
-                    if (window.confirm(t('backups.confirmDelete', { date }))) void run(() => api.deleteBackup(instance.name, backup.name))
-                  }}
-                >
-                  {t('backups.delete')}
-                </button>
-              </div>
-            </div>
-          )
-        })}
       </div>
     </section>
   )

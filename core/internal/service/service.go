@@ -167,7 +167,7 @@ func arclightBase(req InstallRequest, mcVersion string) (string, error) {
 }
 
 // ApplyInstall descarga e instala el plan en la instancia y lo guarda en su
-// instance.json, sin tocar la RAM, el tunel ni el minimo de backups.
+// instance.json, sin tocar la RAM ni el tunel.
 // globalJava es el java_path de config.json, para cuando la instancia no
 // tiene uno propio
 func ApplyInstall(dir string, plan Plan, globalJava string) (*instance.InstanceMeta, error) {
@@ -231,9 +231,7 @@ func InstallServer(dir string, req InstallRequest, globalJava string) (*instance
 // los campos nil quedan como estaban
 type Settings struct {
 	// 0 = usar el global de config.json
-	RAMGB *int
-	// 0 = usar el global de config.json
-	BackupKeepMin  *int
+	RAMGB          *int
 	TunnelProvider *string
 	// solo se aplica si la instancia ya tiene server.properties
 	Port *int
@@ -244,9 +242,6 @@ type Settings struct {
 func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, error) {
 	if settings.RAMGB != nil && *settings.RAMGB < 0 {
 		return nil, i18n.NewError("settings.ram_invalid", nil)
-	}
-	if settings.BackupKeepMin != nil && *settings.BackupKeepMin < 0 {
-		return nil, i18n.NewError("settings.keep_min_invalid", nil)
 	}
 	if settings.TunnelProvider != nil && !instance.ValidTunnel(*settings.TunnelProvider) {
 		return nil, i18n.NewError("settings.tunnel_unknown", i18n.Params{"tunnel": *settings.TunnelProvider})
@@ -261,9 +256,6 @@ func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, erro
 	}
 	if settings.RAMGB != nil {
 		meta.RAMGB = *settings.RAMGB
-	}
-	if settings.BackupKeepMin != nil {
-		meta.BackupKeepMin = *settings.BackupKeepMin
 	}
 	if settings.TunnelProvider != nil {
 		meta.TunnelProvider = *settings.TunnelProvider

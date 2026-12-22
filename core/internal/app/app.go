@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/downloader"
 	"minecraft-manager/internal/eula"
@@ -67,17 +66,6 @@ func Run(cfg *config.Config, version string) {
 		}
 
 		mods.DisableClientMods(selectedInstanceDir)
-
-		logx.Info("\nEjecutando tareas de mantenimiento...")
-		instanceName := filepath.Base(selectedInstanceDir)
-		keepMin := cfg.BackupKeepMin
-		if meta, err := instance.LoadMeta(selectedInstanceDir); err == nil && meta.BackupKeepMin > 0 {
-			keepMin = meta.BackupKeepMin
-		}
-		bm := backup.New(selectedInstanceDir, instanceName, cfg.BackupRetentionDays, keepMin)
-		if err := bm.CreateBackup(); err != nil {
-			logx.Error("Alerta de backup: %v", err)
-		}
 
 		svr := runner.New(cfg)
 		svr.Start(selectedInstanceDir)

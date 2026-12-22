@@ -29,13 +29,11 @@ func TestLoadReadsExistingConfig(t *testing.T) {
 	t.Chdir(dir)
 
 	custom := Config{
-		JavaPath:            "/usr/bin/java21",
-		JarName:             "custom.jar",
-		RAMGB:               8,
-		PlayitPath:          "playit",
-		NgrokPath:           "ngrok",
-		BackupRetentionDays: 14,
-		BackupKeepMin:       5,
+		JavaPath:   "/usr/bin/java21",
+		JarName:    "custom.jar",
+		RAMGB:      8,
+		PlayitPath: "playit",
+		NgrokPath:  "ngrok",
 	}
 	data, err := json.MarshalIndent(custom, "", "    ")
 	if err != nil {

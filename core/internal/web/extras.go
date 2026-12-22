@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/httpx"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
@@ -45,106 +44,6 @@ func watchDownloads(report func(JobProgress), dirs ...string) func() {
 			}
 		}
 	})
-}
-
-func (s *Server) backupManager(summary instance.Summary) *backup.BackupManager {
-	cfg := s.store.Get()
-	keepMin := cfg.BackupKeepMin
-	if summary.Meta != nil && summary.Meta.BackupKeepMin > 0 {
-		keepMin = summary.Meta.BackupKeepMin
-	}
-	return backup.New(summary.Dir, summary.Name, cfg.BackupRetentionDays, keepMin)
-}
-
-func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
-	summary, err := instance.Get(r.PathValue("name"))
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	backups, err := backup.List(summary.Name)
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, backups)
-}
-
-// handleCreateBackup respalda el mundo ahora. con el servidor corriendo el
-// mundo puede estar a medio guardar, asi que solo se permite detenido
-func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
-	summary, err := s.idle(r.PathValue("name"))
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	job, err := s.lockedJob(summary, "backup", languageOf(r), func(func(JobProgress)) error {
-		name, err := s.backupManager(summary).Create()
-		if err != nil {
-			return i18n.Wrap(err, "backup.failed", i18n.Params{"error": err})
-		}
-		if name == "" {
-			return i18n.NewError("backup.no_world", nil)
-		}
-		return nil
-	})
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusAccepted, job)
-}
-
-func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
-	summary, err := s.idle(r.PathValue("name"))
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	file := r.PathValue("file")
-	if _, err := backup.Path(summary.Name, file); err != nil {
-		writeError(w, r, err)
-		return
-	}
-	job, err := s.lockedJob(summary, "restore", languageOf(r), func(func(JobProgress)) error {
-		_, err := s.backupManager(summary).Restore(file)
-		return err
-	})
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusAccepted, job)
-}
-
-func (s *Server) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
-	summary, err := instance.Get(r.PathValue("name"))
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	if err := backup.Delete(summary.Name, r.PathValue("file")); err != nil {
-		writeError(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (s *Server) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
-	summary, err := instance.Get(r.PathValue("name"))
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	file := r.PathValue("file")
-	path, err := backup.Path(summary.Name, file)
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	w.Header().Set("Content-Disposition", `attachment; filename="`+summary.Name+"-"+file+`"`)
-	w.Header().Set("Content-Type", "application/zip")
-	http.ServeFile(w, r, path)
 }
 
 type addonsView struct {

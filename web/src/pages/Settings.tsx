@@ -134,8 +134,6 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
   const { t } = useTranslation()
   const [javaPath, setJavaPath] = useState(settings.javaPath)
   const [ram, setRam] = useState(settings.ramGB)
-  const [retention, setRetention] = useState(settings.backupRetentionDays)
-  const [keepMin, setKeepMin] = useState(settings.backupKeepMin)
   const [language, setLanguage] = useState(settings.language)
   const [updateCheck, setUpdateCheck] = useState(!settings.disableUpdateCheck)
   const [error, setError] = useState<unknown>(null)
@@ -150,8 +148,6 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
         await api.updateGlobalSettings({
           javaPath,
           ramGB: ram,
-          backupRetentionDays: retention,
-          backupKeepMin: keepMin,
           language,
           disableUpdateCheck: !updateCheck,
         }),
@@ -198,14 +194,6 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
             <span id="global-ram-hint" className="muted small">
               {t('global.ramGBHint')}
             </span>
-          </div>
-          <div className="form-row">
-            <label htmlFor="retention">{t('global.retention')}</label>
-            <input id="retention" type="number" min={1} className="field" value={retention} onChange={(e) => setRetention(Number(e.target.value))} />
-          </div>
-          <div className="form-row">
-            <label htmlFor="keep-min">{t('global.keepMin')}</label>
-            <input id="keep-min" type="number" min={0} className="field" value={keepMin} onChange={(e) => setKeepMin(Number(e.target.value))} />
           </div>
           <div className="form-row">
             <label htmlFor="cli-language">{t('global.cliLanguage')}</label>

@@ -122,7 +122,7 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 
 	fake := newFakeServers()
 	cfg := &config.Config{
-		JavaPath: "java", JarName: "server.jar", RAMGB: 4, BackupRetentionDays: 7, BackupKeepMin: 3,
+		JavaPath: "java", JarName: "server.jar", RAMGB: 4,
 		PlayitPath: filepath.Join(t.TempDir(), "playit.exe"), NgrokPath: filepath.Join(t.TempDir(), "ngrok.exe"),
 	}
 	panel, err := NewServer(config.NewStore(cfg, ""), "v-test", fake, filepath.Join(t.TempDir(), "panel_auth.json"))
@@ -208,7 +208,7 @@ func (c *client) loginAsAdmin(panel *Server) {
 
 func TestEveryWebCodeIsTranslated(t *testing.T) {
 	extra := []string{
-		"loader_version.unavailable", "settings.java_empty", "settings.global_ram_invalid", "settings.retention_invalid",
+		"loader_version.unavailable", "settings.java_empty", "settings.global_ram_invalid",
 		"settings.language_invalid", "settings.save_failed", "tool.unknown", "tool.download_failed",
 	}
 	for _, code := range append(webCodes, extra...) {
@@ -629,8 +629,6 @@ func TestGlobalSettings(t *testing.T) {
 	for code, patch := range map[string]map[string]any{
 		"settings.global_ram_invalid": {"ramGB": 0},
 		"settings.java_empty":         {"javaPath": "  "},
-		"settings.retention_invalid":  {"backupRetentionDays": 0},
-		"settings.keep_min_invalid":   {"backupKeepMin": -1},
 		"settings.language_invalid":   {"language": "fr"},
 	} {
 		if status, body := c.do("PATCH", "/api/settings", patch); status != http.StatusBadRequest || errorCode(body) != code {

@@ -32,8 +32,8 @@ func recoverLoaderInstall(reader *bufio.Reader, dir string) bool {
 		return false
 	}
 
-	// se completa encima de lo que hubiera, para no perder la RAM, el tunel o el
-	// minimo de backups que la instancia ya tuviera configurados
+	// se completa encima de lo que hubiera, para no perder la RAM o el
+	// tunel que la instancia ya tuviera configurados
 	if detected.LoaderType != "" {
 		meta.LoaderType = detected.LoaderType
 		meta.LoaderVersion = detected.LoaderVersion

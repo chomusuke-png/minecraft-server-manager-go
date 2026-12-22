@@ -44,65 +44,6 @@ func decode(reader io.Reader) map[string]any {
 	return decoded
 }
 
-func TestBackupsEndpoints(t *testing.T) {
-	panel, fake, c := setup(t)
-	c.loginAsAdmin(panel)
-	c.do("POST", "/api/instances", map[string]any{"name": "mi_server"})
-
-	_, body := c.do("POST", "/api/instances/mi_server/backups?lang=en", nil)
-	job := waitJob(t, c, body["id"].(string), "failed")
-	if job["error"].(map[string]any)["code"] != "backup.no_world" {
-		t.Errorf("sin mundo deberia avisar, got %v", job["error"])
-	}
-
-	world := filepath.Join(instance.Dir("mi_server"), "world", "level.dat")
-	os.MkdirAll(filepath.Dir(world), 0755)
-	os.WriteFile(world, []byte("original"), 0644)
-
-	_, body = c.do("POST", "/api/instances/mi_server/backups", nil)
-	waitJob(t, c, body["id"].(string), "succeeded")
-
-	list := c.list("/api/instances/mi_server/backups")
-	if len(list) != 1 {
-		t.Fatalf("got %v", list)
-	}
-	name := list[0]["name"].(string)
-
-	resp, err := c.http.Get(c.base + "/api/instances/mi_server/backups/" + name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "application/zip" ||
-		!strings.Contains(resp.Header.Get("Content-Disposition"), "mi_server-"+name) {
-		t.Errorf("descarga: %d %v", resp.StatusCode, resp.Header)
-	}
-
-	os.WriteFile(world, []byte("roto"), 0644)
-	_, body = c.do("POST", "/api/instances/mi_server/backups/"+name+"/restore", nil)
-	waitJob(t, c, body["id"].(string), "succeeded")
-	if got, _ := os.ReadFile(world); string(got) != "original" {
-		t.Errorf("no restauro: %q", got)
-	}
-	if list := c.list("/api/instances/mi_server/backups"); len(list) != 2 {
-		t.Errorf("deberia quedar tambien el backup de seguridad, got %v", list)
-	}
-
-	if status, body := c.do("POST", "/api/instances/mi_server/backups/..%2F..%2Fconfig.json/restore", nil); status == http.StatusAccepted {
-		t.Errorf("no deberia aceptar un nombre raro: %v", body)
-	}
-
-	fake.states["mi_server"] = supervisor.StateRunning
-	if status, body := c.do("POST", "/api/instances/mi_server/backups", nil); status != http.StatusConflict || errorCode(body) != codeInstanceBusy {
-		t.Errorf("con el servidor corriendo no deberia respaldar: %d %v", status, body)
-	}
-	delete(fake.states, "mi_server")
-
-	if status, _ := c.do("DELETE", "/api/instances/mi_server/backups/"+name, nil); status != http.StatusNoContent {
-		t.Errorf("got %d", status)
-	}
-}
-
 func TestAddonsEndpoints(t *testing.T) {
 	panel, fake, c := setup(t)
 	c.loginAsAdmin(panel)
@@ -224,7 +165,7 @@ func TestPanelRespectsTheConsoleLock(t *testing.T) {
 	if _, body := c.do("GET", "/api/instances/mi_server", nil); body["lockedBy"] != "cli" {
 		t.Errorf("la vista deberia decir que la usa el menu de consola, got %v", body["lockedBy"])
 	}
-	for _, path := range []string{"/api/instances/mi_server/install", "/api/instances/mi_server/backups", "/api/instances/mi_server/java/repair"} {
+	for _, path := range []string{"/api/instances/mi_server/install", "/api/instances/mi_server/java/repair"} {
 		if status, body := c.do("POST", path+"?lang=en", map[string]any{"loaderType": "paper"}); status != http.StatusConflict || errorCode(body) != "instance.locked_cli" {
 			t.Errorf("%s: got %d %v", path, status, body)
 		}
