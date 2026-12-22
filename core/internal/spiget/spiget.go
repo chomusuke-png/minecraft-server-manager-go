@@ -61,13 +61,30 @@ type Resource struct {
 	Icon struct {
 		Data string `json:"data"`
 	} `json:"icon"`
+	// la ultima
+	Version struct {
+		ID int `json:"id"`
+	} `json:"version"`
 }
 
-const fields = "id,name,tag,testedVersions,external,premium,downloads,file,category,icon"
+// Version es una version publicada en SpigotMC
+type Version struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Released int64  `json:"releaseDate"`
+}
+
+const fields = "id,name,tag,testedVersions,external,premium,downloads,file,category,icon,version"
 
 // Page es la pagina del plugin para abrir en el navegador
 func (r Resource) Page() string {
 	return "https://www.spigotmc.org/resources/" + strconv.Itoa(r.ID) + "/"
+}
+
+// VersionURL baja una version desde el navegador. SpigotMC no deja que lo haga
+// un programa, y Spiget solo guarda la ultima
+func (r Resource) VersionURL(id int) string {
+	return r.Page() + "download?version=" + strconv.Itoa(id)
 }
 
 // IconURL es el icono incrustado, o vacio si no tiene
@@ -149,6 +166,15 @@ func (c *Client) Resource(id int) (Resource, error) {
 	err := c.get("/resources/"+strconv.Itoa(id), url.Values{"fields": {fields}}, &resource)
 	resource.Name = html.UnescapeString(resource.Name)
 	return resource, err
+}
+
+// Versions lista las versiones, de la mas nueva a la mas vieja
+func (c *Client) Versions(id, page int) (versions []Version, more bool, err error) {
+	query := url.Values{
+		"size": {strconv.Itoa(PageSize)}, "page": {strconv.Itoa(page + 1)}, "sort": {"-releaseDate"}, "fields": {"id,name,releaseDate"},
+	}
+	err = c.get("/resources/"+strconv.Itoa(id)+"/versions", query, &versions)
+	return versions, len(versions) == PageSize, err
 }
 
 // Fetch baja la ultima version. va directo a la copia de Spiget: el enlace de

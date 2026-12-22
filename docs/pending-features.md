@@ -29,10 +29,6 @@ La pestaña Complementos ya busca plugins en Hangar y SpigotMC. Falta lo mismo p
 - Mostrar solo lo compatible con la versión y el loader de la instancia.
 - Instalar en un clic, junto con las dependencias obligatorias.
 
-## Actualizar plugins
-
-Avisar cuando hay una versión nueva de un plugin instalado y poder actualizarlo.
-
 ## Tareas programadas
 
 Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:

@@ -1,9 +1,10 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type AddonAction, type AddonKind, type Addons, type Instance, type PropertyEntry } from '../api'
+import { api, type AddonAction, type AddonKind, type Addons, type Instance, type PluginAddon, type PropertyEntry } from '../api'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
 import { PluginSearch } from '../components/PluginSearch'
+import { PluginVersions } from '../components/PluginVersions'
 import { ErrorAlert } from '../components/ui'
 import { AddonBulk } from './AddonBulk'
 
@@ -13,8 +14,11 @@ export function AddonsTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [addons, setAddons] = useState<Addons | null>(null)
   const [error, setError] = useState<unknown>(null)
-  const [searching, setSearching] = useState(false)
-  const closeSearch = useCallback(() => setSearching(false), [])
+  // lo que se busca, o null si el buscador esta cerrado
+  const [searching, setSearching] = useState<string | null>(null)
+  const [changing, setChanging] = useState<PluginAddon | null>(null)
+  const closeSearch = useCallback(() => setSearching(null), [])
+  const closeVersions = useCallback(() => setChanging(null), [])
   const locked = isActive(instance.status.state) || instance.job?.state === 'running'
 
   const load = useCallback(() => api.addons(instance.name).then(setAddons, setError), [instance.name])
@@ -45,10 +49,21 @@ export function AddonsTab({ instance }: { instance: Instance }) {
           onChange={setAddons}
           onError={setError}
           onReload={load}
-          onSearch={kind === 'plugins' && addons.pluginSearch ? () => setSearching(true) : undefined}
+          onSearch={kind === 'plugins' && addons.pluginSearch ? () => setSearching('') : undefined}
+          // sin saber de donde salio, se busca por su nombre
+          onVersion={kind === 'plugins' && addons.pluginSearch ? (plugin) => (plugin.origin ? setChanging(plugin) : setSearching(plugin.title ?? '')) : undefined}
         />
       ))}
-      {searching && <PluginSearch instance={instance} onInstalled={load} onClose={closeSearch} />}
+      {searching !== null && <PluginSearch instance={instance} initial={searching} onInstalled={load} onClose={closeSearch} />}
+      {changing?.origin && (
+        <PluginVersions
+          instance={instance}
+          plugin={{ ...changing.origin, title: changing.title ?? changing.name }}
+          current={changing.version ?? ''}
+          onInstalled={load}
+          onClose={closeVersions}
+        />
+      )}
     </>
   )
 }
@@ -62,6 +77,7 @@ function AddonList({
   onError,
   onReload,
   onSearch,
+  onVersion,
 }: {
   instance: Instance
   kind: AddonKind
@@ -71,6 +87,7 @@ function AddonList({
   onError: (error: unknown) => void
   onReload: () => Promise<void>
   onSearch?: () => void
+  onVersion?: (plugin: PluginAddon) => void
 }) {
   const { t, i18n } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
@@ -163,6 +180,20 @@ function AddonList({
                   {addon.enabled ? t('addons.enabled') : t('addons.disabled')}
                 </span>
                 <span className="muted small">{formatBytes(addon.size, i18n.language)}</span>
+                {onVersion && addon.version && (
+                  <button
+                    type="button"
+                    className="btn btn-small addon-version"
+                    disabled={working || instance.job?.state === 'running'}
+                    onClick={() => onVersion(addon)}
+                    aria-label={t('versions.changeName', { name: addon.title, version: addon.version })}
+                    title={t('versions.change')}
+                  >
+                    {/* sin la compilacion, que algunos agregan al final */}
+                    <span>{addon.version.split('+')[0]}</span>
+                    <PixelIcon name="down" />
+                  </button>
+                )}
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     type="button"

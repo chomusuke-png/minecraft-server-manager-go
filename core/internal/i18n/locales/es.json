@@ -109,6 +109,8 @@
     "plugin.dependency_unavailable": "{name} necesita {dependency}, que no se puede bajar de Hangar para Minecraft {version}. Instálalo primero.",
     "plugin.needs_first": "{name} necesita otros plugins para funcionar: {needed}. Instálalos primero.",
     "plugin.not_a_plugin": "{name} no trae un plugin que este servidor pueda cargar.",
+    "plugin.stop_first": "Detén el servidor para cambiar la versión de {name}.",
+    "plugin.old_version": "SpigotMC solo deja bajar esa versión desde el navegador. Descárgala de su página y súbela aquí.",
     "plugin.install_failed": "No se pudo instalar el plugin: {error}",
     "addon.name_invalid": "Nombre de archivo inválido: {name}. Tiene que ser un .jar.",
     "addon.bulk_failed": "No se pudo con estos archivos: {files}. El primer error: {error}",

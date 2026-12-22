@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/supervisor"
 )
 
 func pluginJar(name string) []byte {
@@ -38,6 +39,8 @@ type fakePlugin struct {
 	// solo hay version de prueba
 	snapshot bool
 	needs    []map[string]any
+	// una version anterior, con ID 100 + el del proyecto
+	old bool
 }
 
 func fakeHangar(t *testing.T, panel *Server, plugins ...fakePlugin) *[]string {
@@ -81,11 +84,23 @@ func fakeHangar(t *testing.T, panel *Server, plugins ...fakePlugin) *[]string {
 			if p.external {
 				download = map[string]any{"downloadUrl": nil, "fileInfo": nil, "externalUrl": "https://otro.sitio/x.jar"}
 			}
-			versions := []any{map[string]any{"name": "1.0", "downloads": map[string]any{"PAPER": download}, "pluginDependencies": map[string]any{"PAPER": p.needs}}}
-			if r.URL.Query().Get("platformVersion") != "1.21.1" || p.snapshot && r.URL.Query().Get("channel") == "Release" {
+			versions := []any{map[string]any{"id": p.id, "name": "1.0", "platformDependencies": map[string]any{"PAPER": []string{"1.21.1"}}, "downloads": map[string]any{"PAPER": download}, "pluginDependencies": map[string]any{"PAPER": p.needs}}}
+			if p.old && r.URL.Query().Get("platformVersion") == "" {
+				versions = append(versions, map[string]any{"id": 100 + p.id, "name": "0.9"})
+			}
+			if version := r.URL.Query().Get("platformVersion"); version != "1.21.1" && version != "" || p.snapshot && r.URL.Query().Get("channel") == "Release" {
 				versions = nil
 			}
 			reply(w, map[string]any{"result": versions})
+		})
+		oldJar := pluginJar(p.name)
+		oldSum := sha256.Sum256(oldJar)
+		mux.HandleFunc(fmt.Sprintf("GET /cdn/%s-viejo.jar", p.name), func(w http.ResponseWriter, _ *http.Request) { w.Write(oldJar) })
+		mux.HandleFunc(fmt.Sprintf("GET /projects/%d/versions/%d", p.id, 100+p.id), func(w http.ResponseWriter, _ *http.Request) {
+			reply(w, map[string]any{"id": 100 + p.id, "name": "0.9", "downloads": map[string]any{"PAPER": map[string]any{
+				"downloadUrl": server.URL + "/cdn/" + p.name + "-viejo.jar",
+				"fileInfo":    map[string]any{"name": p.name + "-0.9.jar", "sizeBytes": len(oldJar), "sha256Hash": hex.EncodeToString(oldSum[:])},
+			}}})
 		})
 	}
 	return &asked
@@ -239,7 +254,7 @@ func fakeSpigot(t *testing.T, panel *Server) {
 		"4":     jar("../../Malo", ""),
 	}
 	resource := func(id int, name, kind string, extra map[string]any) map[string]any {
-		all := map[string]any{"id": id, "name": name, "testedVersions": []string{"1.21"}, "file": map[string]any{"type": kind}, "downloads": 1000 - id%1000, "category": map[string]any{"id": 4}}
+		all := map[string]any{"id": id, "name": name, "version": map[string]any{"id": 50}, "testedVersions": []string{"1.21"}, "file": map[string]any{"type": kind}, "downloads": 1000 - id%1000, "category": map[string]any{"id": 4}}
 		maps.Copy(all, extra)
 		return all
 	}
@@ -267,6 +282,9 @@ func fakeSpigot(t *testing.T, panel *Server) {
 				json.NewEncoder(w).Encode(resource)
 			}
 		}
+	})
+	mux.HandleFunc("GET /resources/{id}/versions", func(w http.ResponseWriter, _ *http.Request) {
+		json.NewEncoder(w).Encode([]map[string]any{{"id": 50, "name": "2.0", "releaseDate": 1786048680}, {"id": 40, "name": "1.0", "releaseDate": 1717934460}})
 	})
 	mux.HandleFunc("GET /cdn/{file}", func(w http.ResponseWriter, r *http.Request) {
 		w.Write(jars[strings.TrimSuffix(r.PathValue("file"), ".jar")])
@@ -332,5 +350,90 @@ func TestInstallingFromSpigot(t *testing.T) {
 	}
 	if status, _ := c.do("POST", "/api/instances/mia/plugins/otro/1/install", nil); status != http.StatusBadRequest {
 		t.Errorf("got %d", status)
+	}
+}
+
+func TestChoosingAPluginVersion(t *testing.T) {
+	panel, c, dir := setupPlugins(t, "paper")
+	fakeHangar(t, panel, fakePlugin{id: 1, name: "Uno", old: true})
+	list := func(query string) []any {
+		_, body := c.do("GET", "/api/instances/mia/plugins/hangar/1/versions"+query, nil)
+		return body["versions"].([]any)
+	}
+	if got := list(""); len(got) != 1 {
+		t.Errorf("sin pedir todas solo van las que sirven: %v", got)
+	}
+	got := list("?all=1")
+	if old := got[1].(map[string]any); len(got) != 2 || old["id"] != 101.0 || old["compatible"] != false || got[0].(map[string]any)["compatible"] != true {
+		t.Errorf("got %v", got)
+	}
+
+	c.installPlugin(1)
+	c.do("PATCH", "/api/instances/mia/addons/plugins/Uno-1.0.jar", map[string]any{"enabled": false})
+	older := func() map[string]any { return c.installFrom("/api/instances/mia/plugins/hangar/1/install?version=101") }
+
+	fake := panel.servers.(*fakeServers)
+	fake.setState("mia", supervisor.StateRunning)
+	if job := older(); jobError(job) != codePluginStopFirst || installedFiles(dir) != "Uno-1.0.jar.disabled" {
+		t.Errorf("con el servidor andando no deberia cambiarlo: %v %s", job, installedFiles(dir))
+	}
+	fake.setState("mia", supervisor.StateStopped)
+	if job := older(); job["state"] != "succeeded" || installedFiles(dir) != "Uno-0.9.jar.disabled" {
+		t.Errorf("deberia reemplazarlo y dejarlo desactivado: %v %s", job, installedFiles(dir))
+	}
+
+	_, body := c.do("GET", "/api/instances/mia/addons", nil)
+	plugin := body["plugins"].([]any)[0].(map[string]any)
+	if origin, _ := plugin["origin"].(map[string]any); plugin["title"] != "Uno" || origin["source"] != "hangar" || origin["id"] != 1.0 {
+		t.Errorf("got %v", plugin)
+	}
+	if status, _ := c.do("POST", "/api/instances/mia/plugins/hangar/1/install?version=x", nil); status != http.StatusBadRequest {
+		t.Errorf("got %d", status)
+	}
+}
+
+func TestOldSpigotVersionsAreOnlyLinked(t *testing.T) {
+	panel, c, dir := setupPlugins(t, "paper")
+	fakeSpigot(t, panel)
+	_, body := c.do("GET", "/api/instances/mia/plugins/spigot/28140/versions", nil)
+	versions := body["versions"].([]any)
+	if last, old := versions[0].(map[string]any), versions[1].(map[string]any); last["url"] != nil || old["url"] != "https://www.spigotmc.org/resources/28140/download?version=40" {
+		t.Errorf("got %v", versions)
+	}
+	path := "/api/instances/mia/plugins/spigot/28140/install?version="
+	if job := c.installFrom(path + "40"); jobError(job) != codePluginOldVersion || installedFiles(dir) != "" {
+		t.Errorf("got %v", job)
+	}
+	c.installFrom(path + "50")
+	// elegir la misma la vuelve a poner
+	if job := c.installFrom(path + "50"); job["state"] != "succeeded" || installedFiles(dir) != "LuckPerms.jar" {
+		t.Errorf("got %v %s", job, installedFiles(dir))
+	}
+}
+
+func TestPluginFilters(t *testing.T) {
+	panel, c, _ := setupPlugins(t, "paper")
+	fakeSpigot(t, panel)
+	titles := func(filters string) string {
+		_, body := c.do("GET", "/api/instances/mia/plugins/search?q=a+b"+filters, nil)
+		var got []string
+		for _, item := range body["hits"].([]any) {
+			got = append(got, item.(map[string]any)["title"].(string))
+		}
+		return strings.Join(got, " ")
+	}
+	cases := map[string]string{
+		"&source=hangar":            "ViaVersion",
+		"&source=spigot&external=0": "LuckPerms & m\u00e1s Tienda Vacio Malo",
+		"&compatible=1&external=0":  "Tienda Vacio Malo ViaVersion",
+	}
+	for filters, want := range cases {
+		if got := titles(filters); got != want {
+			t.Errorf("%s: got %s, want %s", filters, got, want)
+		}
+	}
+	panel.spiget.API = "http://127.0.0.1:1"
+	if status, _ := c.do("GET", "/api/instances/mia/plugins/search?source=spigot", nil); status != http.StatusBadGateway {
+		t.Errorf("si falla el unico sitio pedido es un error: %d", status)
 	}
 }

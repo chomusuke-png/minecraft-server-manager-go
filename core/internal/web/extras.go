@@ -46,9 +46,34 @@ func watchDownloads(report func(JobProgress), dirs ...string) func() {
 	})
 }
 
+// addonView suma a un plugin su version y de donde se instalo
+type addonView struct {
+	mods.Addon
+	Title   string       `json:"title,omitempty"`
+	Version string       `json:"version,omitempty"`
+	Origin  *mods.Origin `json:"origin,omitempty"`
+}
+
+func pluginViews(dir string, list []mods.Addon) []addonView {
+	byJar := map[string]mods.Plugin{}
+	for _, plugin := range mods.InstalledPlugins(dir) {
+		byJar[plugin.Jar] = plugin
+	}
+	origins := mods.Origins(dir)
+	views := make([]addonView, len(list))
+	for i, addon := range list {
+		plugin := byJar[addon.Name]
+		views[i] = addonView{Addon: addon, Title: plugin.Name, Version: plugin.Version}
+		if origin, known := origins[strings.ToLower(plugin.Name)]; known {
+			views[i].Origin = &origin
+		}
+	}
+	return views
+}
+
 type addonsView struct {
 	Kinds   []mods.Kind  `json:"kinds"`
-	Plugins []mods.Addon `json:"plugins"`
+	Plugins []addonView  `json:"plugins"`
 	Mods    []mods.Addon `json:"mods"`
 	// si se pueden buscar plugins para esta instancia
 	PluginSearch bool `json:"pluginSearch"`
@@ -64,7 +89,7 @@ func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
 	if summary.Meta != nil {
 		loader = summary.Meta.LoaderType
 	}
-	view := addonsView{Kinds: mods.KindsFor(loader), Plugins: []mods.Addon{}, Mods: []mods.Addon{}}
+	view := addonsView{Kinds: mods.KindsFor(loader), Plugins: []addonView{}, Mods: []mods.Addon{}}
 	view.PluginSearch = canSearchPlugins(summary.Meta)
 	if view.Kinds == nil {
 		view.Kinds = []mods.Kind{}
@@ -76,7 +101,7 @@ func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if kind == mods.KindPlugins {
-			view.Plugins = list
+			view.Plugins = pluginViews(summary.Dir, list)
 		} else {
 			view.Mods = list
 		}

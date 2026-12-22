@@ -286,6 +286,11 @@ select.field { appearance: auto; }
 .addon-names { max-height: 40vh; margin: 0; padding: 8px 12px 8px 30px; overflow-y: auto; overflow-wrap: anywhere; }
 
 /* buscador de plugins */
+.plugin-filters { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
+.plugin-filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; }
+.plugin-filter-menu > .btn { justify-content: flex-start; }
+.addon-version > span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.addon-version .pixel-icon { width: 9px; height: 9px; filter: none; }
 .plugin-list { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }
 .plugin-list > .btn { align-self: center; flex-shrink: 0; margin: 6px 0; }
 .plugin-row { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; }

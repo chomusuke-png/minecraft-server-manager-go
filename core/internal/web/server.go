@@ -133,6 +133,7 @@ func (s *Server) routes() {
 	handle("GET /api/instances/{name}/addons", on(permAddons), s.handleListAddons)
 	handle("POST /api/instances/{name}/addons/{kind}", on(permAddons), s.handleUploadAddon)
 	handle("GET /api/instances/{name}/plugins/search", on(permAddons), s.handleSearchPlugins)
+	handle("GET /api/instances/{name}/plugins/{source}/{project}/versions", on(permAddons), s.handlePluginVersions)
 	handle("POST /api/instances/{name}/plugins/{source}/{project}/install", on(permAddons), s.handleInstallPlugin)
 	handle("POST /api/instances/{name}/addons/{kind}/bulk", on(permAddons), s.handleBulkAddons)
 	handle("PATCH /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleToggleAddon)

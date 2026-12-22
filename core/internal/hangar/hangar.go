@@ -77,19 +77,31 @@ type Download struct {
 		SHA256 string `json:"sha256Hash"`
 	} `json:"fileInfo"`
 	URL string `json:"downloadUrl"`
+	// el otro sitio
+	External string `json:"externalUrl"`
 }
 
 type Version struct {
-	Name    string `json:"name"`
+	ID      int       `json:"id"`
+	Name    string    `json:"name"`
+	Created time.Time `json:"createdAt"`
 	Channel struct {
+		Name  string   `json:"name"`
 		Flags []string `json:"flags"`
 	} `json:"channel"`
+	// las versiones de Minecraft en que dice funcionar
+	Platforms          map[string][]string     `json:"platformDependencies"`
 	Downloads          map[string]Download     `json:"downloads"`
 	PluginDependencies map[string][]Dependency `json:"pluginDependencies"`
 }
 
 func (v Version) Download() Download {
 	return v.Downloads[platform]
+}
+
+// Supports dice si declara funcionar en esa version de Minecraft
+func (v Version) Supports(mcVersion string) bool {
+	return slices.Contains(v.Platforms[platform], mcVersion)
 }
 
 func (v Version) Dependencies() []Dependency {
@@ -134,6 +146,30 @@ func (c *Client) Search(text, mcVersion string, offset int) (Results, error) {
 func (c *Client) Project(id int) (Project, error) {
 	var project Project
 	return project, c.get("/projects/"+strconv.Itoa(id), nil, &project)
+}
+
+// VersionsPageSize es lo mas que devuelve Hangar de una vez
+const VersionsPageSize = 25
+
+// Versions lista las versiones de un proyecto, de la mas nueva a la mas vieja.
+// con mcVersion, solo las que la declaran
+func (c *Client) Versions(id int, mcVersion string, page int) (versions []Version, more bool, err error) {
+	query := url.Values{"platform": {platform}, "limit": {strconv.Itoa(VersionsPageSize)}, "offset": {strconv.Itoa(page * VersionsPageSize)}}
+	if mcVersion != "" {
+		query.Set("platformVersion", mcVersion)
+	}
+	var found struct {
+		Versions   []Version  `json:"result"`
+		Pagination pagination `json:"pagination"`
+	}
+	err = c.get("/projects/"+strconv.Itoa(id)+"/versions", query, &found)
+	return found.Versions, (page+1)*VersionsPageSize < found.Pagination.Count, err
+}
+
+// Version trae una version de un proyecto por su ID
+func (c *Client) Version(project, id int) (Version, error) {
+	var version Version
+	return version, c.get("/projects/"+strconv.Itoa(project)+"/versions/"+strconv.Itoa(id), nil, &version)
 }
 
 // Latest elige la version de un proyecto para una version de Minecraft: la
