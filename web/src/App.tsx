@@ -3,6 +3,7 @@ import type { Me, UpdateInfo } from './api'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
+import { PixelIcon } from './components/PixelIcon'
 import { ErrorAlert } from './components/ui'
 import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
@@ -87,6 +88,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const { t } = useTranslation()
   const { username, admin, version } = useSession()
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  // solo cuenta en pantallas angostas: en las demas el menu esta siempre a la vista
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     // actualizar el programa es cosa del administrador
@@ -100,7 +103,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
 
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label={t('nav.main')}>
+      <nav className="sidebar" aria-label={t('nav.main')} onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}>
         <div className="brand">
           <img src="/icon.png" alt="" width="40" height="40" />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -109,31 +112,43 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             </span>
             <span className="muted small">{t('app.subtitle')}</span>
           </div>
-        </div>
-        <div className="nav">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? 'slot active' : '')}>
-            {t('nav.servers')}
-          </NavLink>
-          {admin && (
-            <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
-              {t('nav.users')}
-            </NavLink>
-          )}
-          <NavLink to="/settings" className={({ isActive }) => (isActive ? 'slot active' : '')}>
-            {t('nav.settings')}
-          </NavLink>
-        </div>
-        <div className="panel" style={{ marginTop: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span>{username}</span>
-          <button type="button" className="btn btn-small" onClick={() => void logout()}>
-            {t('nav.logout')}
+          <button
+            type="button"
+            className="btn btn-icon menu-toggle"
+            aria-label={t('nav.menu')}
+            aria-expanded={menuOpen}
+            aria-controls="sidebar-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <PixelIcon name={menuOpen ? 'close' : 'menu'} />
           </button>
-          <span className="muted small">{version}</span>
-          {update?.newer && (
-            <a className="small" style={{ color: 'var(--yellow)' }} href={update.url} target="_blank" rel="noreferrer">
-              {t('update.available', { latest: update.latest })} · {t('update.download')}
-            </a>
-          )}
+        </div>
+        <div id="sidebar-menu" className="sidebar-menu" data-open={menuOpen}>
+          <div className="nav" onClick={() => setMenuOpen(false)}>
+            <NavLink to="/" end className={({ isActive }) => (isActive ? 'slot active' : '')}>
+              {t('nav.servers')}
+            </NavLink>
+            {admin && (
+              <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
+                {t('nav.users')}
+              </NavLink>
+            )}
+            <NavLink to="/settings" className={({ isActive }) => (isActive ? 'slot active' : '')}>
+              {t('nav.settings')}
+            </NavLink>
+          </div>
+          <div className="panel" style={{ marginTop: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span>{username}</span>
+            <button type="button" className="btn btn-small" onClick={() => void logout()}>
+              {t('nav.logout')}
+            </button>
+            <span className="muted small">{version}</span>
+            {update?.newer && (
+              <a className="small" style={{ color: 'var(--yellow)' }} href={update.url} target="_blank" rel="noreferrer">
+                {t('update.available', { latest: update.latest })} · {t('update.download')}
+              </a>
+            )}
+          </div>
         </div>
       </nav>
       <main className="content">

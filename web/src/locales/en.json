@@ -28,6 +28,7 @@
   "login.local": "Local connection",
   "login.insecure": "Unencrypted connection",
   "nav.main": "Main",
+  "nav.menu": "Menu",
   "nav.servers": "Servers",
   "nav.logout": "Log out",
   "dashboard.title": "Servers",
