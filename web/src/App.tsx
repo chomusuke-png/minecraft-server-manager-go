@@ -104,8 +104,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         <div className="brand">
           <img src="/icon.png" alt="" width="40" height="40" />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span className="shadow" style={{ fontWeight: 700, fontSize: 20 }}>
-              {t('app.short')}
+            <span className="shadow" style={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>
+              {t('app.name')}
             </span>
             <span className="muted small">{t('app.subtitle')}</span>
           </div>

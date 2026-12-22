@@ -11,7 +11,7 @@ import (
 	"minecraft-manager/internal/httpx"
 )
 
-const releasesAPI = "https://api.github.com/repos/chomusuke-png/minecraft-server-manager-go/releases/latest"
+const releasesAPI = "https://api.github.com/repos/chomusuke-png/BlockMachineSM/releases/latest"
 
 type Release struct {
 	Tag string `json:"tag_name"`

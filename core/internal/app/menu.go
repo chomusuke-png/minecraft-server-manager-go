@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	appName      = "MINECRAFT SERVER MANAGER"
+	appName      = "BLOCK MACHINE"
 	appAuthor    = "chomusuke-png (Zumito)"
 	headerWidth  = 90
 	headerMargin = "  "

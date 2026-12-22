@@ -92,7 +92,7 @@ jobs:
           # el index.html del panel va embebido tal cual: si no esta, el
           # binario salio sin frontend
           for archivo in builds/msm-windows-amd64.exe builds/msm-linux-amd64; do
-            if ! grep -q "Minecraft Server Manager</title>" "$archivo"; then
+            if ! grep -q "Block Machine</title>" "$archivo"; then
               echo "$archivo no trae el panel web embebido"
               exit 1
             fi

@@ -40,7 +40,7 @@ func (s *Server) handleFrontend(w http.ResponseWriter, r *http.Request) {
 	app, ok := loadFrontend()
 	if !ok {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("Minecraft Server Manager " + s.version + "\n" +
+		_, _ = w.Write([]byte("Block Machine " + s.version + "\n" +
 			"Este binario se compiló sin el panel. Genera el frontend con \"npm run build\" en web/ y vuelve a compilar.\n"))
 		return
 	}

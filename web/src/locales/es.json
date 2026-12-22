@@ -1,6 +1,5 @@
 {
-  "app.name": "Minecraft Server Manager",
-  "app.short": "MSM",
+  "app.name": "Block Machine",
   "app.subtitle": "Server Manager",
   "common.loading": "Cargando…",
   "common.save": "Guardar",

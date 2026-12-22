@@ -1,10 +1,12 @@
-# Minecraft Server Manager
+# Block Machine
 
-[![CI](https://github.com/chomusuke-png/minecraft-server-manager-go/actions/workflows/ci.yml/badge.svg)](https://github.com/chomusuke-png/minecraft-server-manager-go/actions/workflows/ci.yml)
+[![CI](https://github.com/chomusuke-png/BlockMachineSM/actions/workflows/ci.yml/badge.svg)](https://github.com/chomusuke-png/BlockMachineSM/actions/workflows/ci.yml)
 
 Herramienta de línea de comandos (Windows y Linux) que administra servidores de Minecraft: crea instancias, descarga automáticamente el loader que elijas (Paper, Fabric, Quilt, Forge, NeoForge, Arclight o Vanilla), resuelve el Java correcto para cada versión, reinicia el servidor si se cae, y puede exponerlo a internet con un túnel ([Playit.gg](https://playit.gg) o [ngrok](https://ngrok.com), a elección por instancia) sin que tengas que abrir puertos en tu router.
 
 Además del menú de consola trae un **panel web** (`msm serve`) para manejar todos tus servidores desde el navegador, también desde otro dispositivo: crearlos, instalarlos, arrancarlos, ver su consola en vivo y mandarles comandos.
+
+El ejecutable y los comandos se siguen llamando `msm`, de cuando el programa era Minecraft Server Manager.
 
 Todo está en español e inglés y, por defecto, en el idioma del sistema (inglés si no es ninguno de los dos). En el panel se fija otro en Ajustes → Apariencia; en el menú de consola, con `"language"` en `config.json` o en Ajustes del panel.
 
@@ -46,7 +48,7 @@ Ve a la sección [Releases](../../releases) de este repositorio y descarga el bi
 
 ```
 ==========================================================================================
-  MINECRAFT SERVER MANAGER                                                          v1.4.0
+  BLOCK MACHINE                                                                     v1.4.0
   por chomusuke-png (Zumito)
 ==========================================================================================
 
