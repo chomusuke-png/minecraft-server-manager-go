@@ -340,3 +340,9 @@ select.field { appearance: auto; }
   .file-actions { grid-column: 2 / -1; }
   .file-actions:empty { display: none; }
 }
+
+/* soltar archivos: el aviso tapa la zona y queda a la vista en listas largas.
+   no recibe el mouse, para que los eventos sigan llegando a la zona */
+.drop-zone { position: relative; }
+.drop-hint { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: rgba(0, 0, 0, 0.75); outline: 4px dashed var(--green); outline-offset: -10px; pointer-events: none; }
+.drop-hint > span { position: sticky; top: 40vh; padding: 10px 14px; background: var(--accent); border: 2px solid #000; text-align: center; overflow-wrap: anywhere; }

@@ -1,10 +1,12 @@
-import { type ChangeEvent, Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { api, type FileEntry, type FileText, type Instance } from '../api'
+import { DropHint } from '../components/DropHint'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
 import { ErrorAlert } from '../components/ui'
+import { useFileDrop } from '../components/useFileDrop'
 import { can } from '../session'
 
 const join = (folder: string, name: string) => (folder ? `${folder}/${name}` : name)
@@ -30,6 +32,8 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
   const [entries, setEntries] = useState<FileEntry[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [uploading, setUploading] = useState(false)
+  // carpetas que se soltaron: no se pueden subir
+  const [skipped, setSkipped] = useState<string[]>([])
   const input = useRef<HTMLInputElement>(null)
   const manage = can(instance, 'files.manage')
   const busy = instance.job?.state === 'running'
@@ -41,9 +45,10 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
     void load()
   }, [load])
 
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ''
+  const drop = useFileDrop(manage && !uploading && !busy, (files, folders) => void upload(files, folders))
+
+  async function upload(files: File[], folders: string[] = []) {
+    setSkipped(folders)
     if (files.length === 0) return
     // Windows no distingue mayusculas: se avisa igual aunque cambien
     const taken = new Set((entries ?? []).map((entry) => entry.name.toLowerCase()))
@@ -76,14 +81,25 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
   const parts = folder ? folder.split('/') : []
 
   return (
-    <section className="panel">
+    <section className="panel drop-zone" {...drop.zone}>
+      {drop.over && <DropHint text={t('files.drop', { folder: join(instance.name, folder && `${folder}/`) })} />}
       <div className="grass-edge" />
       <div className="section">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <h2>{t('files.title')}</h2>
           {manage && (
             <div>
-              <input ref={input} type="file" multiple hidden onChange={(e) => void upload(e)} />
+              <input
+                ref={input}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? [])
+                  e.target.value = ''
+                  void upload(files)
+                }}
+              />
               <button type="button" className="btn btn-green btn-small" disabled={uploading || busy} onClick={() => input.current?.click()}>
                 {t(uploading ? 'addons.uploading' : 'files.upload')}
               </button>
@@ -106,6 +122,11 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
         </nav>
 
         {manage && active && <div className="alert alert-warn">{t('files.stopToDelete')}</div>}
+        {skipped.length > 0 && (
+          <div className="alert alert-warn" role="status">
+            {t('files.noFolders', { names: skipped.join(', ') })}
+          </div>
+        )}
         <ErrorAlert error={error} />
         {!entries && !error && <p className="muted" style={{ margin: 0 }}>{t('common.loading')}</p>}
         {entries?.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('files.empty')}</p>}

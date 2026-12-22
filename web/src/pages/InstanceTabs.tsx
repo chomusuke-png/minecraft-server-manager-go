@@ -1,11 +1,13 @@
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type AddonAction, type AddonKind, type Addons, type Instance, type PluginAddon, type PropertyEntry } from '../api'
+import { DropHint } from '../components/DropHint'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
 import { PluginSearch } from '../components/PluginSearch'
 import { PluginVersions } from '../components/PluginVersions'
 import { ErrorAlert } from '../components/ui'
+import { useFileDrop } from '../components/useFileDrop'
 import { AddonBulk } from './AddonBulk'
 
 // AddonsTab maneja plugins y mods. subir se puede con el servidor andando
@@ -92,6 +94,8 @@ function AddonList({
   const { t, i18n } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  // lo que se solto y no es un .jar
+  const [skipped, setSkipped] = useState<string[]>([])
   const [marked, setMarked] = useState<string[]>([])
   const [working, setWorking] = useState(false)
   // los que ya no estan dejan de contar
@@ -120,9 +124,12 @@ function AddonList({
     setWorking(false)
   }
 
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ''
+  const canUpload = !uploading && instance.job?.state !== 'running'
+  const drop = useFileDrop(canUpload, (files, folders) => void upload(files, folders))
+
+  async function upload(chosen: File[], folders: string[] = []) {
+    const files = chosen.filter((file) => /\.jar$/i.test(file.name))
+    setSkipped([...folders, ...chosen.filter((file) => !files.includes(file)).map((file) => file.name)])
     if (files.length === 0) return
     setUploading(true)
     await run(() => api.uploadAddons(instance.name, kind, files))
@@ -130,7 +137,8 @@ function AddonList({
   }
 
   return (
-    <section className="panel">
+    <section className="panel drop-zone" {...drop.zone}>
+      {drop.over && <DropHint text={t(`addons.drop.${kind}`)} />}
       <div className="grass-edge" />
       <div className="section">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -141,11 +149,22 @@ function AddonList({
                 {t('plugins.search')}
               </button>
             )}
-            <input ref={input} type="file" accept=".jar" multiple hidden onChange={(e) => void upload(e)} />
+            <input
+              ref={input}
+              type="file"
+              accept=".jar"
+              multiple
+              hidden
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                e.target.value = ''
+                void upload(files)
+              }}
+            />
             <button
               type="button"
               className="btn btn-green btn-small"
-              disabled={uploading || instance.job?.state === 'running'}
+              disabled={!canUpload}
               onClick={() => input.current?.click()}
             >
               {uploading ? t('addons.uploading') : t('addons.upload')}
@@ -155,6 +174,11 @@ function AddonList({
         <p className="muted small" style={{ margin: 0 }}>
           {t('addons.hint')} {kind === 'mods' && t('addons.modsHint')}
         </p>
+        {skipped.length > 0 && (
+          <div className="alert alert-warn" role="status">
+            {t('addons.onlyJar', { names: skipped.join(', ') })}
+          </div>
+        )}
         {addons.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('addons.empty')}</p>}
         {addons.length > 0 && (
           <div className="file-list">
