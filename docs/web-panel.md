@@ -1,0 +1,89 @@
+# El panel web
+
+Se abre con `msm serve` y queda en `http://127.0.0.1:8080`. Los servidores que inicies desde él siguen corriendo mientras el panel esté abierto; `Ctrl+C` en esa consola los detiene a todos guardando los mundos.
+
+Para usarlo desde otro dispositivo, ver [Acceso remoto](remote-access.md).
+
+## Primera vez
+
+La consola muestra un código de un solo uso:
+
+```
+[*] Todavía no hay administrador. Ábrelo en el navegador y usa este código para crearlo: 42fa59c56e24
+```
+
+El navegador te pide ese código, un usuario y una contraseña de al menos 8 caracteres. Así nadie más puede quedarse con el panel si lo abriste a la red antes de crear la cuenta. Esa primera cuenta es la del administrador.
+
+Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y el archivo anterior queda como `panel_auth.json.bak`.
+
+## Servidores
+
+La página principal muestra todas las instancias con su estado, y los totales de jugadores en línea, RAM, CPU y espacio en disco. Desde ahí se inician, detienen y reinician.
+
+**Nueva instancia** es un asistente de cuatro pasos: instancia, servidor, mundo y revisar. Al confirmar instala el servidor, genera `server.properties` y acepta el EULA. Propone un puerto libre y deja poner una semilla. Si cierras la página a la mitad, la instalación sigue, y el asistente retoma desde lo que falte.
+
+## Dentro de una instancia
+
+- **Consola**: la salida en vivo y un campo para mandar comandos. Si falta algo para arrancar, aparece arriba con el botón que lo resuelve.
+- **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
+- **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
+- **Complementos**: plugins y mods, ver [más abajo](#complementos).
+- **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
+- **Instalación**: cambiar el tipo de servidor, la versión de Minecraft o la del loader. La descarga sigue aunque cierres la pestaña.
+- **Ajustes**: el icono (cualquier imagen, el panel la deja en 64×64) y el mensaje del servidor con sus colores, RAM, túnel, puerto, `server.properties` y borrar la instancia. Se puede editar cualquier clave de `server.properties`, y el archivo conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
+
+## Complementos
+
+Se pueden subir plugins y mods (`.jar`), con el botón o arrastrándolos a su lista, activarlos, desactivarlos y borrarlos, de a uno o varios a la vez. Los que subas con el servidor andando se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
+
+En Paper y Arclight también hay un buscador de plugins, que se filtra por sitio, por versión de Minecraft y por los que se instalan sin salir del panel:
+
+| | [Hangar](https://hangar.papermc.io) | [SpigotMC](https://www.spigotmc.org/resources/) |
+|---|---|---|
+| De dónde se baja | De Hangar | De [Spiget](https://spiget.org), una copia de la comunidad, porque SpigotMC no deja que los programas descarguen |
+| Compatibilidad | Solo aparecen los de tu versión de Minecraft | Avisa si el plugin no declara tu versión |
+| Dependencias | Se instalan solas | Te dice cuáles instalar primero |
+| Checksum | Se comprueba | No hay |
+| Versiones | Cualquiera | Solo la última; para las demás da el enlace |
+
+La versión de un plugin ya instalado se cambia con el servidor detenido. Los que solo se descargan desde el sitio de su autor hay que bajarlos de ahí y subirlos.
+
+## Usuarios y permisos
+
+Un administrador puede todo. Desde **Usuarios** arma los roles y crea las demás cuentas, con una contraseña temporal que cada persona cambia al entrar.
+
+Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da uno por instancia. Las instancias donde no tiene rol no le aparecen. Los cambios a un rol se aplican al instante.
+
+| Permiso | |
+|---|---|
+| Iniciar, Detener, Reiniciar | Van por separado. |
+| Ver jugadores y consumo | Quién está conectado, CPU, RAM, tamaño y los eventos. |
+| Leer la consola | Muestra las IP de los jugadores. |
+| Mandar comandos | Incluye dar y quitar OP, y leer la consola. |
+| Expulsar, banear y whitelist | Incluye ver los jugadores. |
+| Cambiar RAM y puerto | |
+| Cambiar el túnel | |
+| Editar `server.properties` | Incluye el icono y el mensaje del servidor. |
+| Instalar versiones y reparar Java | |
+| Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
+| Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |
+| Editar, subir y borrar archivos | **Ejecuta código en la máquina del panel**, porque puede dejar plugins y mods. Incluye verlos. |
+| Borrar la instancia | |
+
+Cualquier rol deja ver la instancia, si está encendida y su dirección. Crear instancias, los ajustes generales y manejar usuarios son solo de los administradores.
+
+### Contraseñas olvidadas
+
+Cada uno cambia la suya en Ajustes → Mi cuenta. Si un usuario la olvida, un administrador le pone otra temporal. Si la olvida un administrador, se recupera desde la consola, incluso con el panel abierto:
+
+```bash
+msm passwd admin
+```
+
+## Apariencia
+
+El idioma y el tema se eligen en Ajustes → Apariencia y se guardan en el navegador. Los temas son Tierra, Pizarra, Cerezo, Océano y Crimson.
+
+También puedes importar uno propio en JSON, con `name`, `base` (`dirt`, `slate`, `cherry`, `ocean` o `crimson`) y `colors`. Los colores que no pongas salen del tema base. Exportar un tema te da la plantilla con todas las claves.
+
+De fondo se puede poner un bloque de Minecraft. Las texturas son de Mojang y no vienen con el programa: un administrador las descarga una vez desde sus servidores oficiales (unos 30 MB) y quedan en `textures/`. Por defecto el bloque acompaña al tema; cada uno puede elegir otro o dejar el color liso.

@@ -1,0 +1,42 @@
+# Configuración
+
+## `config.json`
+
+Se genera al lado del ejecutable la primera vez. Casi todo se puede cambiar también desde Ajustes en el panel, y se aplica la próxima vez que inicies cada servidor.
+
+| Campo | Qué hace |
+|---|---|
+| `java_path` | Java que se usa si una instancia no tiene uno propio. `"java"` usa el que esté en el `PATH`. |
+| `jar_name` | Nombre del jar del servidor dentro de cada instancia. Por defecto `server.jar`. |
+| `ram_gb` | RAM para instancias nuevas, en GB. Por defecto 4. |
+| `playit_path` | Dónde está, o se va a descargar, Playit. |
+| `ngrok_path` | Dónde está, o se va a descargar, ngrok. |
+| `ngrok_authtoken` | Token de tu cuenta de ngrok. Sin él, ninguna instancia puede usar ngrok. |
+| `disable_update_check` | `true` para no buscar versiones nuevas del programa. |
+| `language` | Idioma del programa: `es` o `en`. Vacío sigue el del sistema, o inglés si no es ninguno de los dos. |
+
+El idioma del panel va aparte, en Ajustes → Apariencia. En Linux y macOS el idioma del sistema sale de `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` o `LANG`.
+
+## Archivos que crea el programa
+
+Al lado del ejecutable:
+
+| Archivo | Qué guarda |
+|---|---|
+| `instances/` | Una carpeta por servidor. |
+| `runtimes/` | Los Java descargados. |
+| `textures/` | Los bloques de Minecraft para el fondo del panel. |
+| `panel_users.json`, `panel_sessions.json` | Cuentas, roles y sesiones del panel. |
+| `playit.log`, `playit_registry.json` | Registro de Playit e instancias que lo están usando. |
+
+Dentro de cada instancia, además de los archivos de Minecraft:
+
+| Archivo | Qué guarda |
+|---|---|
+| `instance.json` | Loader, versiones, RAM, Java y túnel. Pisa lo de `config.json`. El puerto va en `server.properties`. |
+| `instance.lock` | Quién está usando la instancia. |
+| `mods_whitelist.txt`, `mods_blacklist.txt` | Mods que nunca, o siempre, se desactivan. Ver [Mods de cliente](automation.md#mods-de-cliente). |
+| `msm_mods.json` | Mods con los que el servidor llegó a encender. |
+| `msm_plugins.json` | De dónde salió cada plugin instalado desde el buscador. |
+| `msm_crash.json` | La última caída, para el aviso del panel. |
+| `ngrok.log` | Registro de ngrok, con la URL pública. |
