@@ -5,7 +5,9 @@ import { ErrorAlert, LanguageSwitch } from '../components/ui'
 
 function AuthFrame({ subtitle, children }: { subtitle: string; children: ReactNode }) {
   const { t } = useTranslation()
-  const secure = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  // por http en la misma maquina nada sale a la red, pero tampoco va cifrado
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  const connection = window.location.protocol === 'https:' ? 'secure' : local ? 'local' : 'insecure'
   return (
     <main className="center-page">
       <div className="center-box">
@@ -20,7 +22,7 @@ function AuthFrame({ subtitle, children }: { subtitle: string; children: ReactNo
         </div>
         {children}
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <span className="muted small shadow">{secure ? t('login.secure') : t('login.insecure')}</span>
+          <span className="muted small shadow">{t(`login.${connection}`)}</span>
           <LanguageSwitch />
         </div>
       </div>

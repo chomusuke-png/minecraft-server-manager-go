@@ -26,6 +26,7 @@
   "login.remember": "Mantener la sesión en este dispositivo",
   "login.submit": "Entrar",
   "login.secure": "Conexión cifrada",
+  "login.local": "Conexión local",
   "login.insecure": "Conexión sin cifrar",
   "nav.main": "Principal",
   "nav.servers": "Servidores",

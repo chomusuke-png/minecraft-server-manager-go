@@ -26,6 +26,7 @@
   "login.remember": "Keep me signed in on this device",
   "login.submit": "Log in",
   "login.secure": "Encrypted connection",
+  "login.local": "Local connection",
   "login.insecure": "Unencrypted connection",
   "nav.main": "Main",
   "nav.servers": "Servers",
