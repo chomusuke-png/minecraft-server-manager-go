@@ -87,7 +87,8 @@ func TestEveryRouteChecksItsPermission(t *testing.T) {
 	}
 
 	// las unicas que se pueden usar sin sesion
-	open := []string{"GET /", "GET /api/health", "GET /api/setup", "POST /api/setup", "POST /api/login", "POST /api/logout"}
+	open := []string{"GET /", "GET /api/health", "GET /api/setup", "POST /api/setup", "POST /api/login", "POST /api/logout",
+		"GET /api/textures/{block}"}
 
 	for pattern, rule := range panel.rules {
 		if slices.Contains(open, pattern) != (rule.level == accessPublic) {

@@ -118,7 +118,7 @@ func (s *Server) handlePlayitStatus(w http.ResponseWriter, r *http.Request) {
 const toolJobPrefix = "tool:"
 
 // handleDownloadTool descarga playit o ngrok donde dice config.json, igual
-// que ofrece el CLI cuando faltan
+// que ofrece el CLI cuando faltan, o las texturas del fondo del panel
 func (s *Server) handleDownloadTool(w http.ResponseWriter, r *http.Request) {
 	tool := r.PathValue("tool")
 	cfg := s.store.Get()
@@ -129,6 +129,8 @@ func (s *Server) handleDownloadTool(w http.ResponseWriter, r *http.Request) {
 		work = func() error { return s.ops.downloadPlayit(cfg.PlayitPath) }
 	case "ngrok":
 		work = func() error { return s.ops.downloadNgrok(cfg.NgrokPath) }
+	case "textures":
+		work = func() error { return s.ops.downloadTextures(s.texturesDir) }
 	default:
 		writeError(w, r, i18n.NewError("tool.unknown", i18n.Params{"tool": tool}))
 		return

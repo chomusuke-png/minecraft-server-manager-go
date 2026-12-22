@@ -5,6 +5,9 @@ playit_registry.json*
 # JDKs descargados por el resolver de Java (~200-330MB cada uno).
 runtimes/
 
+# Texturas de Minecraft para el fondo del panel: son de Mojang, no se suben.
+textures/
+
 # Instancias de servidor: mundos, logs, libraries/ y el jar del loader.
 instances/
 

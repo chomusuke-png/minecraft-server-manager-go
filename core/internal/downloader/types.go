@@ -32,6 +32,10 @@ type MojangVersionDetails struct {
 			URL  string `json:"url"`
 			SHA1 string `json:"sha1"`
 		} `json:"server"`
+		Client struct {
+			URL  string `json:"url"`
+			SHA1 string `json:"sha1"`
+		} `json:"client"`
 	} `json:"downloads"`
 	// el Java que pide Mojang para correr esa version
 	JavaVersion struct {

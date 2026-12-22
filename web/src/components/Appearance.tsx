@@ -12,6 +12,8 @@ import {
   type Theme,
   ThemeError,
 } from '../theme'
+import { applyBackdrop } from '../backdrop'
+import { BackdropPicker } from './BackdropPicker'
 import { LanguageSwitch } from './ui'
 
 // colores que se muestran como muestra en cada tarjeta de tema
@@ -30,6 +32,7 @@ export function AppearanceSettings() {
 
   function choose(id: string) {
     applyTheme(id)
+    applyBackdrop()
     setCurrent(id)
   }
 
@@ -67,6 +70,7 @@ export function AppearanceSettings() {
   function removeSelected() {
     if (!window.confirm(t('appearance.confirmDelete', { name: themeName(selected) }))) return
     deleteTheme(selected.id)
+    applyBackdrop()
     setThemes(allThemes())
     setCurrent(currentThemeId())
     setMessage(null)
@@ -145,6 +149,7 @@ export function AppearanceSettings() {
         <p className="muted small" style={{ margin: 0 }}>
           {t('appearance.formatHint')}
         </p>
+        <BackdropPicker />
       </div>
     </section>
   )

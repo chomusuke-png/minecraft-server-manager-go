@@ -32,6 +32,7 @@ type operations struct {
 	playitStatus     func(cfg *config.Config) playit.Status
 	downloadPlayit   func(path string) error
 	downloadNgrok    func(path string) error
+	downloadTextures func(dir string) error
 	latestRelease    func() (*selfupdate.Release, error)
 }
 
@@ -46,6 +47,7 @@ func defaultOperations() operations {
 		playitStatus:     playit.CurrentStatus,
 		downloadPlayit:   downloadPlayit,
 		downloadNgrok:    ngrok.Download,
+		downloadTextures: downloader.DownloadBlockTextures,
 		latestRelease:    selfupdate.FetchLatest,
 	}
 }

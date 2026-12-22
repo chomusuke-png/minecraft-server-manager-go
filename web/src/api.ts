@@ -186,6 +186,12 @@ export interface PlayitStatus {
   tunnels: number
 }
 
+// los bloques que se pueden poner de fondo
+export interface Textures {
+  installed: boolean
+  blocks: string[]
+}
+
 export interface Settings {
   javaPath: string
   ramGB: number
@@ -487,7 +493,8 @@ export const api = {
   playerAction: (name: string, player: string, action: PlayerAction, reason = '') =>
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
   job: (id: string) => request<Job>('GET', `/api/jobs/${encode(id)}`),
-  downloadTool: (tool: 'playit' | 'ngrok') => request<Job>('POST', `/api/tools/${tool}/download`),
+  textures: () => request<Textures>('GET', '/api/textures'),
+  downloadTool: (tool: 'playit' | 'ngrok' | 'textures') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
 
 // checkSession avisa si la sesion ya no vale. el stream no dice por que se corto

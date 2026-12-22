@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
@@ -41,6 +42,8 @@ type Server struct {
 	spiget *spiget.Client
 	hangar *hangar.Client
 	mux    *http.ServeMux
+	// donde quedan las texturas de Minecraft para el fondo del panel
+	texturesDir string
 	// quien puede usar cada ruta, para los tests
 	rules   map[string]access
 	updates updateCache
@@ -54,7 +57,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures")}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -128,6 +131,8 @@ func (s *Server) routes() {
 	handle("PATCH /api/settings", admin, s.handleUpdateSettingsGlobal)
 	handle("GET /api/tunnels/playit", admin, s.handlePlayitStatus)
 	handle("POST /api/tools/{tool}/download", admin, s.handleDownloadTool)
+	handle("GET /api/textures", member, s.handleListTextures)
+	handle("GET /api/textures/{block}", public, s.handleGetTexture)
 	handle("GET /api/stream", member, s.handleStream)
 	handle("GET /api/update", admin, s.handleUpdateCheck)
 	handle("GET /api/instances/{name}/addons", on(permAddons), s.handleListAddons)
