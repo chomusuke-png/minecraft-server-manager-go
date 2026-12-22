@@ -39,6 +39,7 @@ type Server struct {
 	// quien puede usar cada ruta, para los tests
 	rules   map[string]access
 	updates updateCache
+	sizes   sizeCache
 }
 
 // NewServer arma el panel. authPath es donde se guardan las cuentas
@@ -112,6 +113,7 @@ func (s *Server) routes() {
 	handle("POST /api/instances/{name}/command", on(permConsoleSend), s.handleCommand)
 	handle("GET /api/instances/{name}/logs", on(permConsoleRead), s.handleLogs)
 	handle("GET /api/instances/{name}/crash", on(permConsoleRead), s.handleCrash)
+	handle("GET /api/instances/{name}/size", on(permStats), s.handleSize)
 	handle("GET /api/instances/{name}/events", on(permStats), s.handleEvents)
 	handle("GET /api/jobs/{id}", member, s.handleJob)
 	handle("GET /api/settings", admin, s.handleGetSettings)

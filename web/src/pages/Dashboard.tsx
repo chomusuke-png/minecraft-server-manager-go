@@ -8,6 +8,7 @@ import { MemoryBar } from './InstancePage'
 import { CrashNotice } from '../components/CrashNotice'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
+import { useDiskSize } from '../components/useDiskSize'
 import { useStream } from '../stream'
 
 export function Dashboard() {
@@ -153,6 +154,7 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
   const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const stats = can(instance, 'stats.view')
+  const size = useDiskSize(instance)
   const copyable = Boolean(instance.status.tunnel.address)
 
   async function toggle() {
@@ -224,6 +226,12 @@ function InstanceCard({ instance, onChanged }: { instance: Instance; onChanged: 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="muted small">{t('card.cpu')}</span>
               <span>{active ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
+            </div>
+          )}
+          {stats && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span className="muted small">{t('card.size')}</span>
+              <span>{size}</span>
             </div>
           )}
         </div>

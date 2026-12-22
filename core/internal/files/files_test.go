@@ -159,3 +159,19 @@ func TestTheLockAndTheRootAreProtected(t *testing.T) {
 		t.Error("deberia borrar la carpeta con lo que tiene")
 	}
 }
+
+func TestSizeAddsEveryFolder(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "world", "region"), 0755)
+	os.WriteFile(filepath.Join(dir, "a"), make([]byte, 10), 0644)
+	os.WriteFile(filepath.Join(dir, "world", "region", "b"), make([]byte, 300), 0644)
+	// un enlace a la propia carpeta la contaria sin fin
+	_ = os.Symlink(dir, filepath.Join(dir, "world", "vuelta"))
+
+	if size, err := Size(dir); err != nil || size != 310 {
+		t.Errorf("got %d %v", size, err)
+	}
+	if _, err := Size(filepath.Join(dir, "nada")); err == nil {
+		t.Error("deberia avisar que la carpeta no existe")
+	}
+}

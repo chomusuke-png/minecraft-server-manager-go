@@ -97,7 +97,7 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 - **Nueva instancia**: un asistente de cuatro pasos (instancia, servidor, mundo y revisar) que al confirmar instala el servidor, genera `server.properties` y acepta el EULA de una vez, así la instancia queda lista para arrancar. Propone un puerto que no use otra instancia y deja poner una semilla. Si cierras la página a la mitad, la instalación sigue, y la instancia retoma el asistente desde lo que le falte.
 - **Instalación**: cambiar el tipo de servidor, la versión de Minecraft o la del loader de una instancia que ya existe, con las mismas listas y validaciones que el menú. La descarga muestra su avance y sigue en segundo plano aunque cierres la pestaña.
 - **Consola**: la salida en vivo y un campo para mandar comandos. Si a la instancia le falta algo para arrancar aparece arriba con el botón que lo resuelve: volver al asistente si falta instalar, el mundo o el EULA, o conseguir un Java compatible.
-- **Jugadores y consumo**: quién está conectado y cuánta RAM y CPU usa cada servidor, al día cada pocos segundos.
+- **Jugadores y consumo**: quién está conectado y cuánta RAM y CPU usa cada servidor, al día cada pocos segundos, y cuánto ocupa la instancia en el disco.
 - **Pestaña Jugadores**: los conectados con botones para expulsar, banear, dar o quitar OP y sumar o sacar de la whitelist, y las listas de operadores, baneados (con el motivo) y whitelist, desde donde se puede quitar el OP, desbanear o sacar a alguien. También puedes dar OP, banear o sumar a la whitelist a alguien que no está conectado. Al expulsar o banear puedes escribir un motivo, que ve el jugador. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
 - **Extensiones**: subir plugins y mods (`.jar`), activarlos, desactivarlos y borrarlos. Subir se puede con el servidor andando; se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
 - **Archivos**: toda la carpeta de la instancia, con el mundo, los registros y la configuración de los plugins. Se pueden abrir y editar los archivos de texto de hasta 1 MB, subir, descargar y borrar. Borrar pide el servidor detenido.
@@ -143,7 +143,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Permiso | |
 |---|---|
 | Iniciar, Detener, Reiniciar | Van por separado. |
-| Ver jugadores y consumo | Quién está conectado, CPU, RAM y los eventos. |
+| Ver jugadores y consumo | Quién está conectado, CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
 | Mandar comandos | Incluye dar y quitar OP, y leer la consola. |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |

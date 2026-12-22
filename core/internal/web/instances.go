@@ -229,6 +229,8 @@ func (s *Server) lockedJob(summary instance.Summary, kind, language string, work
 	}
 	job, err := s.jobs.start(summary.Name, kind, language, func(report func(JobProgress)) error {
 		defer instanceLock.Release()
+		// instalar cambia lo que ocupa
+		defer s.sizes.forget(summary.Name)
 		return work(report)
 	})
 	if err != nil {
@@ -267,6 +269,7 @@ func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	s.sizes.forget(name)
 	if err := s.auth.forgetInstance(name); err != nil {
 		writeError(w, r, err)
 		return

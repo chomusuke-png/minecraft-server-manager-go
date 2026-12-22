@@ -369,7 +369,7 @@
   "perm.server.restart": "Restart",
   "perm.server.restart.hint": "Only while it is running, unless they can also start it.",
   "perm.stats.view": "See players and usage",
-  "perm.stats.view.hint": "Who's online, CPU, RAM and events.",
+  "perm.stats.view.hint": "Who's online, CPU, RAM, size and events.",
   "perm.console.read": "Read the console",
   "perm.console.read.hint": "It shows the players' IPs.",
   "perm.console.send": "Send commands",
@@ -413,5 +413,7 @@
   "crash.viewLog": "View log",
   "crash.dismiss": "Dismiss",
   "crash.logTitle": "Crash log",
-  "crash.fromConsole": "Minecraft left no report. This is the last thing the console showed."
+  "crash.fromConsole": "Minecraft left no report. This is the last thing the console showed.",
+  "side.disk": "Size on disk",
+  "card.size": "Size"
 }

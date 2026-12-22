@@ -369,7 +369,7 @@
   "perm.server.restart": "Reiniciar",
   "perm.server.restart.hint": "Solo mientras está encendido, salvo que también pueda iniciar.",
   "perm.stats.view": "Ver jugadores y consumo",
-  "perm.stats.view.hint": "Quién está conectado, CPU, RAM y los eventos.",
+  "perm.stats.view.hint": "Quién está conectado, CPU, RAM, tamaño y los eventos.",
   "perm.console.read": "Leer la consola",
   "perm.console.read.hint": "Muestra las IP de los jugadores.",
   "perm.console.send": "Mandar comandos",
@@ -413,5 +413,7 @@
   "crash.viewLog": "Ver registro",
   "crash.dismiss": "Cerrar aviso",
   "crash.logTitle": "Registro de la caída",
-  "crash.fromConsole": "Minecraft no dejó un informe. Esto es lo último que mostró la consola."
+  "crash.fromConsole": "Minecraft no dejó un informe. Esto es lo último que mostró la consola.",
+  "side.disk": "Tamaño en disco",
+  "card.size": "Tamaño"
 }

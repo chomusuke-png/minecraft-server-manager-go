@@ -359,6 +359,7 @@ export const api = {
   restart: (name: string) => request<Status>('POST', `/api/instances/${encode(name)}/restart`),
   command: (name: string, command: string) => request<void>('POST', `/api/instances/${encode(name)}/command`, { command }),
   logs: (name: string, after = 0) => request<Line[]>('GET', `/api/instances/${encode(name)}/logs?after=${after}`),
+  size: (name: string) => request<{ bytes: number }>('GET', `/api/instances/${encode(name)}/size`),
   crash: (name: string) => request<{ source: string; text: string }>('GET', `/api/instances/${encode(name)}/crash`),
   events: (name: string) => request<ServerEvent[]>('GET', `/api/instances/${encode(name)}/events`),
 

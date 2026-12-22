@@ -10,6 +10,7 @@ import { useStream } from '../stream'
 import { CrashNotice } from '../components/CrashNotice'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
+import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
 import { FilesTab } from './FilesTab'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
@@ -413,6 +414,7 @@ function ConsoleTab({ instance, lines, events }: { instance: Instance; lines: Li
                 <span className="muted">{t('side.cpu')}</span>
                 <span>{isActive(instance.status.state) ? `${Math.round(instance.status.cpu_percent)} %` : '—'}</span>
               </div>
+              <DiskSize instance={instance} />
               <div className="kv">
                 <span className="muted">{t('card.restarts')}</span>
                 <span>{instance.status.restarts}</span>
@@ -660,6 +662,17 @@ function DangerTab({ instance }: { instance: Instance }) {
         </div>
       </div>
     </form>
+  )
+}
+
+function DiskSize({ instance }: { instance: Instance }) {
+  const { t } = useTranslation()
+  const size = useDiskSize(instance)
+  return (
+    <div className="kv">
+      <span className="muted">{t('side.disk')}</span>
+      <span>{size}</span>
+    </div>
   )
 }
 

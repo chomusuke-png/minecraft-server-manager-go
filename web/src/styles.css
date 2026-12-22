@@ -151,7 +151,7 @@ select.field { appearance: auto; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .chip { padding: 2px 8px; }
-.card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px; }
 .card-actions { display: flex; gap: 10px; }
 .card-actions > * { flex: 1; }
 .card-actions > .btn-icon { flex: 0 0 44px; }

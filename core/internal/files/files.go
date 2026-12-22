@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -291,4 +292,25 @@ func Remove(dir, name string) error {
 		return translate(err, name)
 	}
 	return translate(root.RemoveAll(cleaned), name)
+}
+
+// Size suma lo que ocupan los archivos de una carpeta. no sigue enlaces, y
+// saltea lo que el servidor borre mientras se recorre
+func Size(dir string) (int64, error) {
+	var total int64
+	err := filepath.WalkDir(dir, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			if name == dir {
+				return err
+			}
+			return nil
+		}
+		if entry.Type().IsRegular() {
+			if info, err := entry.Info(); err == nil {
+				total += info.Size()
+			}
+		}
+		return nil
+	})
+	return total, err
 }

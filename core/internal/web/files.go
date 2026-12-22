@@ -126,6 +126,7 @@ func (s *Server) handleUploadFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		saved++
+		s.sizes.forget(summary.Name)
 	}
 	if saved == 0 {
 		writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "file"}))
@@ -146,6 +147,7 @@ func (s *Server) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	s.sizes.forget(summary.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 
