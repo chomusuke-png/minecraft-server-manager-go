@@ -129,23 +129,27 @@ function AddonList({
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
-                className="btn btn-small"
+                className={`btn btn-small btn-pixel ${addon.enabled ? '' : 'btn-green'}`}
                 disabled={locked}
                 onClick={() => void run(() => api.toggleAddon(instance.name, kind, addon.name, !addon.enabled))}
+                aria-label={t(addon.enabled ? 'addons.disableName' : 'addons.enableName', { name: addon.name })}
+                title={t(addon.enabled ? 'addons.disable' : 'addons.enable')}
               >
-                {addon.enabled ? t('addons.disable') : t('addons.enable')}
+                <PixelIcon name="power" />
               </button>
               <button
                 type="button"
-                className="btn btn-red btn-small"
+                className="btn btn-red btn-small btn-pixel"
                 disabled={locked}
                 onClick={() => {
                   if (window.confirm(t('addons.confirmDelete', { name: addon.name }))) {
                     void run(() => api.deleteAddon(instance.name, kind, addon.name))
                   }
                 }}
+                aria-label={t('addons.deleteName', { name: addon.name })}
+                title={t('addons.delete')}
               >
-                {t('addons.delete')}
+                <PixelIcon name="trash" />
               </button>
             </div>
           </div>
