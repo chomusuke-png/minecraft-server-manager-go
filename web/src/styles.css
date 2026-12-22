@@ -25,7 +25,7 @@
 body { margin: 0; min-height: 100vh; background: var(--bg); }
 a { color: var(--text); text-decoration: none; }
 a:hover { color: var(--yellow); }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 h1, h2, h3 { margin: 0; }
 
 .shadow { text-shadow: 2px 2px 0 #000; }
@@ -70,6 +70,11 @@ h1, h2, h3 { margin: 0; }
 .btn-red:hover:not(:disabled) { background: var(--danger-light); }
 .btn-small { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .btn-icon { width: 44px; padding: 0; }
+.btn-pixel { width: 36px; min-height: 34px; padding: 0; }
+/* la misma sombra que el texto de cada boton */
+.pixel-icon { flex: none; filter: drop-shadow(2px 2px 0 var(--btn-dark)); }
+.btn-green .pixel-icon { filter: drop-shadow(2px 2px 0 var(--accent-dark)); }
+.btn-red .pixel-icon { filter: drop-shadow(2px 2px 0 var(--danger-dark)); }
 
 .field {
   height: 44px;
@@ -230,3 +235,26 @@ select.field { appearance: auto; }
 /* tarjetas de tema con una tira de muestras de color */
 .swatches { display: flex; width: 100%; height: 18px; border: 2px solid #000; }
 .swatches > span { flex: 1; }
+
+/* pestaña archivos */
+.link { padding: 0; background: none; border: 0; color: var(--aqua); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.link:hover:not(:disabled) { text-decoration: underline; }
+.link:disabled { color: var(--text); cursor: default; }
+.link:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.file-list { display: flex; flex-direction: column; gap: 4px; }
+.file-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 80px 130px auto; align-items: center; gap: 4px 12px; min-height: 44px; padding: 4px 8px; }
+.file-name { overflow-wrap: anywhere; }
+.file-size, .file-date { text-align: right; }
+.file-actions { display: flex; justify-content: flex-end; gap: 6px; min-width: 78px; }
+.file-icon { width: 14px; height: 16px; border: 2px solid #000; background: var(--muted); }
+.file-icon[data-dir='true'] { height: 12px; background: var(--gold); }
+.file-editor { height: 60vh; min-height: 260px; padding: 10px 12px; font-size: 13px; line-height: 1.5; resize: vertical; white-space: pre; overflow: auto; }
+@media (max-width: 1100px) {
+  .file-row { grid-template-columns: 16px minmax(0, 1fr) 70px auto; }
+  .file-date { display: none; }
+}
+@media (max-width: 600px) {
+  .file-row { grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .file-actions { grid-column: 2 / -1; }
+  .file-actions:empty { display: none; }
+}

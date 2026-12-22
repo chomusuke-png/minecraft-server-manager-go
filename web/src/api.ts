@@ -19,6 +19,8 @@ export type Permission =
   | 'properties.edit'
   | 'instance.install'
   | 'addons.manage'
+  | 'files.view'
+  | 'files.manage'
   | 'instance.delete'
 
 export interface Role {
@@ -189,6 +191,19 @@ export interface Addons {
   mods: Addon[]
 }
 
+export interface FileEntry {
+  name: string
+  dir: boolean
+  size: number
+  modified: string
+}
+
+export interface FileText {
+  content: string
+  // con esto el panel sabe si otro lo cambio mientras se editaba
+  modified: string
+}
+
 export interface PropertyEntry {
   key: string
   value: string
@@ -274,6 +289,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 const encode = encodeURIComponent
 
+const filesPath = (name: string, action: string, path: string) => `/api/instances/${encode(name)}/files${action}?path=${encode(path)}`
+
 export const api = {
   setupStatus: () => request<{ needsSetup: boolean }>('GET', '/api/setup'),
   setup: (token: string, username: string, password: string) =>
@@ -346,6 +363,18 @@ export const api = {
     request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),
   deleteAddon: (name: string, kind: AddonKind, file: string) =>
     request<Addons>('DELETE', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`),
+
+  files: (name: string, path: string) => request<FileEntry[]>('GET', filesPath(name, '', path)),
+  readFile: (name: string, path: string) => request<FileText>('GET', filesPath(name, '/content', path)),
+  writeFile: (name: string, path: string, content: string, modified: string) =>
+    request<FileText>('PUT', filesPath(name, '/content', path), { content, modified }),
+  uploadFiles: (name: string, path: string, files: File[], overwrite: boolean) => {
+    const form = new FormData()
+    for (const file of files) form.append('file', file, file.name)
+    return request<FileEntry[]>('POST', `${filesPath(name, '', path)}${overwrite ? '&overwrite=1' : ''}`, form)
+  },
+  deleteFile: (name: string, path: string) => request<void>('DELETE', filesPath(name, '', path)),
+  fileURL: (name: string, path: string) => filesPath(name, '/download', path),
 
   properties: (name: string) => request<PropertyEntry[]>('GET', `/api/instances/${encode(name)}/properties`),
   updateProperties: (name: string, changes: Record<string, string>) =>

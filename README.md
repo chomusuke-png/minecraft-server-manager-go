@@ -100,6 +100,7 @@ En el navegador te pide ese código, un usuario y una contraseña de al menos 8 
 - **Jugadores y consumo**: quién está conectado y cuánta RAM y CPU usa cada servidor, al día cada pocos segundos.
 - **Pestaña Jugadores**: los conectados con botones para expulsar, banear, dar o quitar OP y sumar o sacar de la whitelist, y las listas de operadores, baneados (con el motivo) y whitelist, desde donde se puede quitar el OP, desbanear o sacar a alguien. También puedes dar OP, banear o sumar a la whitelist a alguien que no está conectado. Al expulsar o banear puedes escribir un motivo, que ve el jugador. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
 - **Extensiones**: subir plugins y mods (`.jar`), activarlos, desactivarlos y borrarlos. Subir se puede con el servidor andando; se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
+- **Archivos**: toda la carpeta de la instancia, con el mundo, los registros y la configuración de los plugins. Se pueden abrir y editar los archivos de texto de hasta 1 MB, subir, descargar y borrar. Borrar pide el servidor detenido.
 - **server.properties**: editar cualquier clave del archivo, que conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
 - **Ajustes de cada instancia**: RAM, túnel y puerto.
 - **Apariencia**: idioma del panel y tema de colores (Tierra, Pizarra o Cerezo). También puedes importar un tema propio en JSON con `name`, `base` (`dirt`, `slate` o `cherry`) y `colors`; los colores que no pongas salen del tema base, y exportar un tema te da la plantilla con todas las claves. Se guarda en el navegador, no en `config.json`.
@@ -151,6 +152,8 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Editar `server.properties` | |
 | Instalar versiones y reparar Java | |
 | Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
+| Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |
+| Editar, subir y borrar archivos | **Ejecuta código en la máquina del panel**, porque puede dejar plugins y mods. Incluye verlos. |
 | Borrar la instancia | |
 
 Cualquier rol deja ver la instancia, si está encendida y su dirección. Los cambios a un rol se aplican al instante. Crear instancias, los ajustes generales y manejar usuarios son solo de los administradores.

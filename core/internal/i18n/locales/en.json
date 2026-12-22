@@ -1,4 +1,13 @@
 {
+    "file.not_found": "'{name}' does not exist.",
+    "file.path_invalid": "That path is not valid.",
+    "file.not_text": "'{name}' is not a text file. Download it to open it.",
+    "file.too_large": "'{name}' is over {maxMB} MB, the most that can be opened or saved here. Download it instead.",
+    "file.exists": "'{name}' already exists.",
+    "file.changed": "'{name}' changed after you opened it, so it was not saved. Copy your changes and open it again.",
+    "file.protected": "'{name}' can't be changed from the panel.",
+    "file.failed": "The operation on '{name}' could not be completed: {error}",
+    "file.upload_too_large": "The upload is over the {maxGB} GB limit.",
     "instance.not_found": "Instance '{name}' does not exist.",
     "server.already_running": "'{name}' is already running.",
     "server.not_running": "'{name}' is not running.",

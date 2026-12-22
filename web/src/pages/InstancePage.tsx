@@ -10,16 +10,18 @@ import { useStream } from '../stream'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
 import { useServerChoice } from '../components/useServerChoice'
+import { FilesTab } from './FilesTab'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
-type Tab = 'console' | 'players' | 'install' | 'addons' | 'properties' | 'settings' | 'danger'
+type Tab = 'console' | 'players' | 'install' | 'addons' | 'files' | 'properties' | 'settings' | 'danger'
 // con que permisos se ve cada pestaña: alcanza con uno
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
   ['players', ['stats.view']],
   ['install', ['instance.install']],
   ['addons', ['addons.manage']],
+  ['files', ['files.view']],
   ['properties', ['properties.edit']],
   ['settings', ['instance.settings', 'instance.tunnel']],
   ['danger', ['instance.delete']],
@@ -127,6 +129,7 @@ export function InstancePage() {
       {tab === 'players' && <PlayersTab instance={instance} />}
       {tab === 'install' && <InstallTab instance={instance} />}
       {tab === 'addons' && <AddonsTab instance={instance} />}
+      {tab === 'files' && <FilesTab instance={instance} />}
       {tab === 'properties' && <PropertiesTab instance={instance} />}
       {tab === 'settings' && <SettingsTab instance={instance} onSaved={setInstance} />}
       {tab === 'danger' && <DangerTab instance={instance} />}

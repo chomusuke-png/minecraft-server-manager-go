@@ -125,6 +125,12 @@ func (s *Server) routes() {
 	handle("DELETE /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleDeleteAddon)
 	handle("GET /api/instances/{name}/properties", on(permProperties), s.handleGetProperties)
 	handle("PATCH /api/instances/{name}/properties", on(permProperties), s.handleUpdateProperties)
+	handle("GET /api/instances/{name}/files", on(permFiles), s.handleListFiles)
+	handle("POST /api/instances/{name}/files", on(permEditFiles), s.handleUploadFile)
+	handle("DELETE /api/instances/{name}/files", on(permEditFiles), s.handleDeleteFile)
+	handle("GET /api/instances/{name}/files/content", on(permFiles), s.handleReadFile)
+	handle("PUT /api/instances/{name}/files/content", on(permEditFiles), s.handleWriteFile)
+	handle("GET /api/instances/{name}/files/download", on(permFiles), s.handleDownloadFile)
 	handle("GET /api/instances/{name}/players", on(permStats), s.handleListPlayers)
 	handle("POST /api/instances/{name}/players/{player}/{action}", on(permPlayers), s.handlePlayerAction)
 

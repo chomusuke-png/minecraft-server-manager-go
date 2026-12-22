@@ -1,4 +1,13 @@
 {
+    "file.not_found": "'{name}' no existe.",
+    "file.path_invalid": "Esa ruta no es válida.",
+    "file.not_text": "'{name}' no es un archivo de texto. Descárgalo para abrirlo.",
+    "file.too_large": "'{name}' pesa más de {maxMB} MB, el máximo para abrirlo o guardarlo acá. Descárgalo.",
+    "file.exists": "Ya existe '{name}'.",
+    "file.changed": "'{name}' cambió después de que lo abriste, así que no se guardó. Copia tus cambios y vuelve a abrirlo.",
+    "file.protected": "'{name}' no se puede cambiar desde el panel.",
+    "file.failed": "No se pudo completar la operación con '{name}': {error}",
+    "file.upload_too_large": "La subida supera el máximo de {maxGB} GB.",
     "instance.not_found": "La instancia '{name}' no existe.",
     "server.already_running": "'{name}' ya está corriendo.",
     "server.not_running": "'{name}' no está corriendo.",

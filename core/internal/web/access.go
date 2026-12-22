@@ -33,7 +33,12 @@ const (
 	// permAddons deja correr codigo en esta maquina: un plugin puede hacer
 	// cualquier cosa que pueda hacer el programa
 	permAddons permission = "addons.manage"
-	permDelete permission = "instance.delete"
+	// permFiles muestra toda la carpeta, con lo que tenga adentro: la consola en
+	// logs/ y las claves de server.properties
+	permFiles permission = "files.view"
+	// permEditFiles permite dejar un plugin, asi que tambien corre codigo
+	permEditFiles permission = "files.manage"
+	permDelete    permission = "instance.delete"
 )
 
 // permissionInfo es un permiso como se ofrece al armar un rol
@@ -59,6 +64,8 @@ var grantable = []permissionInfo{
 	{ID: permProperties},
 	{ID: permInstall},
 	{ID: permAddons, RunsCode: true},
+	{ID: permFiles},
+	{ID: permEditFiles, Requires: permFiles, RunsCode: true},
 	{ID: permDelete},
 }
 

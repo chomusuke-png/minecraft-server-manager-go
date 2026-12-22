@@ -47,12 +47,14 @@ export function useNow(every = 1000): number {
   return now
 }
 
-// formatBytes muestra memoria y tamaños de archivo en MB o GB, con la coma o
+// formatBytes muestra memoria y tamaños de archivo de B a GB, con la coma o
 // el punto decimal del idioma
 export function formatBytes(bytes: number, language: string): string {
   const mb = bytes / (1024 * 1024)
   const format = (value: number, digits: number) =>
     new Intl.NumberFormat(language, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value)
+  if (bytes < 1024) return `${format(bytes, 0)} B`
+  if (mb < 1) return `${format(bytes / 1024, 0)} KB`
   if (mb >= 1024) return `${format(mb / 1024, 1)} GB`
   if (mb >= 10) return `${format(mb, 0)} MB`
   return `${format(mb, 1)} MB`

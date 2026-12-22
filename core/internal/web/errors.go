@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/supervisor"
 )
@@ -39,6 +40,7 @@ const (
 	codeRoleExists             = "role.exists"
 	codeRoleNameInvalid        = "role.name_invalid"
 	codePermissionInvalid      = "role.permission_invalid"
+	codeUploadTooLarge         = "file.upload_too_large"
 )
 
 var webCodes = []string{
@@ -48,7 +50,9 @@ var webCodes = []string{
 	codeEULARequired, codeInternal,
 	codeForbidden, codePasswordChangeRequired, codePasswordLong, codePasswordSame, codeCurrentPasswordWrong,
 	codeUserExists, codeUserNotFound, codeLastAdmin, codeOwnPassword, codeRoleNotFound, codeRoleExists,
-	codeRoleNameInvalid, codePermissionInvalid,
+	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge,
+	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
+	files.CodeChanged, files.CodeProtected, files.CodeFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
@@ -81,6 +85,13 @@ var statusFor = map[string]int{
 	"instance.not_found":             http.StatusNotFound,
 	"instance.locked_cli":            http.StatusConflict,
 	"instance.locked_panel":          http.StatusConflict,
+	files.CodeNotFound:               http.StatusNotFound,
+	files.CodeExists:                 http.StatusConflict,
+	files.CodeChanged:                http.StatusConflict,
+	files.CodeProtected:              http.StatusForbidden,
+	files.CodeTooLarge:               http.StatusRequestEntityTooLarge,
+	files.CodeFailed:                 http.StatusInternalServerError,
+	codeUploadTooLarge:               http.StatusRequestEntityTooLarge,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,
 	"properties.missing":             http.StatusConflict,
