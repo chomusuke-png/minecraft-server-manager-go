@@ -110,6 +110,16 @@ export interface Job {
   finished_at?: string
 }
 
+// WorldInfo son los datos del mundo. days y played (en segundos) son null si no
+// hay mundo, y seed solo viene para quien puede editar server.properties
+export interface WorldInfo {
+  days: number | null
+  played: number | null
+  difficulty?: 'peaceful' | 'easy' | 'normal' | 'hard'
+  hardcore: boolean
+  seed?: string
+}
+
 export interface Instance {
   name: string
   loaderType?: string
@@ -504,6 +514,7 @@ export const api = {
   deleteIcon: (name: string) => request<Instance>('DELETE', `/api/instances/${encode(name)}/icon`),
   iconURL: (name: string, version: string) => `/api/instances/${encode(name)}/icon?v=${encode(version)}`,
   size: (name: string) => request<{ bytes: number }>('GET', `/api/instances/${encode(name)}/size`),
+  world: (name: string) => request<WorldInfo>('GET', `/api/instances/${encode(name)}/world`),
   crash: (name: string) => request<{ source: string; text: string }>('GET', `/api/instances/${encode(name)}/crash`),
   events: (name: string) => request<ServerEvent[]>('GET', `/api/instances/${encode(name)}/events`),
 

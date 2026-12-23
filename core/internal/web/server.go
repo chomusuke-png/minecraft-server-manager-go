@@ -134,6 +134,7 @@ func (s *Server) routes() {
 	handle("PUT /api/instances/{name}/icon", on(permProperties), s.handleSetIcon)
 	handle("DELETE /api/instances/{name}/icon", on(permProperties), s.handleDeleteIcon)
 	handle("GET /api/instances/{name}/size", on(permStats), s.handleSize)
+	handle("GET /api/instances/{name}/world", on(permStats), s.handleWorld)
 	handle("GET /api/instances/{name}/events", on(permStats), s.handleEvents)
 	handle("GET /api/jobs/{id}", member, s.handleJob)
 	handle("GET /api/settings", admin, s.handleGetSettings)

@@ -24,7 +24,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 
 ## Dentro de una instancia
 
-- **Consola**: la salida en vivo y un campo para mandar comandos. Si falta algo para arrancar, aparece arriba con el botón que lo resuelve.
+- **Consola**: la salida en vivo y un campo para mandar comandos. Si falta algo para arrancar, aparece arriba con el botón que lo resuelve. Al costado están el consumo, los datos del mundo y la conexión. Los del mundo son los días que lleva, el tiempo que estuvo corriendo, la dificultad y la semilla, y salen de lo último que guardó el servidor, así que pueden ir unos minutos atrasados.
 - **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. La cabeza de cada uno sale de la skin que tenga puesta con SkinsRestorer o, si no, de su cuenta en los servidores de Mojang. Los que no tienen ninguna de las dos muestran su inicial. Si SkinsRestorer usa una base de datos, el panel no ve sus skins. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
 - **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
@@ -64,7 +64,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |
-| Editar `server.properties` | Incluye el icono y el mensaje del servidor. |
+| Editar `server.properties` | Incluye el icono y el mensaje del servidor, y ver la semilla del mundo. |
 | Instalar versiones y reparar Java | |
 | Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
 | Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |

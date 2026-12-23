@@ -3,11 +3,10 @@ package supervisor
 import (
 	"os"
 	"path/filepath"
-	"strings"
 
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/mods"
-	"minecraft-manager/internal/properties"
+	"minecraft-manager/internal/world"
 )
 
 // cuantas veces se desactivan mods de cliente en un mismo arranque
@@ -78,10 +77,6 @@ func (s *Supervisor) handleClientMods(srv *server, result runResult, round int) 
 }
 
 func worldExists(dir string) bool {
-	name, _ := properties.Value(dir, "level-name")
-	if name = strings.TrimSpace(name); name == "" {
-		name = "world"
-	}
-	_, err := os.Stat(filepath.Join(dir, name, "level.dat"))
+	_, err := os.Stat(filepath.Join(world.Dir(dir), "level.dat"))
 	return err == nil
 }

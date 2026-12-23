@@ -1,12 +1,13 @@
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ApiError, api, type Instance, type Line, type Permission, type ServerEvent } from '../api'
+import { ApiError, api, type Instance, type Line, type Permission, type ServerEvent, type WorldInfo } from '../api'
 import { ErrorAlert, Modal, StatusBadge } from '../components/ui'
-import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, duration, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp } from '../session'
 import { useStream } from '../stream'
+import { CopyButton } from '../components/CopyButton'
 import { CrashNotice } from '../components/CrashNotice'
 import { ConsoleLine } from '../components/ConsoleLine'
 import { DomainPanel } from '../components/DomainPanel'
@@ -426,11 +427,13 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
             </div>
 
             <div className="panel side-box">
+              <h2 className="shadow" style={{ fontSize: 17 }}>
+                {t('side.world')}
+              </h2>
+              <WorldDetails instance={instance} />
               <div className="kv">
-                <h2 className="shadow" style={{ fontSize: 17 }}>
-                  {t('side.players')}
-                </h2>
-                <span className="muted">
+                <span className="muted">{t('side.players')}</span>
+                <span>
                   {instance.status.players.length}
                   {instance.status.max_players ? ` / ${instance.status.max_players}` : ''}
                 </span>
@@ -712,6 +715,57 @@ function DiskSize({ instance }: { instance: Instance }) {
       <span className="muted">{t('side.disk')}</span>
       <span>{size}</span>
     </div>
+  )
+}
+
+// WorldDetails muestra lo que dice el mundo, segun lo ultimo que guardo el
+// servidor. se vuelve a pedir al arrancar y al detenerse, que es cuando guarda
+function WorldDetails({ instance }: { instance: Instance }) {
+  const { t, i18n } = useTranslation()
+  const [world, setWorld] = useState<WorldInfo | null>(null)
+  const { name } = instance
+  const { state } = instance.status
+
+  useEffect(() => {
+    let current = true
+    const load = () =>
+      void api.world(name).then(
+        (found) => current && setWorld(found),
+        () => undefined,
+      )
+    load()
+    const timer = setInterval(load, 60000)
+    return () => {
+      current = false
+      clearInterval(timer)
+    }
+  }, [name, state])
+
+  const difficulty = world?.hardcore ? 'hardcore' : world?.difficulty
+  return (
+    <>
+      <div className="kv">
+        <span className="muted">{t('side.days')}</span>
+        <span>{world?.days?.toLocaleString(i18n.language) ?? '—'}</span>
+      </div>
+      <div className="kv">
+        <span className="muted">{t('side.played')}</span>
+        <span>{typeof world?.played === 'number' ? duration(world.played) : '—'}</span>
+      </div>
+      <div className="kv">
+        <span className="muted">{t('side.difficulty')}</span>
+        <span>{difficulty ? t(`properties.difficulty.${difficulty}`) : '—'}</span>
+      </div>
+      {world?.seed && (
+        <div className="kv">
+          <span className="muted">{t('side.seed')}</span>
+          <span className="seed">
+            <span className="small">{world.seed}</span>
+            <CopyButton text={world.seed} />
+          </span>
+        </div>
+      )}
+    </>
   )
 }
 

@@ -30,7 +30,10 @@ export function isActive(state: State): boolean {
 // uptime da el tiempo encendido de forma corta: "3 h 12 min", "26 min", "40 s"
 export function uptime(startedAt: string | undefined, now: number): string {
   if (!startedAt) return '—'
-  const seconds = Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000))
+  return duration(Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000)))
+}
+
+export function duration(seconds: number): string {
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
   if (hours > 0) return `${hours} h ${minutes} min`
