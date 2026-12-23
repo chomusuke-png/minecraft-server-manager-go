@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Instance, type Suspect } from '../api'
 import { can } from '../session'
+import { Flames } from './Flames'
 import { isActive } from './helpers'
 import { PixelIcon } from './PixelIcon'
 import { ErrorAlert, Modal } from './ui'
@@ -48,7 +49,8 @@ export function CrashNotice({ instance }: { instance: Instance }) {
 
   return (
     <>
-      <div className={down ? 'crash-notice crash-down' : 'crash-notice'} role={down ? 'alert' : 'status'}>
+      <div className={down ? 'crash-notice crash-down burning' : 'crash-notice'} role={down ? 'alert' : 'status'}>
+        {down && <Flames />}
         <PixelIcon name="broken" />
         <div className="crash-text">
           <strong>{title}</strong>

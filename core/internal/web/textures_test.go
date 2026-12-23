@@ -19,6 +19,7 @@ func TestBackgroundTextures(t *testing.T) {
 				return err
 			}
 		}
+		os.WriteFile(downloader.TexturePath(dir, downloader.FireTexture), []byte("fuego"), 0644)
 		return os.WriteFile(downloader.TexturePath(dir, "secreto"), nil, 0644)
 	}
 	// sin cookies: la pantalla de inicio de sesion tambien las usa
@@ -33,7 +34,7 @@ func TestBackgroundTextures(t *testing.T) {
 		return response.StatusCode, string(body), response.Header
 	}
 
-	if _, body := c.do("GET", "/api/textures", nil); body["installed"] != false {
+	if _, body := c.do("GET", "/api/textures", nil); body["installed"] != false || body["fire"] != false {
 		t.Errorf("todavía no se descargaron: %v", body)
 	}
 	if status, _, header := get("dirt"); status != http.StatusNotFound || header.Get("Cache-Control") != "no-store" {
@@ -43,11 +44,14 @@ func TestBackgroundTextures(t *testing.T) {
 	_, job := c.do("POST", "/api/tools/textures/download", nil)
 	waitJob(t, c, job["id"].(string), "succeeded")
 
-	if _, body := c.do("GET", "/api/textures", nil); body["installed"] != true || len(body["blocks"].([]any)) != len(downloader.BlockTextures) {
+	if _, body := c.do("GET", "/api/textures", nil); body["installed"] != true || body["fire"] != true || len(body["blocks"].([]any)) != len(downloader.BlockTextures) {
 		t.Errorf("got %v", body)
 	}
 	if status, body, header := get("dirt"); status != http.StatusOK || body != "dirt" || header.Get("Content-Type") != "image/png" {
 		t.Errorf("got %d %q %v", status, body, header)
+	}
+	if status, body, _ := get(downloader.FireTexture); status != http.StatusOK || body != "fuego" {
+		t.Errorf("got %d %q", status, body)
 	}
 	for _, block := range []string{"secreto", "..%2Fpanel_users.json", "dirt.png"} {
 		if status, _, _ := get(block); status != http.StatusNotFound {

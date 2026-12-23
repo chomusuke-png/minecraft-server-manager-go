@@ -54,6 +54,7 @@ type Server struct {
 	rules    map[string]access
 	updates  updateCache
 	sizes    sizeCache
+	machine  machineCPU
 	searches pluginCache
 	// cuanto se espera a que el servidor guarde el mundo antes de una copia
 	saveTimeout time.Duration
@@ -116,6 +117,7 @@ func (s *Server) routes() {
 	handle("GET /api/catalog/properties-defaults", admin, s.handleNewPropertiesDefaults)
 
 	handle("GET /api/instances", member, s.handleListInstances)
+	handle("GET /api/machine", member, s.handleMachine)
 	handle("POST /api/instances", admin, s.handleCreateInstance)
 	handle("GET /api/instances/{name}", on(permView), s.handleGetInstance)
 	handle("DELETE /api/instances/{name}", on(permDelete), s.handleDeleteInstance)

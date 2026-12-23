@@ -32,26 +32,26 @@ func clientJar(t *testing.T, textures map[string][]byte) string {
 	return path
 }
 
-func allTextures(t *testing.T) map[string][]byte {
+func fakeTextures(t *testing.T) map[string][]byte {
 	t.Helper()
 	var texture bytes.Buffer
 	if err := png.Encode(&texture, image.NewRGBA(image.Rect(0, 0, 16, 16))); err != nil {
 		t.Fatal(err)
 	}
 	all := map[string][]byte{}
-	for _, block := range BlockTextures {
+	for _, block := range allTextures() {
 		all[block] = texture.Bytes()
 	}
 	return all
 }
 
 func TestExtractBlockTextures(t *testing.T) {
-	textures := allTextures(t)
+	textures := fakeTextures(t)
 	dir := t.TempDir()
 	if err := extractBlockTextures(clientJar(t, textures), dir); err != nil {
 		t.Fatal(err)
 	}
-	for _, block := range BlockTextures {
+	for _, block := range allTextures() {
 		got, err := os.ReadFile(TexturePath(dir, block))
 		if err != nil || !bytes.Equal(got, textures[block]) {
 			t.Errorf("%s: no quedó igual que en el jar (%v)", block, err)
@@ -61,7 +61,7 @@ func TestExtractBlockTextures(t *testing.T) {
 
 func TestExtractBlockTexturesIsAllOrNothing(t *testing.T) {
 	last := BlockTextures[len(BlockTextures)-1]
-	missing, broken := allTextures(t), allTextures(t)
+	missing, broken := fakeTextures(t), fakeTextures(t)
 	delete(missing, last)
 	broken[last] = []byte("no es un png")
 

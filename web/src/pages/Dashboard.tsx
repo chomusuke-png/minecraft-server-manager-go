@@ -7,12 +7,17 @@ import { displayState, formatBytes, isActive, loaderName, setupDone, tunnelAddre
 import { MemoryBar } from './InstancePage'
 import { CopyButton } from '../components/CopyButton'
 import { CrashNotice } from '../components/CrashNotice'
+import { Flames } from '../components/Flames'
 import { PixelIcon } from '../components/PixelIcon'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
 import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSizes } from '../components/useDiskSize'
 import { useStream } from '../stream'
+
+// desde que porcentaje de la maquina arden los totales de CPU y RAM
+const burnsAt = 80
+const machineEveryMs = 10000
 
 export function Dashboard() {
   const { t, i18n } = useTranslation()
@@ -21,6 +26,16 @@ export function Dashboard() {
   const [search, setSearch] = useState('')
   const { admin } = useSession()
   const playit = usePlayitStatus()
+  // lo que usa la maquina con todos sus programas, no solo los servidores
+  const [machine, setMachine] = useState({ cpuPercent: 0, memoryPercent: 0 })
+
+  useEffect(() => {
+    const load = () =>
+      void api.machine().then(setMachine, () => undefined)
+    load()
+    const timer = setInterval(load, machineEveryMs)
+    return () => clearInterval(timer)
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -104,11 +119,12 @@ export function Dashboard() {
         <section className="stats" aria-label={t('stats.title')}>
           <Stat label={t('stats.players')} value={String(players)} color={players > 0 ? 'var(--green)' : undefined} />
           <Stat label={t('stats.disk')} value={list.length > 0 && measured.length === 0 ? '…' : formatBytes(disk, i18n.language)} />
-          <Stat label={t('stats.cpu')} value={`${Math.round(cpu)} %`} />
+          <Stat label={t('stats.cpu')} value={`${Math.round(cpu)} %`} machine={machine.cpuPercent} />
           <Stat
             label={t('stats.memory')}
             value={formatBytes(memory, i18n.language)}
             detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
+            machine={machine.memoryPercent}
           />
         </section>
       )}
@@ -136,10 +152,16 @@ export function Dashboard() {
   )
 }
 
-function Stat({ label, value, color, detail }: { label: string; value: string; color?: string; detail?: string }) {
+// Stat es un total de los servidores. machine es a cuanto esta la maquina
+// entera, o 0 si no se sabe: arde si llega a burnsAt
+function Stat({ label, value, color, detail, machine = 0 }: { label: string; value: string; color?: string; detail?: string; machine?: number }) {
+  const { t } = useTranslation()
+  const burning = machine >= burnsAt
   return (
-    <div className="panel stat">
+    <div className={burning ? 'panel stat burning' : 'panel stat'}>
+      {burning && <Flames />}
       <span className="muted">{label}</span>
+      {machine > 0 && <span className={burning ? 'small' : 'muted small'} style={burning ? { color: 'var(--gold)' } : undefined}>{t('stats.machineAt', { percent: Math.round(machine) })}</span>}
       <span className="stat-value" style={color ? { color } : undefined}>
         {value} {detail && <span className="muted" style={{ fontSize: 16 }}>{detail}</span>}
       </span>

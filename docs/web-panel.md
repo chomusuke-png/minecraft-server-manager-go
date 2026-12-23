@@ -18,7 +18,7 @@ Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y 
 
 ## Servidores
 
-La página principal muestra todas las instancias con su estado, y los totales de jugadores conectados, espacio en disco, CPU y RAM. Desde ahí se inician, detienen y reinician.
+La página principal muestra todas las instancias con su estado, y los totales de jugadores conectados, espacio en disco, CPU y RAM. Los de CPU y RAM dicen también a cuánto está la máquina entera, contando los demás programas, y arden desde el 80 %. Desde ahí se inician, detienen y reinician.
 
 **Nueva instancia** es un asistente de cuatro pasos: instancia, servidor, mundo y revisar. Al confirmar instala el servidor, genera `server.properties` y acepta el EULA. Propone un puerto libre y deja poner una semilla. Si cierras la página a la mitad, la instalación sigue, y el asistente retoma desde lo que falte.
 
@@ -95,4 +95,4 @@ El idioma y el tema se eligen en Ajustes → Apariencia y se guardan en el naveg
 
 También puedes importar uno propio en JSON, con `name`, `base` (`dirt`, `slate`, `cherry`, `ocean`, `crimson` o `amethyst`) y `colors`. Los colores que no pongas salen del tema base. Exportar un tema te da la plantilla con todas las claves.
 
-De fondo se puede poner un bloque de Minecraft. La primera vez que un administrador abre el panel en un dispositivo, un aviso ofrece descargarlos. Las texturas son de Mojang y no vienen con el programa: un administrador las descarga una vez desde sus servidores oficiales (unos 30 MB) y quedan en `textures/`. Por defecto el bloque acompaña al tema; cada uno puede elegir otro o dejar el color liso.
+De fondo se puede poner un bloque de Minecraft. La primera vez que un administrador abre el panel en un dispositivo, un aviso ofrece descargarlos. Las texturas son de Mojang y no vienen con el programa: un administrador las descarga una vez desde sus servidores oficiales (unos 30 MB) y quedan en `textures/`. Con ellas viene también el fuego, que sale cuando un servidor se cae o cuando falta CPU o RAM. Por defecto el bloque acompaña al tema; cada uno puede elegir otro o dejar el color liso.

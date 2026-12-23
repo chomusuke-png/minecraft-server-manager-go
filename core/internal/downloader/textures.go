@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"minecraft-manager/internal/httpx"
 	"minecraft-manager/internal/i18n"
@@ -62,13 +63,22 @@ var BlockTextures = []string{
 	"purpur_block",
 }
 
+// FireTexture son las llamas que muestra el panel cuando algo va mal. es una
+// tira con los cuadros de la animacion, uno debajo del otro
+const FireTexture = "fire_0"
+
+// allTextures es todo lo que se saca del cliente
+func allTextures() []string {
+	return append(slices.Clone(BlockTextures), FireTexture)
+}
+
 // TexturePath es donde queda la textura de un bloque dentro de dir
 func TexturePath(dir, block string) string {
 	return filepath.Join(dir, block+".png")
 }
 
-// DownloadBlockTextures baja el cliente oficial, saca de ahi las texturas de
-// BlockTextures y lo borra
+// DownloadBlockTextures baja el cliente oficial, saca de ahi las texturas que
+// usa el panel y lo borra
 func DownloadBlockTextures(dir string) error {
 	details, err := mojangVersionDetails(texturesMCVersion)
 	if err != nil {
@@ -100,8 +110,8 @@ func extractBlockTextures(jarPath, dir string) error {
 	}
 	defer jar.Close()
 
-	textures := make(map[string][]byte, len(BlockTextures))
-	for _, block := range BlockTextures {
+	textures := map[string][]byte{}
+	for _, block := range allTextures() {
 		file, err := jar.Open("assets/minecraft/textures/block/" + block + ".png")
 		if err != nil {
 			return i18n.Errorf("no se encontró la textura de '%s' en el cliente: %w", block, err)

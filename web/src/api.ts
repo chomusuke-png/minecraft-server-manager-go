@@ -251,6 +251,8 @@ export interface PlayitStatus {
 // los bloques que se pueden poner de fondo
 export interface Textures {
   installed: boolean
+  // falta si se descargaron con una version anterior
+  fire: boolean
   blocks: string[]
 }
 
@@ -603,6 +605,7 @@ export const api = {
   playerAction: (name: string, player: string, action: PlayerAction, reason = '') =>
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
   job: (id: string) => request<Job>('GET', `/api/jobs/${encode(id)}`),
+  machine: () => request<{ cpuPercent: number; memoryPercent: number }>('GET', '/api/machine'),
   textures: () => request<Textures>('GET', '/api/textures'),
   downloadTool: (tool: 'playit' | 'ngrok' | 'textures') => request<Job>('POST', `/api/tools/${tool}/download`),
 }

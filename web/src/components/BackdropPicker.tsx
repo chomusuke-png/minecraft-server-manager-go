@@ -24,10 +24,10 @@ export function BackdropPicker() {
         {t('backdrop.label')}
       </span>
       <ErrorAlert error={error} />
-      {textures && !textures.installed && (
+      {textures && (!textures.installed || (admin && !textures.fire)) && (
         <>
           <p className="muted small" style={{ margin: 0 }}>
-            {t(admin ? 'backdrop.downloadIntro' : 'backdrop.askAdmin')}
+            {t(!admin ? 'backdrop.askAdmin' : textures.installed ? 'backdrop.fireIntro' : 'backdrop.downloadIntro')}
           </p>
           {failure && (
             <div className="alert alert-error" role="alert">

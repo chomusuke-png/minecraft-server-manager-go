@@ -10,21 +10,19 @@ import (
 // handleListTextures dice que bloques se pueden poner de fondo y si ya estan
 // descargados
 func (s *Server) handleListTextures(w http.ResponseWriter, r *http.Request) {
-	installed := true
-	for _, block := range downloader.BlockTextures {
-		if !fileExists(downloader.TexturePath(s.texturesDir, block)) {
-			installed = false
-			break
-		}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"installed": installed, "blocks": downloader.BlockTextures})
+	installed := !slices.ContainsFunc(downloader.BlockTextures, func(block string) bool {
+		return !fileExists(downloader.TexturePath(s.texturesDir, block))
+	})
+	// quien las bajo con una version anterior no tiene el fuego
+	fire := fileExists(downloader.TexturePath(s.texturesDir, downloader.FireTexture))
+	writeJSON(w, http.StatusOK, map[string]any{"installed": installed, "fire": fire, "blocks": downloader.BlockTextures})
 }
 
 // handleGetTexture es publica porque el fondo tambien se ve al iniciar sesion.
-// solo sirve los bloques de la lista: el nombre nunca llega a ser una ruta
+// solo sirve los bloques de la lista y el fuego: el nombre nunca llega a ser una ruta
 func (s *Server) handleGetTexture(w http.ResponseWriter, r *http.Request) {
 	block := r.PathValue("block")
-	if !slices.Contains(downloader.BlockTextures, block) {
+	if block != downloader.FireTexture && !slices.Contains(downloader.BlockTextures, block) {
 		http.NotFound(w, r)
 		return
 	}

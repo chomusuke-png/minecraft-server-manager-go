@@ -39,6 +39,34 @@ func TestReadMissingProcess(t *testing.T) {
 	}
 }
 
+func TestMachineMemory(t *testing.T) {
+	used, total, err := MachineMemory()
+	if errors.Is(err, ErrUnsupported) {
+		t.Skip("sin soporte en este sistema")
+	}
+	if err != nil || total < 256<<20 || total > 1<<46 || used == 0 || used >= total {
+		t.Errorf("got %d de %d %v", used, total, err)
+	}
+}
+
+func TestMachineCPU(t *testing.T) {
+	before, err := MachineCPU()
+	if errors.Is(err, ErrUnsupported) {
+		t.Skip("sin soporte en este sistema")
+	}
+	if err != nil || before.Total <= 0 || before.Busy <= 0 || before.Busy > before.Total {
+		t.Fatalf("got %+v %v", before, err)
+	}
+
+	half := MachineSample{Busy: before.Busy + time.Second, Total: before.Total + 2*time.Second}
+	if got := half.PercentSince(before); got != 50 {
+		t.Errorf("got %v", got)
+	}
+	if got := before.PercentSince(before); got != 0 {
+		t.Errorf("sin que pase el tiempo no hay uso: %v", got)
+	}
+}
+
 func TestCPUPercent(t *testing.T) {
 	before := Sample{CPU: time.Second}
 	after := Sample{CPU: 3 * time.Second}
