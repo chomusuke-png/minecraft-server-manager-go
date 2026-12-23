@@ -374,5 +374,6 @@
     "versión legacy ilegible: %s": "unreadable legacy version: %s",
     "no hay descarga de restic para %s/%s": "there is no restic download for %s/%s",
     "Descargando restic, el programa que guarda los backups...": "Downloading restic, the program that stores the backups...",
+    "Modrinth devolvió una descarga que no se puede verificar: %s": "Modrinth returned a download that cannot be verified: %s",
     "zip vacío": "empty zip"
 }

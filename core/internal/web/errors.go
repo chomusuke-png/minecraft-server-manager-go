@@ -59,7 +59,7 @@ var webCodes = []string{
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
 	codeAddonBulkFailed, codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
 	codePluginStopFirst, codePluginOldVersion,
-	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPathInvalid,
+	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }

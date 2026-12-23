@@ -37,11 +37,11 @@ La página principal muestra todas las instancias con su estado, y los totales d
 
 Se pueden subir plugins y mods (`.jar`), con el botón o arrastrándolos a su lista, activarlos, desactivarlos y borrarlos, de a uno o varios a la vez. Los que subas con el servidor andando se cargan al reiniciar. Un mod que activas a mano queda protegido en `mods_whitelist.txt`.
 
-En Paper y Arclight también hay un buscador de plugins, que se filtra por sitio, por versión de Minecraft y por los que se instalan sin salir del panel:
+En Paper y Arclight también hay un buscador de plugins, con una pestaña por sitio: Modrinth, Paper (que usa Hangar) y Spigot. Las búsquedas se guardan 5 minutos.
 
-| | [Hangar](https://hangar.papermc.io) | [SpigotMC](https://www.spigotmc.org/resources/) |
+| | [Hangar](https://hangar.papermc.io) y [Modrinth](https://modrinth.com/plugins) | [SpigotMC](https://www.spigotmc.org/resources/) |
 |---|---|---|
-| De dónde se baja | De Hangar | De [Spiget](https://spiget.org), una copia de la comunidad, porque SpigotMC no deja que los programas descarguen |
+| De dónde se baja | Del mismo sitio | De [Spiget](https://spiget.org), una copia de la comunidad, porque SpigotMC no deja que los programas descarguen |
 | Compatibilidad | Solo aparecen los de tu versión de Minecraft | Avisa si el plugin no declara tu versión |
 | Dependencias | Se instalan solas | Te dice cuáles instalar primero |
 | Checksum | Se comprueba | No hay |

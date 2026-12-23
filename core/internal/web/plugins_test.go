@@ -4,12 +4,14 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,7 +19,9 @@ import (
 	"testing"
 	"time"
 
+	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -58,6 +62,9 @@ func fakeHangar(t *testing.T, panel *Server, plugins ...fakePlugin) *[]string {
 	panel.hangar.API, panel.hangar.CDN = server.URL, server.URL+"/cdn/"
 	// SpigotMC sin resultados responde 404
 	panel.spiget.API, panel.spiget.CDN = server.URL+"/spiget", server.URL+"/spiget-cdn/"
+
+	panel.modrinth.API, panel.modrinth.CDN = server.URL+"/modrinth", server.URL+"/modrinth-cdn/"
+	mux.HandleFunc("GET /modrinth/search", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"hits": [], "total_hits": 0}`)) })
 
 	project := func(p fakePlugin) map[string]any {
 		return map[string]any{"id": p.id, "name": p.name, "namespace": map[string]any{"owner": "yo", "slug": p.name}, "avatarUrl": "https://otro.sitio/x.png"}
@@ -165,9 +172,9 @@ func TestInstallingAPluginBringsWhatItNeeds(t *testing.T) {
 		fakePlugin{id: 2, name: "Dos", snapshot: true, needs: []map[string]any{need(1, "Uno", true)}},
 	)
 
-	_, body := c.do("GET", "/api/instances/mia/plugins/search?q=uno&page=0", nil)
+	_, body := c.do("GET", "/api/instances/mia/plugins/search?source=hangar&q=uno&page=0", nil)
 	hits := body["hits"].([]any)
-	if first := hits[0].(map[string]any); len(hits) != 2 || body["more"] != false || len(body["failed"].([]any)) != 0 || first["installed"] != false || first["icon"] != nil || first["url"] != "https://hangar.papermc.io/yo/Uno" {
+	if first := hits[0].(map[string]any); len(hits) != 2 || body["more"] != false || first["installed"] != false || first["icon"] != nil || first["url"] != "https://hangar.papermc.io/yo/Uno" {
 		t.Errorf("got %v", body)
 	}
 	if query := strings.Join(*asked, " "); !strings.Contains(query, "platform=PAPER") || !strings.Contains(query, "version=1.21.1") || !strings.Contains(query, "query=uno") {
@@ -180,7 +187,7 @@ func TestInstallingAPluginBringsWhatItNeeds(t *testing.T) {
 	if got := installedFiles(dir); got != "Dos-1.0.jar Uno-1.0.jar" {
 		t.Errorf("got %s", got)
 	}
-	_, body = c.do("GET", "/api/instances/mia/plugins/search", nil)
+	_, body = c.do("GET", "/api/instances/mia/plugins/search?source=hangar", nil)
 	if first := body["hits"].([]any)[0].(map[string]any); first["installed"] != true {
 		t.Errorf("deberia figurar instalado: %v", first)
 	}
@@ -294,29 +301,47 @@ func fakeSpigot(t *testing.T, panel *Server) {
 	panel.spiget.API, panel.spiget.CDN = server.URL, server.URL+"/cdn/"
 }
 
-func TestSearchJoinsHangarAndSpigot(t *testing.T) {
+func TestEachSiteIsSearchedOnItsOwn(t *testing.T) {
 	panel, c, _ := setupPlugins(t, "paper")
 	fakeSpigot(t, panel)
-	_, body := c.do("GET", "/api/instances/mia/plugins/search?q=a%2Fb", nil)
-	var got []string
-	for _, item := range body["hits"].([]any) {
-		hit := item.(map[string]any)
-		got = append(got, fmt.Sprintf("%s:%s:%v", hit["source"], hit["title"], hit["compatible"]))
+	search := func(source string) (int, map[string]any) {
+		return c.do("GET", "/api/instances/mia/plugins/search?q=a%2Fb&source="+source, nil)
 	}
-	want := "spigot:LuckPerms & m\u00e1s:false spigot:Tienda:true spigot:Vacio:true spigot:Malo:true spigot:Afuera:true hangar:ViaVersion:true"
-	if strings.Join(got, " ") != want {
-		t.Errorf("got  %v\nwant %v", strings.Join(got, " "), want)
+	for source, want := range map[string]string{
+		"hangar": "ViaVersion:true",
+		"spigot": "LuckPerms & m\u00e1s:false Tienda:true Vacio:true Malo:true Afuera:true ViaVersion:true",
+	} {
+		_, body := search(source)
+		var got []string
+		for _, item := range body["hits"].([]any) {
+			hit := item.(map[string]any)
+			if hit["source"] != source {
+				t.Errorf("%s: got %v", source, hit)
+			}
+			got = append(got, fmt.Sprintf("%s:%v", hit["title"], hit["compatible"]))
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: got %v, want %v", source, got, want)
+		}
+	}
+	for _, source := range []string{"", "otro"} {
+		if status, _ := search(source); status != http.StatusBadRequest {
+			t.Errorf("%q: got %d", source, status)
+		}
 	}
 
-	// si un sitio falla se ve lo del otro
+	// lo que se busco hace poco no se vuelve a pedir
 	panel.spiget.API = "http://127.0.0.1:1"
-	status, body := c.do("GET", "/api/instances/mia/plugins/search", nil)
-	if status != http.StatusOK || len(body["hits"].([]any)) != 1 || body["failed"].([]any)[0] != "spigot" {
+	if status, body := search("spigot"); status != http.StatusOK || len(body["hits"].([]any)) != 6 {
 		t.Errorf("got %d %v", status, body)
 	}
-	panel.hangar.API = "http://127.0.0.1:1"
-	if status, body := c.do("GET", "/api/instances/mia/plugins/search", nil); status != http.StatusBadGateway || errorCode(body) != codePluginSearchFailed {
+	// si un sitio falla los demas siguen, y el error no queda guardado
+	panel.searches = pluginCache{}
+	if status, body := search("spigot"); status != http.StatusBadGateway || errorCode(body) != codePluginSearchFailed {
 		t.Errorf("got %d %v", status, body)
+	}
+	if status, _ := search("hangar"); status != http.StatusOK {
+		t.Errorf("got %d", status)
 	}
 }
 
@@ -364,7 +389,7 @@ func TestChoosingAPluginVersion(t *testing.T) {
 		t.Errorf("sin pedir todas solo van las que sirven: %v", got)
 	}
 	got := list("?all=1")
-	if old := got[1].(map[string]any); len(got) != 2 || old["id"] != 101.0 || old["compatible"] != false || got[0].(map[string]any)["compatible"] != true {
+	if old := got[1].(map[string]any); len(got) != 2 || old["id"] != "101" || old["compatible"] != false || got[0].(map[string]any)["compatible"] != true {
 		t.Errorf("got %v", got)
 	}
 
@@ -384,7 +409,7 @@ func TestChoosingAPluginVersion(t *testing.T) {
 
 	_, body := c.do("GET", "/api/instances/mia/addons", nil)
 	plugin := body["plugins"].([]any)[0].(map[string]any)
-	if origin, _ := plugin["origin"].(map[string]any); plugin["title"] != "Uno" || origin["source"] != "hangar" || origin["id"] != 1.0 {
+	if origin, _ := plugin["origin"].(map[string]any); plugin["title"] != "Uno" || origin["source"] != "hangar" || origin["id"] != "1" {
 		t.Errorf("got %v", plugin)
 	}
 	if status, _ := c.do("POST", "/api/instances/mia/plugins/hangar/1/install?version=x", nil); status != http.StatusBadRequest {
@@ -411,29 +436,164 @@ func TestOldSpigotVersionsAreOnlyLinked(t *testing.T) {
 	}
 }
 
-func TestPluginFilters(t *testing.T) {
-	panel, c, _ := setupPlugins(t, "paper")
+// fakeModrinth publica Uno, que necesita Dos, y Mod, que no es un plugin
+func fakeModrinth(t *testing.T, panel *Server) *[]string {
+	t.Helper()
 	fakeSpigot(t, panel)
-	titles := func(filters string) string {
-		_, body := c.do("GET", "/api/instances/mia/plugins/search?q=a+b"+filters, nil)
-		var got []string
-		for _, item := range body["hits"].([]any) {
-			got = append(got, item.(map[string]any)["title"].(string))
+	var asked []string
+	var mu sync.Mutex
+	mux := http.NewServeMux()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked = append(asked, r.URL.Path+"?"+r.URL.RawQuery)
+		mu.Unlock()
+		mux.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+	panel.modrinth.API, panel.modrinth.CDN = server.URL, server.URL+"/cdn/"
+	reply := func(w http.ResponseWriter, body any) { json.NewEncoder(w).Encode(body) }
+
+	titles := map[string]string{"AAAAuno1": "Uno [Paper]", "BBBBdos2": "Dos", "CCCCmod3": "Mod"}
+	jars := map[string][]byte{"AAAAuno1": pluginJar("Uno"), "BBBBdos2": pluginJar("Dos")}
+	var empty bytes.Buffer
+	zip.NewWriter(&empty).Close()
+	jars["CCCCmod3"] = empty.Bytes()
+	version := func(project, id, name, channel string) map[string]any {
+		sum := sha512.Sum512(jars[project])
+		body := map[string]any{
+			"id": id, "project_id": project, "version_number": name, "version_type": channel, "date_published": "2026-12-10T20:31:06.157914Z",
+			"game_versions": []string{"1.21.1"},
+			"files": []any{
+				map[string]any{"filename": "fuentes.zip", "url": server.URL + "/cdn/x.zip", "primary": true},
+				map[string]any{"filename": titles[project][:3] + "-" + name + ".jar", "url": server.URL + "/cdn/" + project, "size": len(jars[project]), "hashes": map[string]string{"sha512": hex.EncodeToString(sum[:])}},
+			},
 		}
-		return strings.Join(got, " ")
+		if project == "AAAAuno1" {
+			body["dependencies"] = []any{
+				map[string]any{"project_id": "BBBBdos2", "dependency_type": "required"},
+				map[string]any{"project_id": "CCCCmod3", "dependency_type": "optional"},
+			}
+		}
+		return body
 	}
-	cases := map[string]string{
-		"&source=hangar":            "ViaVersion",
-		"&source=spigot&external=0": "LuckPerms & m\u00e1s Tienda Vacio Malo",
-		"&compatible=1&external=0":  "Tienda Vacio Malo ViaVersion",
+	mux.HandleFunc("GET /search", func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, map[string]any{"total_hits": 21, "hits": []any{map[string]any{
+			"project_id": "AAAAuno1", "slug": "uno", "title": "Afuera", "downloads": 9999999, "icon_url": "https://otro.sitio/x.png",
+		}}})
+	})
+	mux.HandleFunc("GET /project/{id}", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, map[string]string{"id": r.PathValue("id"), "title": titles[r.PathValue("id")]})
+	})
+	mux.HandleFunc("GET /projects", func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, []any{map[string]string{"id": "BBBBdos2", "title": "Dos"}})
+	})
+	mux.HandleFunc("GET /project/{id}/version", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		reply(w, []any{version(id, "beta0002", "2.0", "beta"), version(id, "esta0001", "1.0", "release")})
+	})
+	mux.HandleFunc("GET /version/{id}", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, version("AAAAuno1", r.PathValue("id"), "2.0", "beta"))
+	})
+	mux.HandleFunc("GET /cdn/{id}", func(w http.ResponseWriter, r *http.Request) { w.Write(jars[r.PathValue("id")]) })
+	return &asked
+}
+
+func TestModrinth(t *testing.T) {
+	panel, c, dir := setupPlugins(t, "paper")
+	asked := fakeModrinth(t, panel)
+
+	_, body := c.do("GET", "/api/instances/mia/plugins/search?q=a+b&source=modrinth", nil)
+	hits := body["hits"].([]any)
+	first := hits[0].(map[string]any)
+	if len(hits) != 1 || first["source"] != "modrinth" || first["id"] != "AAAAuno1" || first["icon"] != nil || first["url"] != "https://modrinth.com/plugin/uno" || body["more"] != true {
+		t.Errorf("got %v", hits)
 	}
-	for filters, want := range cases {
-		if got := titles(filters); got != want {
-			t.Errorf("%s: got %s, want %s", filters, got, want)
+	if query, _ := url.QueryUnescape((*asked)[0]); !strings.Contains(query, `"project_type:plugin"`) || !strings.Contains(query, `"versions:1.21.1"`) || !strings.Contains(query, `"categories:paper"`) {
+		t.Errorf("got %s", query)
+	}
+
+	const plugin = "/api/instances/mia/plugins/modrinth/"
+	_, body = c.do("GET", plugin+"AAAAuno1/versions", nil)
+	versions := body["versions"].([]any)
+	if beta := versions[0].(map[string]any); len(versions) != 2 || beta["channel"] != "beta" || versions[1].(map[string]any)["channel"] != nil {
+		t.Errorf("got %v", versions)
+	}
+
+	// la estable, con lo que necesita
+	if job := c.installFrom(plugin + "AAAAuno1/install"); job["state"] != "succeeded" || installedFiles(dir) != "Dos-1.0.jar Uno-1.0.jar" {
+		t.Fatalf("got %v %s", job, installedFiles(dir))
+	}
+	origin := mods.Origins(dir)["uno"]
+	sum := sha256.Sum256(pluginJar("Uno"))
+	if origin.Source != "modrinth" || origin.ID != "AAAAuno1" || origin.Version != "esta0001" || !origin.Downloadable(hex.EncodeToString(sum[:])) {
+		t.Errorf("got %+v", origin)
+	}
+	if job := c.installFrom(plugin + "AAAAuno1/install?version=beta0002"); job["state"] != "succeeded" || installedFiles(dir) != "Dos-1.0.jar Uno-2.0.jar" {
+		t.Errorf("got %v %s", job, installedFiles(dir))
+	}
+	if job := c.installFrom(plugin + "CCCCmod3/install"); jobError(job) != codePluginNotAPlugin {
+		t.Errorf("got %v", job)
+	}
+	for _, path := range []string{"..%2Fx/install", "AAAAuno1/install?version=..%2Fx"} {
+		if status, _ := c.do("POST", plugin+path, nil); status != http.StatusBadRequest {
+			t.Errorf("%s: got %d", path, status)
 		}
 	}
-	panel.spiget.API = "http://127.0.0.1:1"
-	if status, _ := c.do("GET", "/api/instances/mia/plugins/search?source=spigot", nil); status != http.StatusBadGateway {
-		t.Errorf("si falla el unico sitio pedido es un error: %d", status)
+
+	// un backup lo vuelve a bajar de ahi
+	addon := backup.Addon{Details: mods.Details{File: "Uno-1.0.jar", SHA256: hex.EncodeToString(sum[:])}, Origin: &origin}
+	path := filepath.Join(t.TempDir(), "x.jar")
+	if err := panel.fetchBackupPlugin(addon, path); err != nil || !fileExists(path) {
+		t.Errorf("got %v", err)
+	}
+	// un archivo de otro sitio no se acepta aunque Modrinth lo diga
+	panel.modrinth.CDN = "https://cdn.modrinth.com/data/"
+	if err := panel.fetchBackupPlugin(addon, path); err == nil {
+		t.Error("deberia fallar")
+	}
+}
+
+// antes de Modrinth los ID se guardaban como numeros
+func TestOldOriginsStillWork(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "msm_plugins.json"), []byte(`{"chunky": {"source": "hangar", "id": 81, "version": 7}, "tab": {"source": "modrinth", "id": "gG7VFbG0"}}`), 0644)
+	origins := mods.Origins(dir)
+	if origins["chunky"].ID != "81" || origins["chunky"].Version != "7" || origins["tab"].ID != "gG7VFbG0" {
+		t.Errorf("got %+v", origins)
+	}
+}
+
+// el titulo de la pagina puede no ser el nombre del plugin, y en un mismo sitio
+// hay varios con el mismo
+func TestInstalledPluginsAreFoundByOrigin(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "plugins"), 0755)
+	for _, name := range []string{"voicechat", "OnePlayerSleep", "Vault"} {
+		os.WriteFile(filepath.Join(dir, "plugins", name+".jar"), pluginJar(name), 0644)
+	}
+	mods.RememberOrigins(dir, map[string]mods.Origin{
+		"voicechat":      {Source: "modrinth", ID: "9eGKb6K1"},
+		"OnePlayerSleep": {Source: "spigot", ID: "31585"},
+		"borrado":        {Source: "spigot", ID: "7"},
+	})
+	installed := readInstalled(dir)
+	cases := []struct {
+		source, id, title string
+		want              bool
+	}{
+		{"modrinth", "9eGKb6K1", "Simple Voice Chat", true},
+		{"spigot", "31585", "One Player Sleep", true},
+		// otro plugin que se llama igual
+		{"spigot", "76534", "OnePlayerSleep", false},
+		// el mismo nombre en otro sitio
+		{"hangar", "5260", "OnePlayerSleep", true},
+		// subido a mano: no se sabe de donde salio
+		{"spigot", "34315", "vault", true},
+		{"spigot", "7", "borrado", false},
+	}
+	for _, each := range cases {
+		if _, got := installed.find(each.source, each.id, each.title); got != each.want {
+			t.Errorf("%+v: got %v", each, got)
+		}
 	}
 }

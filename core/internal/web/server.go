@@ -12,6 +12,7 @@ import (
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/modrinth"
 	"minecraft-manager/internal/spiget"
 	"minecraft-manager/internal/supervisor"
 )
@@ -39,15 +40,17 @@ type Server struct {
 	hub     *hub
 	ops     operations
 	// donde se buscan los plugins
-	spiget *spiget.Client
-	hangar *hangar.Client
-	mux    *http.ServeMux
+	spiget   *spiget.Client
+	hangar   *hangar.Client
+	modrinth *modrinth.Client
+	mux      *http.ServeMux
 	// donde quedan las texturas de Minecraft para el fondo del panel
 	texturesDir string
 	// quien puede usar cada ruta, para los tests
-	rules   map[string]access
-	updates updateCache
-	sizes   sizeCache
+	rules    map[string]access
+	updates  updateCache
+	sizes    sizeCache
+	searches pluginCache
 	// cuanto se espera a que el servidor guarde el mundo antes de una copia
 	saveTimeout time.Duration
 }
@@ -59,7 +62,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()

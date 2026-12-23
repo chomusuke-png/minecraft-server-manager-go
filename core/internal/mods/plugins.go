@@ -108,12 +108,25 @@ func ReplacePlugin(serverDir string, old Plugin, name string, content io.Reader)
 	return nil
 }
 
+// SiteID es el ID de un plugin o de una version en su sitio. los de Hangar y
+// SpigotMC son numeros, y asi se guardaban antes de sumar Modrinth
+type SiteID string
+
+func (id *SiteID) UnmarshalJSON(data []byte) error {
+	var number json.Number
+	if err := json.Unmarshal(data, &number); err == nil {
+		*id = SiteID(number)
+		return nil
+	}
+	return json.Unmarshal(data, (*string)(id))
+}
+
 // Origin es de donde se instalo un plugin
 type Origin struct {
 	Source string `json:"source"`
-	ID     int    `json:"id"`
+	ID     SiteID `json:"id"`
 	// que version es y su checksum, si el sitio los da
-	Version int    `json:"version,omitempty"`
+	Version SiteID `json:"version,omitempty"`
 	SHA256  string `json:"sha256,omitempty"`
 }
 
@@ -146,5 +159,5 @@ func RememberOrigins(serverDir string, added map[string]Origin) error {
 // Downloadable dice si se puede volver a bajar el mismo archivo. SpigotMC solo
 // da la ultima version y sin checksum, asi que no cuenta
 func (o Origin) Downloadable(sha256 string) bool {
-	return o.Source == "hangar" && o.ID > 0 && o.Version > 0 && o.SHA256 != "" && strings.EqualFold(o.SHA256, sha256)
+	return o.Source != "spigot" && o.ID != "" && o.Version != "" && o.SHA256 != "" && strings.EqualFold(o.SHA256, sha256)
 }

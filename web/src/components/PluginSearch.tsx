@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Instance, type PluginFilters as Filters, type PluginHit, type PluginSource } from '../api'
-import { PluginFilters } from './PluginFilters'
+import { api, type Instance, type PluginHit, type PluginSource } from '../api'
 import { PluginStatus } from './PluginStatus'
 import { PluginVersions } from './PluginVersions'
 import { ErrorAlert, Modal } from './ui'
@@ -9,11 +8,15 @@ import { usePluginInstall } from './usePluginInstall'
 
 const searchDelayMs = 350
 
-const sourceNames: Record<PluginSource, string> = { hangar: 'Hangar', spigot: 'SpigotMC' }
-const keyOf = (hit: { source: PluginSource; id: number }) => `${hit.source}:${hit.id}`
+// cada sitio va en su pestaña. Hangar es el de Paper
+const sources: [PluginSource, string][] = [
+  ['modrinth', 'Modrinth'],
+  ['hangar', 'Paper'],
+  ['spigot', 'Spigot'],
+]
 
-// PluginSearch busca plugins en Hangar y SpigotMC a la vez, y los instala.
-// initial es lo que se busca al abrirlo
+// PluginSearch busca plugins, un sitio a la vez, y los instala. initial es lo
+// que se busca al abrirlo
 export function PluginSearch({
   instance,
   initial,
@@ -27,29 +30,33 @@ export function PluginSearch({
 }) {
   const { t, i18n } = useTranslation()
   const [text, setText] = useState(initial)
-  const [filters, setFilters] = useState<Filters>({})
+  const [source, setSource] = useState<PluginSource>('modrinth')
   const [choosing, setChoosing] = useState<PluginHit | null>(null)
   const closeVersions = useCallback(() => setChoosing(null), [])
   const [hits, setHits] = useState<PluginHit[] | null>(null)
   const [pages, setPages] = useState(1)
   const [hasMore, setHasMore] = useState(false)
-  const [failed, setFailed] = useState<PluginSource[]>([])
   const [loadingMore, setLoadingMore] = useState(false)
   const [searchError, setSearchError] = useState<unknown>(null)
   const query = text.trim()
+  // lo que se esta viendo, para descartar una respuesta que llega tarde
+  const showing = useRef('')
 
   useEffect(() => {
+    showing.current = `${source}:${query}`
     let active = true
     const timer = setTimeout(
       () => {
-        api.searchPlugins(instance.name, query, filters, 0).then(
+        api.searchPlugins(instance.name, source, query, 0).then(
           (results) => {
             if (!active) return
             setSearchError(null)
             setHits(results.hits)
             setPages(1)
             setHasMore(results.more)
-            setFailed(results.failed)
+            // Hangar es lento: se pide mientras se miran los otros, y el panel lo
+            // guarda unos minutos
+            if (source !== 'hangar') api.searchPlugins(instance.name, 'hangar', query, 0).catch(() => undefined)
           },
           (error) => active && setSearchError(error),
         )
@@ -60,37 +67,50 @@ export function PluginSearch({
       active = false
       clearTimeout(timer)
     }
-  }, [instance.name, query, filters])
+  }, [instance.name, source, query])
 
   // vuelve a pedir lo que ya se ve, para marcar lo instalado: pudo traer otros
   // de la lista, que necesitaba
   const refresh = useCallback(() => {
     onInstalled()
-    Promise.all(Array.from({ length: pages }, (_, page) => api.searchPlugins(instance.name, query, filters, page))).then(
+    Promise.all(Array.from({ length: pages }, (_, page) => api.searchPlugins(instance.name, source, query, page))).then(
       (results) => {
-        const fresh = new Map(results.flatMap((result) => result.hits).map((hit) => [keyOf(hit), hit]))
-        setHits((current) => current?.map((hit) => fresh.get(keyOf(hit)) ?? hit) ?? null)
+        const fresh = new Map(results.flatMap((result) => result.hits).map((hit) => [hit.id, hit]))
+        setHits((current) => current?.map((hit) => (hit.source === source && fresh.get(hit.id)) || hit) ?? null)
       },
       () => undefined,
     )
-  }, [instance.name, query, filters, pages, onInstalled])
+  }, [instance.name, source, query, pages, onInstalled])
 
   const { job, target, error: installError, running, install } = usePluginInstall(instance, (done) => {
     // la pagina puede llamarse distinto que el plugin: se marca igual
-    setHits((current) => current?.map((hit) => (keyOf(hit) === keyOf(done) ? { ...hit, installed: true } : hit)) ?? null)
+    setHits((current) => current?.map((hit) => (hit.source === done.source && hit.id === done.id ? { ...hit, installed: true } : hit)) ?? null)
     refresh()
   })
   const busy = running || instance.job?.state === 'running'
 
+  function choose(next: PluginSource) {
+    if (next === source) return
+    setSource(next)
+    // los de la otra pestaña no se quedan mientras carga
+    setHits(null)
+    setHasMore(false)
+    setSearchError(null)
+  }
+
   async function more() {
+    const asked = showing.current
     setLoadingMore(true)
     try {
-      const results = await api.searchPlugins(instance.name, query, filters, pages)
+      const results = await api.searchPlugins(instance.name, source, query, pages)
+      if (showing.current !== asked) {
+        setLoadingMore(false)
+        return
+      }
       // la lista puede haberse movido entre una pagina y otra
-      setHits((current) => [...(current ?? []), ...results.hits.filter((hit) => !current?.some((known) => keyOf(known) === keyOf(hit)))])
+      setHits((current) => [...(current ?? []), ...results.hits.filter((hit) => !current?.some((known) => known.id === hit.id))])
       setPages(pages + 1)
       setHasMore(results.more)
-      setFailed(results.failed)
     } catch (error) {
       setSearchError(error)
     }
@@ -99,7 +119,20 @@ export function PluginSearch({
 
   return (
     <>
-    <Modal title={t('plugins.title')} onClose={onClose} wide>
+    <Modal
+      title={t('plugins.title')}
+      onClose={onClose}
+      wide
+      actions={
+        <div className="tabs" role="tablist" aria-label={t('plugins.sources')}>
+          {sources.map(([id, name]) => (
+            <button key={id} type="button" role="tab" className="btn btn-small" aria-selected={source === id} onClick={() => choose(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      }
+    >
       <input
         type="search"
         className="field"
@@ -108,28 +141,26 @@ export function PluginSearch({
         aria-label={t('plugins.placeholder')}
         onChange={(event) => setText(event.target.value)}
       />
-      <PluginFilters filters={filters} version={instance.mcVersion} onChange={setFilters} />
-      <p className="muted small" style={{ margin: 0 }}>
-        {t('plugins.hint')} {instance.loaderType === 'arclight' && t('plugins.arclight')}
-      </p>
-      <ErrorAlert error={searchError} />
-      {failed.length > 0 && !searchError && (
-        <div className="alert alert-warn">{t('plugins.sourceFailed', { source: failed.map((source) => sourceNames[source]).join(', ') })}</div>
+      {(source === 'spigot' || instance.loaderType === 'arclight') && (
+        <p className="muted small" style={{ margin: 0 }}>
+          {source === 'spigot' && t('plugins.spigotHint')} {instance.loaderType === 'arclight' && t('plugins.arclight')}
+        </p>
       )}
+      <ErrorAlert error={searchError} />
       <PluginStatus job={job} target={target} error={installError} />
       {!hits && !searchError && <p className="muted" style={{ margin: 0 }}>{t('common.loading')}</p>}
       {hits?.length === 0 && <p className="muted" style={{ margin: 0 }}>{t(hasMore ? 'plugins.emptyPage' : 'plugins.empty')}</p>}
       {hits && (hits.length > 0 || hasMore) && (
         <div className="plugin-list">
           {hits.map((hit) => (
-            <div key={keyOf(hit)} className="slot plugin-row">
+            <div key={hit.id} className="slot plugin-row">
               {hit.icon ? <img src={hit.icon} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" /> : <span className="plugin-noicon" />}
               <div className="plugin-text">
                 <a href={hit.url} target="_blank" rel="noreferrer">
                   {hit.title}
                 </a>
                 <span className="muted small">
-                  {[sourceNames[hit.source], hit.author, t('plugins.downloads', { downloads: hit.downloads.toLocaleString(i18n.language) })].filter(Boolean).join(' · ')}
+                  {[hit.author, t('plugins.downloads', { downloads: hit.downloads.toLocaleString(i18n.language) })].filter(Boolean).join(' · ')}
                 </span>
                 <span className="small">{hit.description}</span>
                 {hit.installed && (

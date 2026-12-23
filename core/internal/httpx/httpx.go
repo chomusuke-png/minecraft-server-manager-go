@@ -3,6 +3,7 @@ package httpx
 import (
 	"crypto/sha1"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
@@ -96,6 +97,8 @@ func newHasher(algo string) (hash.Hash, error) {
 		return sha1.New(), nil
 	case "sha256":
 		return sha256.New(), nil
+	case "sha512":
+		return sha512.New(), nil
 	default:
 		return nil, i18n.Errorf("algoritmo de hash no soportado: %s", algo)
 	}

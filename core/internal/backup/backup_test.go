@@ -79,7 +79,7 @@ func server(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := mods.RememberOrigins(dir, map[string]mods.Origin{"Chunky": {Source: "hangar", ID: 7, Version: 9, SHA256: sum}}); err != nil {
+	if err := mods.RememberOrigins(dir, map[string]mods.Origin{"Chunky": {Source: "hangar", ID: "7", Version: "9", SHA256: sum}}); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -253,7 +253,7 @@ func TestWithRestic(t *testing.T) {
 	}
 
 	restored := RestoreOptions{Fetch: func(addon Addon, destination string) error {
-		if addon.File != "chunky.jar" || addon.Origin.Version != 9 {
+		if addon.File != "chunky.jar" || addon.Origin.Version != "9" {
 			t.Errorf("got %+v", addon)
 		}
 		return os.WriteFile(destination, []byte(chunky), 0644)

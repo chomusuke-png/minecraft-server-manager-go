@@ -29,7 +29,7 @@ A tener en cuenta:
 
 ## Buscador de mods
 
-La pestaña Complementos ya busca plugins en Hangar y SpigotMC. Falta lo mismo para mods, que no están ahí: habría que usar otro sitio, como Modrinth.
+La pestaña Complementos ya busca plugins en Hangar, Modrinth y SpigotMC. Falta lo mismo para mods, que se puede hacer sobre lo que ya hay para Modrinth.
 
 - Mostrar solo lo compatible con la versión y el loader de la instancia.
 - Instalar en un clic, junto con las dependencias obligatorias.

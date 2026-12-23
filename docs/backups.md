@@ -8,7 +8,7 @@ Los guarda [restic](https://restic.net), que el panel descarga solo la primera v
 
 - Los mundos, la configuración, los datos de los plugins, y los mods.
 - La lista de plugins y mods, con su versión y su checksum.
-- Los `.jar` que el panel no podría volver a bajar iguales: los mods, los plugins de SpigotMC y los que subiste a mano. Los que instalaste de Hangar desde el buscador van solo en la lista y se bajan de nuevo al restaurar.
+- Los `.jar` que el panel no podría volver a bajar iguales: los mods, los plugins de SpigotMC y los que subiste a mano. Los que instalaste de Hangar o Modrinth desde el buscador van solo en la lista y se bajan de nuevo al restaurar.
 
 No guarda lo que se vuelve a instalar, como el servidor y sus librerías, ni los registros.
 
@@ -25,7 +25,7 @@ En Windows, algunos plugins bloquean su base de datos mientras corren, como Luck
 Pide el servidor detenido. La instancia vuelve a como estaba en la copia y lo que cambió después se pierde, pero antes se hace otra copia automática por si te arrepientes.
 
 - Si la copia es de otra versión del servidor, también se instala esa versión.
-- Si un plugin de Hangar ya no se puede bajar, no se cambia nada y el panel te pregunta si seguir sin él.
+- Si un plugin de Hangar o Modrinth ya no se puede bajar, no se cambia nada y el panel te pregunta si seguir sin él.
 - Si la copia era incompleta, los archivos que le faltaban se dejan como están.
 
 Al borrar una instancia sus copias se conservan. Para recuperarla, crea otra con el mismo nombre y restaura una desde su pestaña Backups.

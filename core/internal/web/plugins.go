@@ -1,7 +1,6 @@
 package web
 
 import (
-	"cmp"
 	"errors"
 	"net/http"
 	"os"
@@ -10,13 +9,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/lock"
+	"minecraft-manager/internal/modrinth"
 	"minecraft-manager/internal/mods"
 )
 
@@ -52,13 +51,14 @@ func pluginInstance(r *http.Request) (instance.Summary, error) {
 }
 
 const (
-	sourceHangar = "hangar"
-	sourceSpigot = "spigot"
+	sourceHangar   = "hangar"
+	sourceModrinth = "modrinth"
+	sourceSpigot   = "spigot"
 )
 
 type pluginHit struct {
 	Source      string `json:"source"`
-	ID          int    `json:"id"`
+	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Author      string `json:"author,omitempty"`
@@ -77,66 +77,68 @@ type pluginHit struct {
 type pluginResults struct {
 	Hits []pluginHit `json:"hits"`
 	More bool        `json:"more"`
-	// los sitios que no respondieron
-	Failed []string `json:"failed"`
 }
 
-// handleSearchPlugins busca en Hangar y SpigotMC a la vez y junta los
-// resultados, del mas descargado al menos
+// installedPlugins son los plugins de una instancia y de donde salieron
+type installedPlugins struct {
+	byName  map[string]mods.Plugin
+	origins map[string]mods.Origin
+}
+
+func readInstalled(dir string) installedPlugins {
+	return installedPlugins{mods.InstalledPlugins(dir), mods.Origins(dir)}
+}
+
+// find busca el plugin de una pagina. primero por de donde se instalo, porque
+// el titulo puede no ser su nombre: Simple Voice Chat se llama voicechat. por el
+// titulo solo si no se sabe, o si salio de otro sitio: en uno mismo hay varios
+// que se llaman igual
+func (p installedPlugins) find(source, id, title string) (mods.Plugin, bool) {
+	for name, origin := range p.origins {
+		if plugin, ok := p.byName[name]; ok && origin.Source == source && string(origin.ID) == id {
+			return plugin, true
+		}
+	}
+	name := strings.ToLower(title)
+	plugin, ok := p.byName[name]
+	if ok && p.origins[name].Source == source {
+		return mods.Plugin{}, false
+	}
+	return plugin, ok
+}
+
+// handleSearchPlugins busca en uno de los sitios, el de ?source=
 func (s *Server) handleSearchPlugins(w http.ResponseWriter, r *http.Request) {
 	summary, err := pluginInstance(r)
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	text := strings.TrimSpace(r.URL.Query().Get("q"))
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	page = max(0, page)
-	// filtros: de que sitio, y si declara la version del servidor
-	source, onlyCompatible := r.URL.Query().Get("source"), r.URL.Query().Get("compatible") == "1"
-	noExternal := r.URL.Query().Get("external") == "0"
-
-	var fromHangar, fromSpigot []pluginHit
-	var moreHangar, moreSpigot bool
-	var hangarErr, spigotErr error
-	var searches sync.WaitGroup
-	if source != sourceSpigot {
-		searches.Go(func() { fromHangar, moreHangar, hangarErr = s.searchHangar(text, summary.Meta.MCVersion, page) })
-	}
-	if source != sourceHangar {
-		searches.Go(func() { fromSpigot, moreSpigot, spigotErr = s.searchSpigot(text, summary.Meta.MCVersion, page) })
-	}
-	searches.Wait()
-
-	results := pluginResults{Hits: []pluginHit{}, More: moreHangar || moreSpigot, Failed: []string{}}
-	if firstErr := cmp.Or(hangarErr, spigotErr); firstErr != nil && (source != "" || hangarErr != nil && spigotErr != nil) {
-		writeError(w, r, i18n.Wrap(firstErr, codePluginSearchFailed, i18n.Params{"error": firstErr}))
+	query := r.URL.Query()
+	source := query.Get("source")
+	search := map[string]func(text, mcVersion string, page int) ([]pluginHit, bool, error){
+		sourceHangar: s.searchHangar, sourceModrinth: s.searchModrinth, sourceSpigot: s.searchSpigot,
+	}[source]
+	if search == nil {
+		writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "source"}))
 		return
 	}
-	if hangarErr != nil {
-		results.Failed = append(results.Failed, sourceHangar)
-	}
-	if spigotErr != nil {
-		results.Failed = append(results.Failed, sourceSpigot)
-	}
-
-	inHangar := map[string]bool{}
-	for _, hit := range fromHangar {
-		inHangar[strings.ToLower(hit.Title)] = true
-	}
-	// uno que en SpigotMC es solo un enlace sobra si esta en Hangar
-	fromSpigot = slices.DeleteFunc(fromSpigot, func(hit pluginHit) bool { return hit.External && inHangar[strings.ToLower(hit.Title)] })
-
-	installed := mods.InstalledPlugins(summary.Dir)
-	results.Hits = append(append(results.Hits, fromHangar...), fromSpigot...)
-	results.Hits = slices.DeleteFunc(results.Hits, func(hit pluginHit) bool {
-		return onlyCompatible && !hit.Compatible || noExternal && hit.External
+	page, _ := strconv.Atoi(query.Get("page"))
+	wanted := pluginQuery{source, strings.TrimSpace(query.Get("q")), summary.Meta.MCVersion, max(0, page)}
+	hits, more, err := s.searches.get(wanted, func() ([]pluginHit, bool, error) {
+		return search(wanted.text, wanted.mcVersion, wanted.page)
 	})
-	for i := range results.Hits {
-		plugin, already := installed[strings.ToLower(results.Hits[i].Title)]
+	if err != nil {
+		writeError(w, r, i18n.Wrap(err, codePluginSearchFailed, i18n.Params{"error": err}))
+		return
+	}
+
+	installed := readInstalled(summary.Dir)
+	results := pluginResults{Hits: append([]pluginHit{}, hits...), More: more}
+	for i, hit := range results.Hits {
+		plugin, already := installed.find(source, hit.ID, hit.Title)
 		results.Hits[i].Installed, results.Hits[i].InstalledVersion = already, plugin.Version
 	}
-	slices.SortStableFunc(results.Hits, func(a, b pluginHit) int { return cmp.Compare(b.Downloads, a.Downloads) })
 	writeJSON(w, http.StatusOK, results)
 }
 
@@ -152,11 +154,30 @@ func (s *Server) searchHangar(text, mcVersion string, page int) ([]pluginHit, bo
 			icon = ""
 		}
 		hits = append(hits, pluginHit{
-			Source: sourceHangar, ID: project.ID, Title: project.Name, Description: project.Description, Author: project.Namespace.Owner,
+			Source: sourceHangar, ID: strconv.Itoa(project.ID), Title: project.Name, Description: project.Description, Author: project.Namespace.Owner,
 			Icon: icon, URL: project.Page(), Downloads: project.Stats.Downloads, Compatible: true,
 		})
 	}
 	return hits, (page+1)*hangar.PageSize < results.Pagination.Count, nil
+}
+
+func (s *Server) searchModrinth(text, mcVersion string, page int) ([]pluginHit, bool, error) {
+	results, err := s.modrinth.Search(text, mcVersion, page*modrinth.PageSize)
+	if err != nil {
+		return nil, false, err
+	}
+	var hits []pluginHit
+	for _, found := range results.Hits {
+		icon := found.Icon
+		if !strings.HasPrefix(icon, s.modrinth.CDN) {
+			icon = ""
+		}
+		hits = append(hits, pluginHit{
+			Source: sourceModrinth, ID: found.ID, Title: found.Title, Description: found.Description, Author: found.Author,
+			Icon: icon, URL: found.Page(), Downloads: found.Downloads, Compatible: true,
+		})
+	}
+	return hits, (page+1)*modrinth.PageSize < results.Total, nil
 }
 
 func (s *Server) searchSpigot(text, mcVersion string, page int) ([]pluginHit, bool, error) {
@@ -167,7 +188,7 @@ func (s *Server) searchSpigot(text, mcVersion string, page int) ([]pluginHit, bo
 	var hits []pluginHit
 	for _, resource := range resources {
 		hits = append(hits, pluginHit{
-			Source: sourceSpigot, ID: resource.ID, Title: resource.Name, Description: resource.Tag, Icon: resource.IconURL(),
+			Source: sourceSpigot, ID: strconv.Itoa(resource.ID), Title: resource.Name, Description: resource.Tag, Icon: resource.IconURL(),
 			URL: resource.Page(), Downloads: resource.Downloads, Compatible: resource.Supports(mcVersion), External: resource.External,
 		})
 	}
@@ -175,20 +196,28 @@ func (s *Server) searchSpigot(text, mcVersion string, page int) ([]pluginHit, bo
 }
 
 // pluginProject lee de la ruta de que plugin se habla
-func pluginProject(r *http.Request) (source string, id int, err error) {
-	source = r.PathValue("source")
-	if source != sourceHangar && source != sourceSpigot {
-		return "", 0, i18n.NewError(codeBadRequest, i18n.Params{"error": "source"})
+func pluginProject(r *http.Request) (source, id string, err error) {
+	source, id = r.PathValue("source"), r.PathValue("project")
+	if source != sourceHangar && source != sourceModrinth && source != sourceSpigot {
+		return "", "", i18n.NewError(codeBadRequest, i18n.Params{"error": "source"})
 	}
-	id, err = strconv.Atoi(r.PathValue("project"))
-	if err != nil || id <= 0 {
-		return "", 0, i18n.NewError(codeBadRequest, i18n.Params{"error": "project"})
+	if !validPluginID(source, id) {
+		return "", "", i18n.NewError(codeBadRequest, i18n.Params{"error": "project"})
 	}
 	return source, id, nil
 }
 
+// validPluginID revisa el ID de un proyecto o de una version de ese sitio
+func validPluginID(source, id string) bool {
+	if source == sourceModrinth {
+		return modrinth.ValidID(id)
+	}
+	number, err := strconv.Atoi(id)
+	return err == nil && number > 0
+}
+
 type pluginVersion struct {
-	ID   int       `json:"id"`
+	ID   string    `json:"id"`
 	Name string    `json:"name"`
 	Date time.Time `json:"date"`
 	// "Beta", "Snapshot". vacio en las estables
@@ -213,10 +242,9 @@ func (s *Server) handlePluginVersions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	list := s.spigotVersions
-	if source == sourceHangar {
-		list = s.hangarVersions
-	}
+	list := map[string]func(string, string, bool, int) ([]pluginVersion, bool, error){
+		sourceHangar: s.hangarVersions, sourceModrinth: s.modrinthVersions, sourceSpigot: s.spigotVersions,
+	}[source]
 	versions, more, err := list(project, summary.Meta.MCVersion, r.URL.Query().Get("all") == "1", max(0, page))
 	if err != nil {
 		writeError(w, r, i18n.Wrap(err, codePluginSearchFailed, i18n.Params{"error": err}))
@@ -225,12 +253,12 @@ func (s *Server) handlePluginVersions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"versions": versions, "more": more})
 }
 
-func (s *Server) hangarVersions(project int, mcVersion string, all bool, page int) ([]pluginVersion, bool, error) {
+func (s *Server) hangarVersions(project string, mcVersion string, all bool, page int) ([]pluginVersion, bool, error) {
 	filter := mcVersion
 	if all {
 		filter = ""
 	}
-	found, more, err := s.hangar.Versions(project, filter, page)
+	found, more, err := s.hangar.Versions(hangarID(project), filter, page)
 	if err != nil {
 		return nil, false, err
 	}
@@ -242,25 +270,51 @@ func (s *Server) hangarVersions(project int, mcVersion string, all bool, page in
 		}
 		download := version.Download()
 		versions = append(versions, pluginVersion{
-			ID: version.ID, Name: version.Name, Date: version.Created, Channel: channel,
+			ID: strconv.Itoa(version.ID), Name: version.Name, Date: version.Created, Channel: channel,
 			Compatible: version.Supports(mcVersion), URL: download.External,
 		})
 	}
 	return versions, more, nil
 }
 
-func (s *Server) spigotVersions(project int, _ string, _ bool, page int) ([]pluginVersion, bool, error) {
-	resource, err := s.spiget.Resource(project)
+func (s *Server) modrinthVersions(project string, mcVersion string, all bool, page int) ([]pluginVersion, bool, error) {
+	filter := mcVersion
+	if all {
+		filter = ""
+	}
+	// Modrinth las manda todas juntas
+	found, err := s.modrinth.Versions(project, filter)
 	if err != nil {
 		return nil, false, err
 	}
-	found, more, err := s.spiget.Versions(project, page)
+	start := min(page*modrinth.PageSize, len(found))
+	end := min(start+modrinth.PageSize, len(found))
+	versions := make([]pluginVersion, 0, end-start)
+	for _, version := range found[start:end] {
+		channel := version.Channel
+		if channel == "release" {
+			channel = ""
+		}
+		versions = append(versions, pluginVersion{
+			ID: version.ID, Name: version.Name, Date: version.Created, Channel: channel, Compatible: version.Supports(mcVersion),
+		})
+	}
+	return versions, end < len(found), nil
+}
+
+func (s *Server) spigotVersions(project string, _ string, _ bool, page int) ([]pluginVersion, bool, error) {
+	id, _ := strconv.Atoi(project)
+	resource, err := s.spiget.Resource(id)
+	if err != nil {
+		return nil, false, err
+	}
+	found, more, err := s.spiget.Versions(id, page)
 	if err != nil {
 		return nil, false, err
 	}
 	versions := make([]pluginVersion, 0, len(found))
 	for _, version := range found {
-		item := pluginVersion{ID: version.ID, Name: version.Name, Date: time.Unix(version.Released, 0), Compatible: true}
+		item := pluginVersion{ID: strconv.Itoa(version.ID), Name: version.Name, Date: time.Unix(version.Released, 0), Compatible: true}
 		if resource.External || version.ID != resource.Version.ID {
 			item.URL = resource.VersionURL(version.ID)
 		}
@@ -272,9 +326,10 @@ func (s *Server) spigotVersions(project int, _ string, _ bool, page int) ([]plug
 // pluginRequest es lo que se pidio instalar
 type pluginRequest struct {
 	summary instance.Summary
-	project int
-	// 0 es la mas nueva que sirva. si se elige una, reemplaza a la instalada
-	version int
+	source  string
+	project string
+	// vacia es la mas nueva que sirva. si se elige una, reemplaza a la instalada
+	version string
 }
 
 // handleInstallPlugin baja un plugin y lo que necesita. como al subir uno, se
@@ -291,16 +346,14 @@ func (s *Server) handleInstallPlugin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	request := pluginRequest{summary: summary, project: project}
-	if chosen := r.URL.Query().Get("version"); chosen != "" {
-		if request.version, err = strconv.Atoi(chosen); err != nil || request.version <= 0 {
-			writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "version"}))
-			return
-		}
+	request := pluginRequest{summary: summary, source: source, project: project, version: r.URL.Query().Get("version")}
+	if request.version != "" && !validPluginID(source, request.version) {
+		writeError(w, r, i18n.NewError(codeBadRequest, i18n.Params{"error": "version"}))
+		return
 	}
-	install := s.installSpigotPlugin
-	if source == sourceHangar {
-		install = s.installPlugin
+	install := s.installPlugin
+	if source == sourceSpigot {
+		install = s.installSpigotPlugin
 	}
 	job, err := s.jobs.start(summary.Name, "plugin", languageOf(r), func(report func(JobProgress)) error {
 		defer s.sizes.forget(summary.Name)
@@ -331,7 +384,7 @@ func (s *Server) placePlugin(request pluginRequest, installed map[string]mods.Pl
 	if !found {
 		return savePlugin(dir, path, name)
 	}
-	if request.version == 0 {
+	if request.version == "" {
 		return i18n.NewError(codePluginInstalled, i18n.Params{"file": old.Jar})
 	}
 	// en Windows el archivo esta en uso, y en los demas quedaria a medias
@@ -346,11 +399,12 @@ func (s *Server) placePlugin(request pluginRequest, installed map[string]mods.Pl
 	return mods.ReplacePlugin(dir, old, name, file)
 }
 
-// installPlugin baja un plugin de Hangar con lo que necesite
+// installPlugin baja un plugin de Hangar o Modrinth con lo que necesite
 func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) error {
-	dir := request.summary.Dir
-	installed := mods.InstalledPlugins(dir)
-	chosen, err := s.resolvePlugins(request, installed)
+	dir, site := request.summary.Dir, s.pluginSource(request.source)
+	known := readInstalled(dir)
+	installed := known.byName
+	chosen, err := resolvePlugins(site, request, known)
 	if err != nil {
 		return err
 	}
@@ -366,16 +420,15 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 
 	paths := make([]string, len(chosen))
 	for i, item := range chosen {
-		download := item.version.Download()
-		if download.File.Size > mods.MaxUploadBytes {
+		if item.release.size > mods.MaxUploadBytes {
 			return i18n.NewError("addon.too_large", i18n.Params{"maxMB": mods.MaxUploadBytes >> 20})
 		}
 		folder := filepath.Join(temp, strconv.Itoa(i))
 		if err := os.Mkdir(folder, 0755); err != nil {
 			return err
 		}
-		paths[i] = filepath.Join(folder, filepath.Base(download.File.Name))
-		if err := s.hangar.Fetch(download, paths[i]); err != nil {
+		paths[i] = filepath.Join(folder, filepath.Base(item.release.file))
+		if err := site.fetch(item.release, paths[i]); err != nil {
 			return err
 		}
 	}
@@ -384,6 +437,14 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 	// primero las dependencias
 	for i := len(chosen) - 1; i >= 0; i-- {
 		name, plugin := filepath.Base(paths[i]), mods.ReadPlugin(paths[i])
+		if plugin.Name == "" {
+			// en Modrinth un mismo proyecto puede ser mod y plugin
+			return i18n.NewError(codePluginNotAPlugin, i18n.Params{"name": name})
+		}
+		checksum, err := mods.Checksum(paths[i])
+		if err != nil {
+			return err
+		}
 		if i > 0 {
 			// el nombre que declara puede no ser el de su pagina
 			if _, already := installed[strings.ToLower(plugin.Name)]; already || mods.Exists(dir, mods.KindPlugins, name) {
@@ -395,11 +456,9 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 		} else if err := s.placePlugin(request, installed, plugin, paths[i], name); err != nil {
 			return err
 		}
-		if plugin.Name != "" {
-			origins[plugin.Name] = mods.Origin{
-				Source: sourceHangar, ID: chosen[i].project,
-				Version: chosen[i].version.ID, SHA256: chosen[i].version.Download().File.SHA256,
-			}
+		origins[plugin.Name] = mods.Origin{
+			Source: request.source, ID: mods.SiteID(chosen[i].project),
+			Version: mods.SiteID(chosen[i].release.id), SHA256: checksum,
 		}
 	}
 	return mods.RememberOrigins(dir, origins)
@@ -419,7 +478,8 @@ var unsafeFileChars = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
 // installSpigotPlugin baja un plugin de SpigotMC. ahi no figura que otros
 // necesita ni un checksum: se mira el archivo antes de guardarlo
 func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgress)) error {
-	dir, id := request.summary.Dir, request.project
+	dir := request.summary.Dir
+	id, _ := strconv.Atoi(request.project)
 	resource, err := s.spiget.Resource(id)
 	if err != nil {
 		return err
@@ -427,7 +487,7 @@ func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgr
 	if resource.External {
 		return i18n.NewError(codePluginExternal, i18n.Params{"name": resource.Name})
 	}
-	if request.version != 0 && request.version != resource.Version.ID {
+	if request.version != "" && request.version != strconv.Itoa(resource.Version.ID) {
 		return i18n.NewError(codePluginOldVersion, nil)
 	}
 
@@ -461,52 +521,51 @@ func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgr
 	if err := s.placePlugin(request, installed, plugin, path, file+".jar"); err != nil {
 		return err
 	}
-	return mods.RememberOrigins(dir, map[string]mods.Origin{plugin.Name: {Source: sourceSpigot, ID: id}})
+	return mods.RememberOrigins(dir, map[string]mods.Origin{plugin.Name: {Source: sourceSpigot, ID: mods.SiteID(request.project)}})
 }
 
-// chosenPlugin es un plugin de Hangar con la version que se va a instalar
+// chosenPlugin es un plugin con la version que se va a instalar
 type chosenPlugin struct {
-	project int
-	version hangar.Version
+	project string
+	release pluginRelease
 }
 
 // resolvePlugins elige la version del plugin y las de todo lo que necesita y no
 // esta instalado. el pedido va primero
-func (s *Server) resolvePlugins(request pluginRequest, installed map[string]mods.Plugin) ([]chosenPlugin, error) {
+func resolvePlugins(site pluginSource, request pluginRequest, installed installedPlugins) ([]chosenPlugin, error) {
 	project, mcVersion := request.project, request.summary.Meta.MCVersion
-	root, err := s.hangar.Project(project)
+	title, err := site.title(project)
 	if err != nil {
 		return nil, err
 	}
 	type wanted struct {
-		id           int
-		name, parent string
+		pluginNeed
+		parent string
 	}
-	var versions []chosenPlugin
-	seen := map[int]bool{project: true}
-	for pending := []wanted{{id: project, name: root.Name}}; len(pending) > 0; pending = pending[1:] {
-		if len(versions) == maxPluginDownloads {
+	var chosen []chosenPlugin
+	seen := map[string]bool{project: true}
+	for pending := []wanted{{pluginNeed: pluginNeed{project, title}}}; len(pending) > 0; pending = pending[1:] {
+		if len(chosen) == maxPluginDownloads {
 			return nil, i18n.Errorf("el plugin pide demasiadas dependencias")
 		}
 		current := pending[0]
 		missing := i18n.NewError(codePluginDependency, i18n.Params{"name": current.parent, "dependency": current.name, "version": mcVersion})
-		if current.id == 0 {
+		if current.project == "" {
 			return nil, missing
 		}
-		var version hangar.Version
+		var release pluginRelease
 		ok := true
-		if current.id == project && request.version != 0 {
-			version, err = s.hangar.Version(project, request.version)
+		if current.project == project && request.version != "" {
+			release, err = site.release(project, request.version)
 		} else {
-			version, ok, err = s.hangar.Latest(current.id, mcVersion)
+			release, ok, err = site.latest(current.project, mcVersion)
 		}
 		if err != nil {
 			return nil, err
 		}
-		file := version.Download()
 		switch {
-		case ok && file.URL != "" && file.File.Name != "":
-			versions = append(versions, chosenPlugin{current.id, version})
+		case ok && release.file != "":
+			chosen = append(chosen, chosenPlugin{current.project, release})
 		case current.parent != "":
 			return nil, missing
 		case ok:
@@ -516,16 +575,16 @@ func (s *Server) resolvePlugins(request pluginRequest, installed map[string]mods
 			return nil, i18n.NewError(codePluginNoVersion, i18n.Params{"name": current.name, "version": mcVersion})
 		}
 
-		for _, dependency := range version.Dependencies() {
-			_, already := installed[strings.ToLower(dependency.Name)]
-			if !dependency.Required || already || seen[dependency.ProjectID] {
+		for _, need := range release.needs {
+			_, already := installed.find(request.source, need.project, need.name)
+			if already || seen[need.project] {
 				continue
 			}
-			if dependency.ProjectID != 0 {
-				seen[dependency.ProjectID] = true
+			if need.project != "" {
+				seen[need.project] = true
 			}
-			pending = append(pending, wanted{dependency.ProjectID, dependency.Name, current.name})
+			pending = append(pending, wanted{need, current.name})
 		}
 	}
-	return versions, nil
+	return chosen, nil
 }

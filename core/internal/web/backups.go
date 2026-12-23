@@ -19,6 +19,7 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/launch"
+	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/service"
 	"minecraft-manager/internal/supervisor"
 )
@@ -30,6 +31,7 @@ const (
 	codeBackupNoServer      = "backup.restored_without_server"
 	codeBackupNoteInvalid   = "backup.note_invalid"
 	codeBackupTool          = "backup.tool_failed"
+	codeBackupPluginChanged = "backup.plugin_changed"
 	codeBackupPathInvalid   = "settings.backups_path_invalid"
 )
 
@@ -274,19 +276,28 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// fetchBackupPlugin vuelve a bajar de Hangar un plugin que no va en la copia
+// fetchBackupPlugin vuelve a bajar un plugin que no va en la copia
 func (s *Server) fetchBackupPlugin(addon backup.Addon, destination string) error {
-	if addon.Origin == nil || !addon.Origin.Downloadable(addon.SHA256) {
+	var site pluginSource
+	if addon.Origin != nil && addon.Origin.Downloadable(addon.SHA256) {
+		site = s.pluginSource(addon.Origin.Source)
+	}
+	if site == nil {
 		return i18n.NewError(codePluginNotAPlugin, i18n.Params{"name": addon.File})
 	}
-	version, err := s.hangar.Version(addon.Origin.ID, addon.Origin.Version)
+	release, err := site.release(string(addon.Origin.ID), string(addon.Origin.Version))
 	if err != nil {
 		return err
 	}
-	download := version.Download()
-	// tiene que ser el mismo que habia, aunque Hangar diga otra cosa
-	download.File.SHA256 = addon.SHA256
-	return s.hangar.Fetch(download, destination)
+	if err := site.fetch(release, destination); err != nil {
+		return err
+	}
+	// tiene que ser el mismo que habia, aunque el sitio lo haya cambiado
+	checksum, err := mods.Checksum(destination)
+	if err == nil && !strings.EqualFold(checksum, addon.SHA256) {
+		err = i18n.NewError(codeBackupPluginChanged, i18n.Params{"name": addon.File})
+	}
+	return err
 }
 
 // matchServer deja instalado el servidor que tenia la copia. arrancar un mundo

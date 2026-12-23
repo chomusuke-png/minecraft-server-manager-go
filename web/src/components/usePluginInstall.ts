@@ -35,7 +35,7 @@ export function usePluginInstall(instance: Instance, onDone: (target: PluginTarg
     return () => clearInterval(timer)
   }, [running, jobID, target])
 
-  async function install(plugin: PluginTarget, version?: number) {
+  async function install(plugin: PluginTarget, version?: string) {
     setError(null)
     setJob(null)
     setTarget(plugin)

@@ -217,12 +217,12 @@ export interface Addon {
   modified: string
 }
 
-export type PluginSource = 'hangar' | 'spigot'
+export type PluginSource = 'hangar' | 'modrinth' | 'spigot'
 
 // de donde se instalo un plugin
 export interface PluginOrigin {
   source: PluginSource
-  id: number
+  id: string
 }
 
 export interface PluginAddon extends Addon {
@@ -245,7 +245,7 @@ export interface Addons {
 
 export interface PluginHit {
   source: PluginSource
-  id: number
+  id: string
   title: string
   description: string
   author?: string
@@ -260,15 +260,8 @@ export interface PluginHit {
   external: boolean
 }
 
-export interface PluginFilters {
-  source?: PluginSource
-  compatible?: boolean
-  // sin los que solo se bajan del sitio de su autor
-  direct?: boolean
-}
-
 export interface PluginVersion {
-  id: number
+  id: string
   name: string
   date: string
   channel?: string
@@ -280,8 +273,6 @@ export interface PluginVersion {
 export interface PluginResults {
   hits: PluginHit[]
   more: boolean
-  // los sitios que no respondieron
-  failed: PluginSource[]
 }
 
 export interface FileEntry {
@@ -494,19 +485,14 @@ export const api = {
     for (const file of files) form.append('file', file, file.name)
     return request<Addons>('POST', `/api/instances/${encode(name)}/addons/${kind}`, form)
   },
-  searchPlugins: (name: string, text: string, filters: PluginFilters, page: number) => {
-    const query = new URLSearchParams({ q: text, page: String(page) })
-    if (filters.source) query.set('source', filters.source)
-    if (filters.compatible) query.set('compatible', '1')
-    if (filters.direct) query.set('external', '0')
-    return request<PluginResults>('GET', `/api/instances/${encode(name)}/plugins/search?${query}`)
-  },
-  pluginVersions: (name: string, source: PluginSource, id: number, all: boolean, page: number) =>
+  searchPlugins: (name: string, source: PluginSource, text: string, page: number) =>
+    request<PluginResults>('GET', `/api/instances/${encode(name)}/plugins/search?${new URLSearchParams({ source, q: text, page: String(page) })}`),
+  pluginVersions: (name: string, source: PluginSource, id: string, all: boolean, page: number) =>
     request<{ versions: PluginVersion[]; more: boolean }>(
       'GET',
       `/api/instances/${encode(name)}/plugins/${source}/${id}/versions?page=${page}${all ? '&all=1' : ''}`,
     ),
-  installPlugin: (name: string, source: PluginSource, id: number, version?: number) =>
+  installPlugin: (name: string, source: PluginSource, id: string, version?: string) =>
     request<Job>('POST', `/api/instances/${encode(name)}/plugins/${source}/${id}/install${version ? `?version=${version}` : ''}`),
   toggleAddon: (name: string, kind: AddonKind, file: string, enabled: boolean) =>
     request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),

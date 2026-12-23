@@ -90,7 +90,7 @@ export function PluginVersions({
           {t('versions.spigot')}
         </p>
       )}
-      {source === 'hangar' && (
+      {source !== 'spigot' && (
         <label className="check">
           <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
           {t('versions.all', { version: instance.mcVersion })}

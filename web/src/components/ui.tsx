@@ -70,12 +70,26 @@ export function LanguageSwitch({ id, className = 'field lang-switch' }: { id?: s
   )
 }
 
-export function Modal({ title, wide = false, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  wide = false,
+  actions,
+  onClose,
+  children,
+}: {
+  title: string
+  wide?: boolean
+  // a la derecha del titulo
+  actions?: ReactNode
+  onClose: () => void
+  children: ReactNode
+}) {
   const dialog = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
-    dialog.current?.querySelector<HTMLElement>('input, select, button')?.focus()
+    const first = dialog.current?.querySelector<HTMLElement>('input, select') ?? dialog.current?.querySelector<HTMLElement>('button')
+    first?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
@@ -92,7 +106,10 @@ export function Modal({ title, wide = false, onClose, children }: { title: strin
       <div ref={dialog} className={wide ? 'modal modal-wide panel' : 'modal panel'} role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div className="grass-edge" />
         <div className="section">
-          <h2 id="modal-title">{title}</h2>
+          <div className="modal-head">
+            <h2 id="modal-title">{title}</h2>
+            {actions}
+          </div>
           {children}
         </div>
       </div>

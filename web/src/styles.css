@@ -231,6 +231,7 @@ select.field { appearance: auto; }
 .center-head img { width: 64px; height: 64px; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+.modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .modal { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; }
 
 /* el selector de idioma es mas bajo que un campo de formulario, como los botones chicos */
@@ -309,9 +310,6 @@ select.field { appearance: auto; }
 .addon-names { max-height: 40vh; margin: 0; padding: 8px 12px 8px 30px; overflow-y: auto; overflow-wrap: anywhere; }
 
 /* buscador de plugins */
-.plugin-filters { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
-.plugin-filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; }
-.plugin-filter-menu > .btn { justify-content: flex-start; }
 .addon-version > span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .addon-version .pixel-icon { width: 9px; height: 9px; filter: none; }
 .plugin-list { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }
