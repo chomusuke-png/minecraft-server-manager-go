@@ -194,7 +194,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
           <ServerIcon instance={instance} size={48} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
             <h2 className="shadow" style={{ fontSize: 20, overflowWrap: 'anywhere' }}>
-              <Link to={`/instances/${encodeURIComponent(instance.name)}`}>{instance.name}</Link>
+              <Link className="card-link" to={`/instances/${encodeURIComponent(instance.name)}`}>{instance.name}</Link>
             </h2>
             <div className="chips">
               {instance.loaderType && (

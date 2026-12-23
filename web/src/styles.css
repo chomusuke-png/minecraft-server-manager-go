@@ -176,7 +176,13 @@ select.field { appearance: auto; }
 .stat-value { margin-top: auto; font-size: 30px; font-weight: 700; text-shadow: 2px 2px 0 #000; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 20px; }
-.card { display: flex; flex-direction: column; }
+.card { position: relative; display: flex; flex-direction: column; }
+/* el enlace del nombre se estira sobre toda la tarjeta, y lo que tiene su propio
+   uso queda por encima */
+.card-link::after { content: ''; position: absolute; inset: 0; }
+.card-link:focus-visible { outline: none; }
+.card-link:focus-visible::after { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.card .card-actions, .card .address-row, .card .crash-notice { position: relative; z-index: 1; }
 .card-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
