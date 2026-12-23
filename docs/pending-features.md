@@ -34,6 +34,16 @@ Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
 
 Solo corren mientras `msm serve` está abierto. También servirían para los backups.
 
+## Integración con Discord
+
+Enterarse de lo que pasa en los servidores sin tener el panel abierto. Por etapas:
+
+1. Avisos en un canal, con un webhook por servidor: encendido, apagado, caído con su motivo, y quién entra o sale. Se elige cuáles mandar. No hace falta crear un bot.
+2. Un bot para usar el servidor desde Discord: ver el estado y quién está conectado, iniciarlo, detenerlo y reiniciarlo, según el rol de cada persona.
+3. Unir el chat del juego con un canal, en los dos sentidos.
+
+La dirección del webhook y el token del bot son secretos: quien los tenga puede escribir en el canal o manejar el bot. El panel no debe volver a mostrarlos después de guardarlos.
+
 ## Proxy con Velocity
 
 Unir varios servidores detrás de una sola dirección: se entra al proxy y se pasa de uno a otro con `/server`, sin desconectarse. Hace falta un solo puerto o túnel para todos.
