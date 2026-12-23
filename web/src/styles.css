@@ -259,6 +259,20 @@ select.field { appearance: auto; }
 .center-head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .center-head img { width: 64px; height: 64px; }
 
+/* aviso de la esquina */
+.toast { position: fixed; right: 20px; bottom: 20px; z-index: 4; width: min(360px, calc(100vw - 24px)); }
+.toast-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.toast-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.toast-close { flex: none; padding: 2px; background: none; border: 0; color: var(--muted); cursor: pointer; }
+.toast-close .pixel-icon { filter: none; }
+.toast-close:hover { color: var(--text); }
+.toast-close:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.toast-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) { .toast { right: 12px; bottom: 12px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: toast-in 0.35s ease-out; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(20px); } }
+}
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
 .modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .modal { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; }
