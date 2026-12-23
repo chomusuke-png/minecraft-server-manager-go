@@ -96,6 +96,22 @@ func TestHead(t *testing.T) {
 	}
 }
 
+func TestName(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /11111111111141118111111111111111", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"name": "Steve"}`)) })
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client := New()
+	client.Sessions = server.URL + "/"
+	if name, err := client.Name("11111111-1111-4111-8111-111111111111"); err != nil || name != "Steve" {
+		t.Errorf("got %q %v", name, err)
+	}
+	if name, err := client.Name("22222222-2222-4222-8222-222222222222"); err != ErrNoHead || name != "" {
+		t.Errorf("got %q %v", name, err)
+	}
+}
+
 func TestPlayersWithoutHead(t *testing.T) {
 	client, asked := fakeMojang(t, nil)
 	for range 2 {

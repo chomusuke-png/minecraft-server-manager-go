@@ -120,6 +120,26 @@ export interface WorldInfo {
   seed?: string
 }
 
+// PlayerSummary es alguien que entro alguna vez al mundo. name esta vacio si no
+// se sabe de quien es, y playTime va en segundos
+export interface PlayerSummary {
+  uuid: string
+  name: string
+  lastSeen: string
+  playTime: number
+  deaths: number
+  mobKills: number
+  playerKills: number
+}
+
+export type StatGroup = 'mined' | 'crafted' | 'used' | 'broken' | 'killed' | 'killed_by'
+
+// PlayerDetail lleva en counters los contadores del juego tal como los guarda
+export interface PlayerDetail extends PlayerSummary {
+  counters: Record<string, number>
+  top: Record<StatGroup, { id: string; name: string; count: number }[]>
+}
+
 export interface Instance {
   name: string
   loaderType?: string
@@ -571,6 +591,8 @@ export const api = {
   updateProperties: (name: string, changes: Record<string, string>) =>
     request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
   players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
+  playerStats: (name: string) => request<{ players: PlayerSummary[] }>('GET', `/api/instances/${encode(name)}/stats`),
+  playerDetail: (name: string, uuid: string) => request<PlayerDetail>('GET', `/api/instances/${encode(name)}/stats/${encode(uuid)}`),
   playerHeadURL: (name: string, player: string) => `/api/instances/${encode(name)}/players/${encode(player)}/head`,
   playerAction: (name: string, player: string, action: PlayerAction, reason = '') =>
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),

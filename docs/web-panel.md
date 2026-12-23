@@ -25,7 +25,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 ## Dentro de una instancia
 
 - **Consola**: la salida en vivo y un campo para mandar comandos. Si falta algo para arrancar, aparece arriba con el botón que lo resuelve. Al costado están el consumo, los datos del mundo y la conexión. Los del mundo son los días que lleva, el tiempo que estuvo corriendo, la dificultad y la semilla, y salen de lo último que guardó el servidor, así que pueden ir unos minutos atrasados.
-- **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. La cabeza de cada uno sale de la skin que tenga puesta con SkinsRestorer o, si no, de su cuenta en los servidores de Mojang. Los que no tienen ninguna de las dos muestran su inicial. Si SkinsRestorer usa una base de datos, el panel no ve sus skins. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
+- **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. La cabeza de cada uno sale de la skin que tenga puesta con SkinsRestorer o, si no, de su cuenta en los servidores de Mojang. Los que no tienen ninguna de las dos muestran su inicial. Si SkinsRestorer usa una base de datos, el panel no ve sus skins. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido. También están todos los que han entrado alguna vez, con sus horas jugadas, muertes y última visita. Al tocar a uno se abre su ficha: qué mina, fabrica y mata más, de qué muere, cuánto viajó y más. Sale de las estadísticas que guarda el juego cada pocos minutos, desde Minecraft 1.13. Los nombres de bloques y mobs en español se bajan de Mojang la primera vez, y a Mojang se le pregunta también el nombre de las cuentas que el servidor ya no recuerda.
 - **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
@@ -58,7 +58,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Permiso | |
 |---|---|
 | Iniciar, Detener, Reiniciar | Van por separado. |
-| Ver jugadores y consumo | Quién está conectado, CPU, RAM, tamaño y los eventos. |
+| Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
 | Mandar comandos | Incluye dar y quitar OP, y leer la consola. |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |

@@ -38,10 +38,13 @@ type operations struct {
 	latestRelease     func() (*selfupdate.Release, error)
 	installBackupTool func(path string) error
 	playerHead        func(dir, name string) ([]byte, error)
+	playerName        func(id string) (string, error)
+	gameNames         func(language string) map[string]string
 	backups           func(store backup.Store) backups
 }
 
 func defaultOperations() operations {
+	accounts := skins.New()
 	return operations{
 		install:           service.InstallServer,
 		resolveJava:       java.ResolveAuto,
@@ -55,7 +58,9 @@ func defaultOperations() operations {
 		downloadTextures:  downloader.DownloadBlockTextures,
 		latestRelease:     selfupdate.FetchLatest,
 		installBackupTool: backup.Install,
-		playerHead:        skins.New().Head,
+		playerHead:        accounts.Head,
+		playerName:        accounts.Name,
+		gameNames:         new(downloader.GameNames).In,
 		backups:           func(store backup.Store) backups { return store },
 	}
 }

@@ -1,7 +1,9 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Instance, type ListedPlayer, type PlayerAction, type Players } from '../api'
-import { ErrorAlert, Modal, PlayerAvatar } from '../components/ui'
+import { PlayerHead } from '../components/PlayerHead'
+import { PlayerStats } from '../components/PlayerStats'
+import { ErrorAlert, Modal } from '../components/ui'
 import { can } from '../session'
 
 // el servidor escribe ops.json y compañia un instante despues de recibir el
@@ -111,6 +113,8 @@ export function PlayersTab({ instance }: { instance: Instance }) {
         </div>
       </section>
 
+      <PlayerStats instance={instance} />
+
       {manage && <AddPlayer giveOp={giveOp} disabled={disabled} onAction={(player, action) => (action === 'ban' ? setAsking({ player, action }) : void run(player, action))} />}
 
       <PlayerList instance={instance} title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
@@ -162,18 +166,6 @@ export function PlayersTab({ instance }: { instance: Instance }) {
 // los nombres de Minecraft no distinguen mayusculas
 function sameName(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase()
-}
-
-// PlayerHead es la cabeza de su skin. mientras carga, o si no tiene como los de
-// Bedrock, queda la inicial que esta debajo
-function PlayerHead({ instance, name }: { instance: Instance; name: string }) {
-  const [failed, setFailed] = useState(false)
-  return (
-    <span className="player-head">
-      <PlayerAvatar name={name} size={28} />
-      {!failed && <img src={api.playerHeadURL(instance.name, name)} alt="" loading="lazy" onError={() => setFailed(true)} />}
-    </span>
-  )
 }
 
 function PlayerRow({ instance, name, badges = [], detail, children }: { instance: Instance; name: string; badges?: (string | false)[]; detail?: string; children: ReactNode }) {

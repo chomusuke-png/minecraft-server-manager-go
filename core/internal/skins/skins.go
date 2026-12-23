@@ -79,7 +79,24 @@ func (c *Client) Head(serverDir, name string) ([]byte, error) {
 	return c.remember("name:"+strings.ToLower(name), func() ([]byte, error) { return c.fromAccount(name) })
 }
 
-// remember da la cabeza guardada, o la busca
+// Name es el nombre que tiene ahora la cuenta con ese UUID
+func (c *Client) Name(id string) (string, error) {
+	name, err := c.remember("id:"+id, func() ([]byte, error) {
+		var profile struct {
+			Name string `json:"name"`
+		}
+		if err := c.getJSON(c.Sessions+url.PathEscape(strings.ReplaceAll(id, "-", "")), &profile); err != nil {
+			return nil, err
+		}
+		if !javaName.MatchString(profile.Name) {
+			return nil, ErrNoHead
+		}
+		return []byte(profile.Name), nil
+	})
+	return string(name), err
+}
+
+// remember da lo que tenga guardado, o lo busca
 func (c *Client) remember(key string, fetch func() ([]byte, error)) ([]byte, error) {
 	c.mu.Lock()
 	entry := c.heads[key]

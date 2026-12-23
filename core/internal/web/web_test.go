@@ -170,7 +170,9 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 			}
 			return []byte("cara"), nil
 		},
-		backups: func(store backup.Store) backups { return newFakeBackups(store) },
+		playerName: func(string) (string, error) { return "Steve", nil },
+		gameNames:  func(string) map[string]string { return map[string]string{"block.minecraft.dirt": "Tierra"} },
+		backups:    func(store backup.Store) backups { return newFakeBackups(store) },
 		latestRelease: func() (*selfupdate.Release, error) {
 			return &selfupdate.Release{Tag: "v9.0.0", URL: "https://github.com/x/y/releases/tag/v9.0.0"}, nil
 		},

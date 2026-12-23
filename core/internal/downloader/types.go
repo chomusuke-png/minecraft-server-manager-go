@@ -3,6 +3,9 @@ package downloader
 import "time"
 
 type MojangManifest struct {
+	Latest struct {
+		Release string `json:"release"`
+	} `json:"latest"`
 	Versions []MojangVersion `json:"versions"`
 }
 
@@ -37,6 +40,10 @@ type MojangVersionDetails struct {
 			SHA1 string `json:"sha1"`
 		} `json:"client"`
 	} `json:"downloads"`
+	// la lista de los archivos que no van en el jar, como los idiomas
+	AssetIndex struct {
+		URL string `json:"url"`
+	} `json:"assetIndex"`
 	// el Java que pide Mojang para correr esa version
 	JavaVersion struct {
 		MajorVersion int `json:"majorVersion"`

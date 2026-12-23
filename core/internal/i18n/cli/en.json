@@ -180,6 +180,8 @@
     "No se pudo leer la entrada. Cancelado.": "The input could not be read. Cancelled.",
     "No se pudo leer la respuesta, se asume 'no'.": "The answer could not be read, assuming 'no'.",
     "No se pudo limpiar instancia incompleta: %v": "The incomplete instance could not be cleaned up: %v",
+    "No se pudieron bajar los nombres de bloques y mobs: %v": "Could not download the names of blocks and mobs: %v",
+    "Mojang no publica el idioma %s": "Mojang does not publish the %s language",
     "No se pudo obtener el checksum de Playit, se descarga sin verificar: %v": "Could not get Playit's checksum, downloading without verifying: %v",
     "No se pudo obtener el checksum del instalador de Forge, se descarga sin verificar: %v": "Could not get the Forge installer's checksum, downloading without verifying: %v",
     "No se pudo obtener el checksum del instalador de NeoForge, se descarga sin verificar: %v": "Could not get the NeoForge installer's checksum, downloading without verifying: %v",

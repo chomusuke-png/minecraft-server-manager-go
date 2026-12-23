@@ -138,6 +138,7 @@
     "settings.backups_path_invalid": "The folder {path} can't be used for backups: {error}",
     "settings.backups_path_inside": "Backups can't be stored inside the instances folder.",
     "player.no_head": "That player has no skin to show.",
+    "player.no_stats": "There are no stats for that player yet.",
     "settings.domain_invalid": "Invalid domain: {domain}. Write it in full, for example survival.mydomain.com.",
     "settings.domain_missing": "The server's domain is missing. Set it in the instance settings.",
     "domain.failed": "The domain could not be checked: {error}",

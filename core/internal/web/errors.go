@@ -61,7 +61,7 @@ var webCodes = []string{
 	codePluginStopFirst, codePluginOldVersion,
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
-	codeDomainFailed, codePlayerNoHead, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
+	codeDomainFailed, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
 // apiError es como viaja un error en las respuestas: el codigo y los datos
@@ -108,6 +108,7 @@ var statusFor = map[string]int{
 	codeNoCrashLog:                   http.StatusNotFound,
 	codePluginSearchFailed:           http.StatusBadGateway,
 	codePlayerNoHead:                 http.StatusNotFound,
+	codePlayerNoStats:                http.StatusNotFound,
 	codeDomainFailed:                 http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,
