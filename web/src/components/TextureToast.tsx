@@ -31,7 +31,6 @@ export function TextureToast() {
     setNeeded(false)
   }
 
-  // aparte, para no tener abierta otra conexion con el panel si no hace falta
   return needed ? <Offer onClose={close} /> : null
 }
 

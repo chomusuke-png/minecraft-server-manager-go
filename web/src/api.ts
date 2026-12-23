@@ -99,6 +99,13 @@ export interface ApiErrorBody {
   message: string
 }
 
+// Alert es algo que noto una integracion, como que Chunky termino
+export interface Alert {
+  instance: string
+  code: string
+  params: Record<string, unknown>
+}
+
 export interface Job {
   id: string
   instance: string
@@ -606,6 +613,7 @@ export const api = {
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
   job: (id: string) => request<Job>('GET', `/api/jobs/${encode(id)}`),
   machine: () => request<{ cpuPercent: number; memoryPercent: number }>('GET', '/api/machine'),
+  disk: () => request<{ free: number; low: boolean }>('GET', '/api/disk'),
   textures: () => request<Textures>('GET', '/api/textures'),
   downloadTool: (tool: 'playit' | 'ngrok' | 'textures') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
@@ -618,6 +626,6 @@ export function checkSession() {
 }
 
 // streamURL es la URL de los avisos en vivo, con el idioma de los mensajes
-export function streamURL(instance?: string): string {
-  return withLanguage(instance ? `/api/stream?instance=${encode(instance)}` : '/api/stream')
+export function streamURL(): string {
+  return withLanguage('/api/stream')
 }

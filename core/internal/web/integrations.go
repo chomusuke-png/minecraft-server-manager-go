@@ -89,3 +89,13 @@ func (s *Server) handleIntegrationAction(w http.ResponseWriter, r *http.Request)
 	}
 	writeJSON(w, http.StatusOK, answer)
 }
+
+// watchLine le pasa a cada integracion lo que escribe un servidor
+func (s *Server) watchLine(name, line string) *integration.Alert {
+	for _, item := range s.integrations {
+		if alert := item.Watch(instance.Dir(name), line); alert != nil {
+			return alert
+		}
+	}
+	return nil
+}

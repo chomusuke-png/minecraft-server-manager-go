@@ -156,6 +156,27 @@ func TestTasks(t *testing.T) {
 	}
 }
 
+func TestWatch(t *testing.T) {
+	c, _, target := setup(t)
+	done := "[13:44:36 INFO]: [Chunky] Task finished for world_nether. Processed: 225 chunks (100.00%), Total time: 0:00:12"
+	if alert := c.Watch(target.Dir, done); alert == nil || alert.Code != "chunky.done" || alert.Params["world"] != "world_nether" || alert.Params["main"] != false {
+		t.Errorf("got %+v", alert)
+	}
+	if alert := c.Watch(target.Dir, strings.Replace(done, "world_nether", "world", 1)); alert == nil || alert.Params["main"] != true {
+		t.Errorf("got %+v", alert)
+	}
+	for _, line := range []string{
+		"[Chunky] Task running for world. Processed: 324 chunks (0.91%), ETA: 0:43:56, Rate: 13.4 cps, Current: 2, 27",
+		"[Chunky] Task stopped for world.",
+		"<Steve> " + done[17:],
+		"Done (29.834s)! For help, type \"help\"",
+	} {
+		if alert := c.Watch(target.Dir, line); alert != nil {
+			t.Errorf("%s: %+v", line, alert)
+		}
+	}
+}
+
 func TestSettings(t *testing.T) {
 	c, server, target := setup(t)
 	put(t, "language: en\nsilent: true\nupdate-interval: 60\n", target.Dir, "plugins", "Chunky", "config.yml")

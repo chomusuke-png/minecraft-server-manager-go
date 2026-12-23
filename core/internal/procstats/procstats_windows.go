@@ -13,6 +13,7 @@ var (
 	getProcessMemoryInfo = kernel32.NewProc("K32GetProcessMemoryInfo")
 	globalMemoryStatusEx = kernel32.NewProc("GlobalMemoryStatusEx")
 	getSystemTimes       = kernel32.NewProc("GetSystemTimes")
+	getDiskFreeSpaceEx   = kernel32.NewProc("GetDiskFreeSpaceExW")
 )
 
 // processMemoryCounters es PROCESS_MEMORY_COUNTERS de la API de Windows
@@ -91,4 +92,16 @@ func machineCPU() (MachineSample, error) {
 	// el tiempo del kernel incluye el que estuvo sin hacer nada
 	total := filetimeDuration(kernel) + filetimeDuration(user)
 	return MachineSample{Busy: total - filetimeDuration(idle), Total: total}, nil
+}
+
+func diskSpace(path string) (free, total uint64, err error) {
+	name, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return 0, 0, err
+	}
+	ok, _, callErr := getDiskFreeSpaceEx.Call(uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&free)), uintptr(unsafe.Pointer(&total)), 0)
+	if ok == 0 {
+		return 0, 0, callErr
+	}
+	return free, total, nil
 }

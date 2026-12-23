@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type Job, type Settings } from '../api'
 import { AppearanceSettings } from '../components/Appearance'
 import { ChangePasswordForm } from '../components/ChangePassword'
+import { NoticeSettings } from '../components/NoticeSettings'
 import { PlayitClaim } from '../components/playit'
 import { ErrorAlert } from '../components/ui'
 import { useSession } from '../session'
@@ -22,6 +23,7 @@ export function SettingsPage() {
         </p>
       </header>
       <AppearanceSettings />
+      <NoticeSettings />
       <section className="panel">
         <div className="grass-edge" />
         <div className="section">

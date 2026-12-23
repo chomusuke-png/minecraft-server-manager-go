@@ -67,6 +67,19 @@ func TestMachineCPU(t *testing.T) {
 	}
 }
 
+func TestDiskSpace(t *testing.T) {
+	free, total, err := DiskSpace(t.TempDir())
+	if errors.Is(err, ErrUnsupported) {
+		t.Skip("sin soporte en este sistema")
+	}
+	if err != nil || total == 0 || free > total {
+		t.Errorf("got %d de %d %v", free, total, err)
+	}
+	if _, _, err := DiskSpace("/no/existe/de verdad"); err == nil {
+		t.Error("una carpeta que no existe deberia fallar")
+	}
+}
+
 func TestCPUPercent(t *testing.T) {
 	before := Sample{CPU: time.Second}
 	after := Sample{CPU: 3 * time.Second}

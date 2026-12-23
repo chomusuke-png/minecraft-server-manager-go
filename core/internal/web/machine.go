@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/procstats"
 )
 
@@ -58,4 +59,21 @@ func (s *Server) handleMachine(w http.ResponseWriter, r *http.Request) {
 		memory = float64(used) / float64(total) * 100
 	}
 	writeJSON(w, http.StatusOK, map[string]float64{"cpuPercent": s.machine.read(), "memoryPercent": memory})
+}
+
+const (
+	lowDisk = 5 << 30
+	// en un disco chico, 5 GB puede ser lo normal
+	lowDiskShare = 10
+)
+
+func isLowDisk(free, total uint64) bool {
+	return total > 0 && free < min(lowDisk, total/lowDiskShare)
+}
+
+// handleDisk da lo que queda libre donde estan los servidores y si es poco: un
+// mundo que no se puede guardar entero queda danado
+func (s *Server) handleDisk(w http.ResponseWriter, r *http.Request) {
+	free, total, _ := procstats.DiskSpace(approot.Dir())
+	writeJSON(w, http.StatusOK, map[string]any{"free": free, "low": isLowDisk(free, total)})
 }

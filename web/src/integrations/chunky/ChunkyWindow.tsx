@@ -4,6 +4,7 @@ import { api, type Instance } from '../../api'
 import { duration, formatBytes } from '../../components/helpers'
 import { PixelIcon } from '../../components/PixelIcon'
 import { ErrorAlert, Modal } from '../../components/ui'
+import { worldName } from './worldName'
 
 interface Task {
   world: string
@@ -90,11 +91,7 @@ export function ChunkyWindow({ instance, onClose }: { instance: Instance; onClos
     setBusy(false)
   }
 
-  const label = (world: string) => {
-    if (/(_|:the_)nether$/.test(world)) return t('chunky.nether')
-    if (/(_|:)the_end$/.test(world)) return t('chunky.end')
-    return world === state?.worlds[0] ? t('chunky.overworld') : world
-  }
+  const label = (world: string) => worldName(world, world === state?.worlds[0], t)
   const free = (state?.worlds ?? []).filter((world) => !state?.tasks.some((task) => task.world === world && task.state !== 'done'))
 
   return (

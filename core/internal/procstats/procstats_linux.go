@@ -4,6 +4,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -85,4 +86,14 @@ func machineCPU() (MachineSample, error) {
 		}
 	}
 	return sample, nil
+}
+
+func diskSpace(path string) (free, total uint64, err error) {
+	var stat syscall.Statfs_t
+	if err := syscall.Statfs(path, &stat); err != nil {
+		return 0, 0, err
+	}
+	block := uint64(stat.Bsize)
+	// Bavail no cuenta lo reservado para root
+	return stat.Bavail * block, stat.Blocks * block, nil
 }

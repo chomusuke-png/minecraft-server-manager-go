@@ -42,6 +42,16 @@ Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
 
 Solo corren mientras `msm serve` está abierto. También servirían para los backups.
 
+## Sonido al encender un servidor
+
+La [notificación](web-panel.md#notificaciones) de que un servidor ya inició podría sonar, como en Aternos.
+
+- El sonido de subir de nivel de Minecraft. Se baja de Mojang como un archivo suelto y liviano.
+- Un tono propio de respaldo, hecho por código, si todavía no se descargó o si el navegador no lee ese formato.
+- En Ajustes: activarlo, el volumen y un botón para probarlo.
+- El navegador no deja sonar nada hasta que se haga un clic en la página.
+- Más adelante, otro distinto cuando un servidor se cae.
+
 ## Integración con Discord
 
 Enterarse de lo que pasa en los servidores sin tener el panel abierto. Por etapas:

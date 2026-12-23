@@ -3,8 +3,8 @@ import type { Me, UpdateInfo } from './api'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
+import { Notices } from './components/Notices'
 import { PixelIcon } from './components/PixelIcon'
-import { TextureToast } from './components/TextureToast'
 import { ErrorAlert } from './components/ui'
 import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
@@ -166,7 +166,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <TextureToast />
+      <Notices />
     </div>
   )
 }

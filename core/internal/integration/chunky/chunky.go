@@ -185,6 +185,28 @@ func merge(name string, saved map[string]savedTask, live map[string]progress, st
 	return task, true
 }
 
+// Watch avisa cuando termina de generar un mundo
+func (c *Chunky) Watch(instanceDir, line string) *integration.Alert {
+	text, ok := message(line)
+	if !ok || !progressLine.MatchString(text) {
+		return nil
+	}
+	names := worlds(instanceDir, c.find(instanceDir).plugin)
+	main := names[0]
+	for name := range savedTasks(instanceDir) {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	found, _ := readConsole([]supervisor.Line{{Text: line}}, names, time.Time{})
+	for name, last := range found {
+		if last.finished {
+			return &integration.Alert{Code: "chunky.done", Params: map[string]any{"world": name, "main": name == main}}
+		}
+	}
+	return nil
+}
+
 func (c *Chunky) Run(target integration.Target, action string, input json.RawMessage) (any, error) {
 	var body struct {
 		World  string `json:"world"`

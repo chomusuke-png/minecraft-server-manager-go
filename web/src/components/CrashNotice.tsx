@@ -132,7 +132,7 @@ function DisableSuspect({ instance, suspect, onClose }: { instance: Instance; su
   )
 }
 
-function CrashLog({ instance, onClose }: { instance: string; onClose: () => void }) {
+export function CrashLog({ instance, onClose }: { instance: string; onClose: () => void }) {
   const { t } = useTranslation()
   const [log, setLog] = useState<{ source: string; text: string } | null>(null)
   const [error, setError] = useState<unknown>(null)

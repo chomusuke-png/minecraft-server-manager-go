@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -16,6 +17,8 @@ import (
 // los cambios de las tareas
 type hub struct {
 	servers Servers
+	// mira cada linea de consola, por si hay algo que avisar
+	watch func(instance, line string) *integration.Alert
 
 	mu      sync.Mutex
 	clients map[chan streamItem]struct{}
@@ -40,8 +43,8 @@ func (item streamItem) visibleTo(id identity) bool {
 	return id.can(item.instance, permView)
 }
 
-func newHub(servers Servers) *hub {
-	return &hub{servers: servers, clients: map[chan streamItem]struct{}{}}
+func newHub(servers Servers, watch func(instance, line string) *integration.Alert) *hub {
+	return &hub{servers: servers, watch: watch, clients: map[chan streamItem]struct{}{}}
 }
 
 func (h *hub) publishJob(job Job) {
@@ -85,6 +88,11 @@ func (h *hub) run() {
 			h.broadcast(streamItem{kind: "line", instance: notice.Instance, payload: func(string, identity) (string, any) {
 				return "line", map[string]any{"instance": notice.Instance, "seq": line.Seq, "time": line.Time, "text": line.Text}
 			}})
+			if alert := h.watch(notice.Instance, line.Text); alert != nil {
+				h.broadcast(streamItem{kind: "alert", instance: notice.Instance, payload: func(string, identity) (string, any) {
+					return "alert", map[string]any{"instance": notice.Instance, "code": alert.Code, "params": alert.Params}
+				}})
+			}
 		case notice.Event != nil:
 			event := *notice.Event
 			h.broadcast(streamItem{kind: "event", instance: notice.Instance, payload: func(language string, id identity) (string, any) {

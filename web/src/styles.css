@@ -268,15 +268,20 @@ select.field { appearance: auto; }
 .center-head img { width: 64px; height: 64px; }
 
 /* aviso de la esquina */
-.toast { position: fixed; right: 20px; bottom: 20px; z-index: 4; width: min(360px, calc(100vw - 24px)); }
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 4; width: min(360px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 12px; }
+.toasts:empty { display: none; }
 .toast-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .toast-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .toast-close { flex: none; padding: 2px; background: none; border: 0; color: var(--muted); cursor: pointer; }
 .toast-close .pixel-icon { filter: none; }
 .toast-close:hover { color: var(--text); }
 .toast-close:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.toast-text { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.toast-bad > .grass-edge { background: var(--danger); }
+.toast.burning .toast-body { padding-bottom: 34px; }
+.toast-actions:empty { display: none; }
 .toast-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 600px) { .toast { right: 12px; bottom: 12px; } }
+@media (max-width: 600px) { .toasts { right: 12px; bottom: 12px; } }
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: toast-in 0.35s ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(20px); } }

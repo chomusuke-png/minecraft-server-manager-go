@@ -22,6 +22,13 @@ type Target struct {
 	Servers Servers
 }
 
+// Alert es algo que paso y que se avisa en todo el panel
+type Alert struct {
+	// Code dice que texto lleva, y Params lo que va adentro
+	Code   string         `json:"code"`
+	Params map[string]any `json:"params"`
+}
+
 type Integration interface {
 	ID() string
 	// Jar es el archivo del plugin o mod que necesita, vacio si no esta
@@ -29,6 +36,9 @@ type Integration interface {
 	Jar(instanceDir string) string
 	// State es lo que muestra su ventana
 	State(target Target) (any, error)
+	// Watch lee cada linea de la consola, por si hay algo que avisar. es nil
+	// casi siempre
+	Watch(instanceDir, line string) *Alert
 	// Run hace una de sus acciones. input es el cuerpo de la request, o nil
 	Run(target Target, action string, input json.RawMessage) (any, error)
 }

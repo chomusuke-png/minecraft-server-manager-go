@@ -47,6 +47,11 @@ func (s MachineSample) PercentSince(before MachineSample) float64 {
 	return min(100, float64(s.Busy-before.Busy)/float64(s.Total-before.Total)*100)
 }
 
+// DiskSpace es lo libre y el tamano del disco donde esta una carpeta, en bytes
+func DiskSpace(path string) (free, total uint64, err error) {
+	return diskSpace(path)
+}
+
 // CPUPercent es el uso entre dos lecturas, sobre el total de la maquina: 100
 // es todos los nucleos ocupados
 func CPUPercent(before, after Sample, elapsed time.Duration, cpus int) float64 {

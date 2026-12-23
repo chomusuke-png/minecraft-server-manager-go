@@ -68,7 +68,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	}
 
 	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), domains: domain.New(), integrations: newIntegrations(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
-	s.hub = newHub(servers)
+	s.hub = newHub(servers, s.watchLine)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
 	go s.hub.run()
@@ -118,6 +118,7 @@ func (s *Server) routes() {
 
 	handle("GET /api/instances", member, s.handleListInstances)
 	handle("GET /api/machine", member, s.handleMachine)
+	handle("GET /api/disk", admin, s.handleDisk)
 	handle("POST /api/instances", admin, s.handleCreateInstance)
 	handle("GET /api/instances/{name}", on(permView), s.handleGetInstance)
 	handle("DELETE /api/instances/{name}", on(permDelete), s.handleDeleteInstance)

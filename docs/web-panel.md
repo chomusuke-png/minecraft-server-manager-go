@@ -53,6 +53,17 @@ La versión de un plugin ya instalado se cambia con el servidor detenido. Los qu
 
 Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.
 
+## Notificaciones
+
+Salen en la esquina, en cualquier página del panel, y también cambian el título de la pestaña si estás en otra. Avisan cuando:
+
+- Un servidor terminó de iniciar, o se cayó.
+- Terminó o falló una instalación, una copia de seguridad o una restauración.
+- Chunky terminó de generar un mundo.
+- Queda poco disco donde están los servidores: menos de 5 GB, o del 10 % en discos chicos. Este lo ven solo los administradores.
+
+Las de problemas se quedan hasta que las cierres. En Ajustes se elige cuáles salen, y se guarda en cada navegador. Tiene que haber una pestaña del panel abierta.
+
 ## Usuarios y permisos
 
 Un administrador puede todo. Desde **Usuarios** arma los roles y crea las demás cuentas, con una contraseña temporal que cada persona cambia al entrar.
