@@ -33,3 +33,21 @@ Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
 - Mandar un comando a la consola.
 
 Solo corren mientras `msm serve` está abierto. También servirían para los backups.
+
+## Proxy con Velocity
+
+Unir varios servidores detrás de una sola dirección: se entra al proxy y se pasa de uno a otro con `/server`, sin desconectarse. Hace falta un solo puerto o túnel para todos.
+
+Por etapas:
+
+1. Velocity como un tipo de instancia más: instalarlo, iniciarlo, detenerlo y ver su consola. No tiene mundo, EULA ni `server.properties`; su configuración es `velocity.toml`, y las versiones 4 piden Java 25.
+2. Red: elegir desde el proxy qué instancias van detrás, en qué orden y a cuál se entra primero. El panel escribe `velocity.toml` y deja preparado cada servidor.
+3. Plugins de Velocity en el buscador. No son los mismos que los de Paper.
+4. Dominio propio: que `survival.tudominio.com` y `creativo.tudominio.com` entren por el mismo puerto y el proxy los reparta.
+
+A tener en cuenta:
+
+- Los servidores de atrás dejan de revisar las cuentas (`online-mode=false`), porque lo hace el proxy. Si alguien pudiera entrar directo a uno, se haría pasar por cualquiera, incluido un operador: el panel tiene que dejarlos escuchando solo en `127.0.0.1` y compartir la clave de Velocity.
+- Paper lo trae incorporado. Fabric, Forge, NeoForge y Arclight sobre ellos necesitan un mod para recibir los datos del proxy, y Vanilla no puede.
+- Los jugadores tienen que poder entrar a todos con la misma versión y los mismos mods.
+- El proxy y los servidores se inician en orden, y cada uno usa su propia RAM.
