@@ -39,7 +39,7 @@
   "dashboard.noMatches": "No instance matches the search.",
   "stats.instances": "Instances",
   "stats.title": "Total usage",
-  "stats.players": "Players online",
+  "stats.players": "Total players connected",
   "stats.memory": "Total RAM in use",
   "stats.disk": "Total space in use",
   "stats.cpu": "Total CPU in use",

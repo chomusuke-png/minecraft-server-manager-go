@@ -18,7 +18,7 @@ Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y 
 
 ## Servidores
 
-La página principal muestra todas las instancias con su estado, y los totales de jugadores en línea, RAM, CPU y espacio en disco. Desde ahí se inician, detienen y reinician.
+La página principal muestra todas las instancias con su estado, y los totales de jugadores conectados, espacio en disco, CPU y RAM. Desde ahí se inician, detienen y reinician.
 
 **Nueva instancia** es un asistente de cuatro pasos: instancia, servidor, mundo y revisar. Al confirmar instala el servidor, genera `server.properties` y acepta el EULA. Propone un puerto libre y deja poner una semilla. Si cierras la página a la mitad, la instalación sigue, y el asistente retoma desde lo que falte.
 

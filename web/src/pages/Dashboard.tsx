@@ -100,13 +100,13 @@ export function Dashboard() {
       {(admin || list.some((instance) => can(instance, 'stats.view'))) && (
         <section className="stats" aria-label={t('stats.title')}>
           <Stat label={t('stats.players')} value={String(players)} color={players > 0 ? 'var(--green)' : undefined} />
+          <Stat label={t('stats.disk')} value={list.length > 0 && measured.length === 0 ? '…' : formatBytes(disk, i18n.language)} />
+          <Stat label={t('stats.cpu')} value={`${Math.round(cpu)} %`} />
           <Stat
             label={t('stats.memory')}
             value={formatBytes(memory, i18n.language)}
             detail={assigned > 0 ? `/ ${t('common.gb', { value: assigned })}` : undefined}
           />
-          <Stat label={t('stats.disk')} value={list.length > 0 && measured.length === 0 ? '…' : formatBytes(disk, i18n.language)} />
-          <Stat label={t('stats.cpu')} value={`${Math.round(cpu)} %`} />
         </section>
       )}
 

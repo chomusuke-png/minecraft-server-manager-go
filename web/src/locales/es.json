@@ -39,7 +39,7 @@
   "dashboard.noMatches": "Ninguna instancia coincide con la búsqueda.",
   "stats.instances": "Instancias",
   "stats.title": "Uso total",
-  "stats.players": "Jugadores en línea",
+  "stats.players": "Jugadores totales conectados",
   "stats.memory": "RAM total en uso",
   "stats.disk": "Espacio total en uso",
   "stats.cpu": "CPU total en uso",
