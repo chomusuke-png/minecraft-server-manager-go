@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/supervisor"
@@ -58,6 +59,8 @@ var webCodes = []string{
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
 	codeAddonBulkFailed, codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
 	codePluginStopFirst, codePluginOldVersion,
+	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPathInvalid,
+	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
@@ -97,6 +100,11 @@ var statusFor = map[string]int{
 	files.CodeTooLarge:               http.StatusRequestEntityTooLarge,
 	files.CodeFailed:                 http.StatusInternalServerError,
 	codeUploadTooLarge:               http.StatusRequestEntityTooLarge,
+	codeBackupNotReady:               http.StatusConflict,
+	codeBackupTool:                   http.StatusBadGateway,
+	backup.CodeNotFound:              http.StatusNotFound,
+	backup.CodeFolderMissing:         http.StatusConflict,
+	backup.CodeFailed:                http.StatusInternalServerError,
 	codeNoCrashLog:                   http.StatusNotFound,
 	codePluginSearchFailed:           http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,

@@ -159,6 +159,7 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
   const [javaPath, setJavaPath] = useState(settings.javaPath)
   const [ram, setRam] = useState(settings.ramGB)
   const [language, setLanguage] = useState(settings.language)
+  const [backupsPath, setBackupsPath] = useState(settings.backupsPath)
   const [updateCheck, setUpdateCheck] = useState(!settings.disableUpdateCheck)
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -173,6 +174,7 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
           javaPath,
           ramGB: ram,
           language,
+          backupsPath,
           disableUpdateCheck: !updateCheck,
         }),
       )
@@ -226,6 +228,20 @@ function GeneralSettings({ settings, onSaved }: { settings: Settings; onSaved: (
               <option value="es">{t('language.es')}</option>
               <option value="en">{t('language.en')}</option>
             </select>
+          </div>
+          <div className="form-row">
+            <label htmlFor="backups-path">{t('global.backupsPath')}</label>
+            <input
+              id="backups-path"
+              className="field"
+              value={backupsPath}
+              onChange={(e) => setBackupsPath(e.target.value)}
+              placeholder={settings.defaultBackupsPath}
+              aria-describedby="backups-path-hint"
+            />
+            <span id="backups-path-hint" className="muted small">
+              {t('global.backupsPathHint')}
+            </span>
           </div>
         </div>
         <label className="check">

@@ -1,0 +1,41 @@
+# Backups
+
+Se hacen desde la pestaña **Backups** de cada instancia, en el panel web. El menú de consola no los tiene.
+
+Los guarda [restic](https://restic.net), que el panel descarga solo la primera vez (unos 14 MB). Todo queda en tu equipo: no hace falta cuenta ni internet después de eso.
+
+## Qué guarda una copia
+
+- Los mundos, la configuración, los datos de los plugins, y los mods.
+- La lista de plugins y mods, con su versión y su checksum.
+- Los `.jar` que el panel no podría volver a bajar iguales: los mods, los plugins de SpigotMC y los que subiste a mano. Los que instalaste de Hangar desde el buscador van solo en la lista y se bajan de nuevo al restaurar.
+
+No guarda lo que se vuelve a instalar, como el servidor y sus librerías, ni los registros.
+
+Los archivos que no cambiaron entre una copia y otra se guardan una sola vez. Por eso cada copia muestra lo que pesa y lo que realmente sumó.
+
+## Con el servidor andando
+
+El panel le pide a Minecraft que guarde el mundo y deje de escribirlo mientras copia, y después lo reactiva. Si el servidor se detiene en el medio, la copia se descarta.
+
+En Windows, algunos plugins bloquean su base de datos mientras corren, como LuckPerms con la que trae por defecto. Esos archivos no se pueden leer: la copia se marca como incompleta y dice cuáles faltan. Para incluirlos, hazla con el servidor detenido.
+
+## Restaurar
+
+Pide el servidor detenido. La instancia vuelve a como estaba en la copia y lo que cambió después se pierde, pero antes se hace otra copia automática por si te arrepientes.
+
+- Si la copia es de otra versión del servidor, también se instala esa versión.
+- Si un plugin de Hangar ya no se puede bajar, no se cambia nada y el panel te pregunta si seguir sin él.
+- Si la copia era incompleta, los archivos que le faltaban se dejan como están.
+
+Al borrar una instancia sus copias se conservan. Para recuperarla, crea otra con el mismo nombre y restaura una desde su pestaña Backups.
+
+## Dónde quedan
+
+En `backups/`, al lado del programa, o en la carpeta que elijas en Ajustes. Mejor en otro disco: en el mismo no te salvan si ese disco falla. Al cambiarla, las copias que ya hiciste quedan en la anterior.
+
+No van cifradas ni tienen clave. También se pueden abrir con restic sin el panel:
+
+```bash
+restic -r backups/mi_server/restic --insecure-no-password snapshots
+```

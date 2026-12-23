@@ -77,7 +77,7 @@ func InstalledPlugins(serverDir string) map[string]Plugin {
 	for _, addon := range addons {
 		path := filepath.Join(serverDir, string(KindPlugins), addon.Name)
 		if !addon.Enabled {
-			path += disabledSuffix
+			path += DisabledSuffix
 		}
 		if plugin := ReadPlugin(path); plugin.Name != "" {
 			plugin.Jar, plugin.Enabled = addon.Name, addon.Enabled
@@ -112,6 +112,9 @@ func ReplacePlugin(serverDir string, old Plugin, name string, content io.Reader)
 type Origin struct {
 	Source string `json:"source"`
 	ID     int    `json:"id"`
+	// que version es y su checksum, si el sitio los da
+	Version int    `json:"version,omitempty"`
+	SHA256  string `json:"sha256,omitempty"`
 }
 
 // originsFile guarda de donde salio cada plugin, por nombre en minusculas, para
@@ -138,4 +141,10 @@ func RememberOrigins(serverDir string, added map[string]Origin) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(serverDir, originsFile), data, 0644)
+}
+
+// Downloadable dice si se puede volver a bajar el mismo archivo. SpigotMC solo
+// da la ultima version y sin checksum, asi que no cuenta
+func (o Origin) Downloadable(sha256 string) bool {
+	return o.Source == "hangar" && o.ID > 0 && o.Version > 0 && o.SHA256 != "" && strings.EqualFold(o.SHA256, sha256)
 }

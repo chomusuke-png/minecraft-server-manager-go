@@ -1,8 +1,13 @@
 # Funciones pendientes
 
-## Crear backups
+## Backups automáticos
 
-Rehacer desde cero el sistema de backups del mundo. El anterior se quitó después de la v2.0.0; su código sigue en esa etiqueta, en `core/internal/backup`.
+Hoy las copias se hacen a mano, y sola únicamente la de antes de restaurar. Falta:
+
+- Una copia automática antes de cambiar la versión del servidor.
+- Limpieza: conservar las últimas y poder fijar algunas para que nunca se borren.
+- Copias programadas, junto con las [tareas programadas](#tareas-programadas).
+- Más adelante, subirlas a la nube.
 
 ## Dominio propio
 
@@ -37,4 +42,4 @@ Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
 - Encender y apagar.
 - Mandar un comando a la consola.
 
-Solo corren mientras `msm serve` está abierto. Más adelante servirían para automatizar los backups.
+Solo corren mientras `msm serve` está abierto. También servirían para los backups.

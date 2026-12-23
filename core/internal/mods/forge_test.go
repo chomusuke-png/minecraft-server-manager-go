@@ -10,9 +10,7 @@ import (
 func TestIsForgeModClientOnly(t *testing.T) {
 	newMeta := func(modID string, deps ...forgeDependency) forgeModsToml {
 		meta := forgeModsToml{
-			Mods: []struct {
-				ModID string `toml:"modId"`
-			}{{ModID: modID}},
+			Mods: []forgeMod{{ModID: modID}},
 		}
 		if deps != nil {
 			meta.Dependencies = map[string][]forgeDependency{modID: deps}

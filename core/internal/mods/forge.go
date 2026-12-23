@@ -16,15 +16,19 @@ type forgeDependency struct {
 	Type      string `toml:"type"`
 }
 
+type forgeMod struct {
+	ModID       string `toml:"modId"`
+	Version     string `toml:"version"`
+	DisplayName string `toml:"displayName"`
+}
+
 type forgeModsToml struct {
 	// la marca oficial de Forge desde 1.20.2: el mod no se carga en un servidor
 	ClientSideOnly bool `toml:"clientSideOnly"`
 	// "javafml", o el ID de otro mod que sabe cargar a este
 	ModLoader string `toml:"modLoader"`
 
-	Mods []struct {
-		ModID string `toml:"modId"`
-	} `toml:"mods"`
+	Mods         []forgeMod                   `toml:"mods"`
 	Dependencies map[string][]forgeDependency `toml:"dependencies"`
 }
 

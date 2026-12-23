@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/downloader"
 	"minecraft-manager/internal/i18n"
@@ -22,6 +23,9 @@ type settingsView struct {
 	SystemLanguage     string `json:"systemLanguage"`
 	DisableUpdateCheck bool   `json:"disableUpdateCheck"`
 	NgrokTokenSet      bool   `json:"ngrokTokenSet"`
+	// vacia es la de siempre, que va en DefaultBackupsPath
+	BackupsPath        string `json:"backupsPath"`
+	DefaultBackupsPath string `json:"defaultBackupsPath"`
 
 	Playit playit.Status `json:"playit"`
 	Ngrok  struct {
@@ -38,6 +42,8 @@ func (s *Server) settingsView() settingsView {
 		SystemLanguage:     i18n.SystemLanguage(),
 		DisableUpdateCheck: cfg.DisableUpdateCheck,
 		NgrokTokenSet:      cfg.NgrokAuthToken != "",
+		BackupsPath:        cfg.BackupsPath,
+		DefaultBackupsPath: approot.Path(defaultBackupsFolder),
 		Playit:             s.ops.playitStatus(cfg),
 	}
 	view.Ngrok.Installed = fileExists(cfg.NgrokPath)
@@ -61,10 +67,20 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		DisableUpdateCheck *bool   `json:"disableUpdateCheck"`
 		// vacio lo borra
 		NgrokAuthToken *string `json:"ngrokAuthToken"`
+		// vacio vuelve a la de siempre
+		BackupsPath *string `json:"backupsPath"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
 		return
+	}
+
+	if body.BackupsPath != nil {
+		*body.BackupsPath = strings.TrimSpace(*body.BackupsPath)
+		if err := checkBackupsPath(*body.BackupsPath); err != nil {
+			writeError(w, r, err)
+			return
+		}
 	}
 
 	updated, err := s.store.Update(func(cfg *config.Config) error {
@@ -90,6 +106,9 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		}
 		if body.DisableUpdateCheck != nil {
 			cfg.DisableUpdateCheck = *body.DisableUpdateCheck
+		}
+		if body.BackupsPath != nil {
+			cfg.BackupsPath = *body.BackupsPath
 		}
 		if body.NgrokAuthToken != nil {
 			cfg.NgrokAuthToken = strings.TrimSpace(*body.NgrokAuthToken)

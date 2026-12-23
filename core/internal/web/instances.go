@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 
+	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/ngrok"
 	"minecraft-manager/internal/playit"
@@ -23,32 +24,36 @@ import (
 
 // operations son las que salen a internet o tardan, reemplazables en los tests
 type operations struct {
-	install          func(dir string, req service.InstallRequest, globalJava string) (*instance.InstanceMeta, error)
-	resolveJava      func(req java.Requirement, candidate string) (string, error)
-	mcVersions       func(loaderType string) (downloader.MCVersionList, error)
-	loaderVersions   func(loaderType, mcVersion string) (downloader.LoaderVersionList, error)
-	arclightBases    func(mcVersion string) ([]string, error)
-	arclightVersions func(mcVersion, base string) (downloader.LoaderVersionList, error)
-	playitStatus     func(cfg *config.Config) playit.Status
-	downloadPlayit   func(path string) error
-	downloadNgrok    func(path string) error
-	downloadTextures func(dir string) error
-	latestRelease    func() (*selfupdate.Release, error)
+	install           func(dir string, req service.InstallRequest, globalJava string) (*instance.InstanceMeta, error)
+	resolveJava       func(req java.Requirement, candidate string) (string, error)
+	mcVersions        func(loaderType string) (downloader.MCVersionList, error)
+	loaderVersions    func(loaderType, mcVersion string) (downloader.LoaderVersionList, error)
+	arclightBases     func(mcVersion string) ([]string, error)
+	arclightVersions  func(mcVersion, base string) (downloader.LoaderVersionList, error)
+	playitStatus      func(cfg *config.Config) playit.Status
+	downloadPlayit    func(path string) error
+	downloadNgrok     func(path string) error
+	downloadTextures  func(dir string) error
+	latestRelease     func() (*selfupdate.Release, error)
+	installBackupTool func(path string) error
+	backups           func(store backup.Store) backups
 }
 
 func defaultOperations() operations {
 	return operations{
-		install:          service.InstallServer,
-		resolveJava:      java.ResolveAuto,
-		mcVersions:       downloader.MCVersionsFor,
-		loaderVersions:   downloader.LoaderVersionsFor,
-		arclightBases:    downloader.ArclightBasesFor,
-		arclightVersions: downloader.ArclightVersionsFor,
-		playitStatus:     playit.CurrentStatus,
-		downloadPlayit:   downloadPlayit,
-		downloadNgrok:    ngrok.Download,
-		downloadTextures: downloader.DownloadBlockTextures,
-		latestRelease:    selfupdate.FetchLatest,
+		install:           service.InstallServer,
+		resolveJava:       java.ResolveAuto,
+		mcVersions:        downloader.MCVersionsFor,
+		loaderVersions:    downloader.LoaderVersionsFor,
+		arclightBases:     downloader.ArclightBasesFor,
+		arclightVersions:  downloader.ArclightVersionsFor,
+		playitStatus:      playit.CurrentStatus,
+		downloadPlayit:    downloadPlayit,
+		downloadNgrok:     ngrok.Download,
+		downloadTextures:  downloader.DownloadBlockTextures,
+		latestRelease:     selfupdate.FetchLatest,
+		installBackupTool: backup.Install,
+		backups:           func(store backup.Store) backups { return store },
 	}
 }
 

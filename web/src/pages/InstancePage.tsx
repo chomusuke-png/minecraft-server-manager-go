@@ -17,10 +17,11 @@ import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
 import { FilesTab } from './FilesTab'
 import { ActivityTab } from './ActivityTab'
+import { BackupsTab } from './BackupsTab'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 
-type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'settings'
+type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'backups' | 'settings'
 // con que permisos se ve cada pestaña: alcanza con uno
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
@@ -29,6 +30,7 @@ const tabs: [Tab, Permission[]][] = [
   ['install', ['instance.install']],
   ['addons', ['addons.manage']],
   ['files', ['files.view']],
+  ['backups', ['backups.create']],
   ['settings', ['instance.settings', 'instance.tunnel', 'properties.edit', 'instance.delete']],
 ]
 
@@ -141,6 +143,7 @@ export function InstancePage() {
       {tab === 'install' && <InstallTab instance={instance} />}
       {tab === 'addons' && <AddonsTab instance={instance} />}
       {tab === 'files' && <FilesTab instance={instance} />}
+      {tab === 'backups' && <BackupsTab instance={instance} />}
       {tab === 'settings' && <InstanceSettings instance={instance} onSaved={setInstance} />}
     </>
   )

@@ -38,7 +38,10 @@ const (
 	permFiles permission = "files.view"
 	// permEditFiles permite dejar un plugin, asi que tambien corre codigo
 	permEditFiles permission = "files.manage"
-	permDelete    permission = "instance.delete"
+	permBackups   permission = "backups.create"
+	// permRestore tambien borra copias
+	permRestore permission = "backups.manage"
+	permDelete  permission = "instance.delete"
 )
 
 // permissionInfo es un permiso como se ofrece al armar un rol
@@ -66,6 +69,8 @@ var grantable = []permissionInfo{
 	{ID: permAddons, RunsCode: true},
 	{ID: permFiles},
 	{ID: permEditFiles, Requires: permFiles, RunsCode: true},
+	{ID: permBackups},
+	{ID: permRestore, Requires: permBackups},
 	{ID: permDelete},
 }
 

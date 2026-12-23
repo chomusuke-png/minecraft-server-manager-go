@@ -1,0 +1,266 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"minecraft-manager/internal/backup"
+	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/service"
+	"minecraft-manager/internal/supervisor"
+)
+
+// fakeBackups guarda en memoria lo que se le pidio, sin restic
+type fakeBackups struct {
+	store    backup.Store
+	copies   []backup.Copy
+	options  []backup.CreateOptions
+	manifest backup.Manifest
+	restored []string
+	onCreate func()
+}
+
+func newFakeBackups(store backup.Store) *fakeBackups { return &fakeBackups{store: store} }
+
+func (f *fakeBackups) Exists() bool                 { return len(f.copies) > 0 }
+func (f *fakeBackups) Bytes() int64                 { return 1234 }
+func (f *fakeBackups) List() ([]backup.Copy, error) { return f.copies, nil }
+
+func (f *fakeBackups) Manifest(id string) (backup.Manifest, error) {
+	if !slices.ContainsFunc(f.copies, func(c backup.Copy) bool { return c.ID == id }) {
+		return backup.Manifest{}, i18n.NewError(backup.CodeNotFound, nil)
+	}
+	return f.manifest, nil
+}
+
+func (f *fakeBackups) Create(_ string, options backup.CreateOptions, _ backup.Progress) error {
+	f.options = append(f.options, options)
+	if f.onCreate != nil {
+		f.onCreate()
+	}
+	if options.Check != nil {
+		if err := options.Check(); err != nil {
+			return err
+		}
+	}
+	f.copies = append(f.copies, backup.Copy{ID: strings.Repeat("a", 64), Time: time.Now(), Kind: options.Kind, Note: options.Note})
+	return nil
+}
+
+func (f *fakeBackups) Restore(id, dir string, _ backup.RestoreOptions, _ backup.Progress) (backup.Manifest, error) {
+	f.restored = append(f.restored, id)
+	meta := instance.InstanceMeta{LoaderType: f.manifest.LoaderType, MCVersion: f.manifest.MCVersion, LoaderVersion: f.manifest.LoaderVersion}
+	return f.manifest, instance.SaveMeta(dir, meta)
+}
+
+func (f *fakeBackups) Delete(string) error { f.copies = nil; return nil }
+
+func (f *fakeBackups) Archive(_ context.Context, id string, ready func(backup.Copy) io.Writer) error {
+	if _, err := f.Manifest(id); err != nil {
+		return err
+	}
+	_, err := io.WriteString(ready(f.copies[0]), "zip")
+	return err
+}
+
+func withBackups(t *testing.T) (*Server, *fakeServers, *client, *fakeBackups) {
+	t.Helper()
+	panel, servers, c := setup(t)
+	c.loginAsAdmin(panel)
+	fake := &fakeBackups{}
+	panel.ops.backups = func(store backup.Store) backups { fake.store = store; return fake }
+	if _, err := instance.Create("mia", instance.InstanceMeta{LoaderType: "paper", MCVersion: "1.21.1", LoaderVersion: "133"}); err != nil {
+		t.Fatal(err)
+	}
+	return panel, servers, c, fake
+}
+
+func backupJob(t *testing.T, c *client, method, path, state string, body any) map[string]any {
+	t.Helper()
+	status, job := c.do(method, path, body)
+	if status != http.StatusAccepted {
+		t.Fatalf("%s %s: %d %v", method, path, status, job)
+	}
+	return waitJob(t, c, job["id"].(string), state)
+}
+
+const copyPath = "/api/instances/mia/backups/"
+
+func TestBackupStoppedServer(t *testing.T) {
+	_, servers, c, fake := withBackups(t)
+
+	if _, body := c.do("GET", "/api/instances/mia/backups", nil); len(body["backups"].([]any)) != 0 {
+		t.Fatalf("got %v", body)
+	}
+	backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", map[string]string{"note": " antes del evento "})
+	if len(servers.commands) != 0 || fake.options[0].Live || fake.options[0].Note != "antes del evento" {
+		t.Errorf("got %v %+v", servers.commands, fake.options)
+	}
+	if fake.store.Name != "mia" || fake.store.JarName != "server.jar" {
+		t.Errorf("got %+v", fake.store)
+	}
+	_, body := c.do("GET", "/api/instances/mia/backups", nil)
+	if len(body["backups"].([]any)) != 1 || body["bytes"] != float64(1234) {
+		t.Errorf("got %v", body)
+	}
+	if _, body := c.do("POST", "/api/instances/mia/backups", map[string]string{"note": strings.Repeat("a", maxBackupNote+1)}); errorCode(body) != codeBackupNoteInvalid {
+		t.Errorf("got %v", body)
+	}
+
+	response, err := c.http.Get(c.base + copyPath + strings.Repeat("a", 64) + "/download")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	data, _ := io.ReadAll(response.Body)
+	if string(data) != "zip" || !strings.Contains(response.Header.Get("Content-Disposition"), "mia-") {
+		t.Errorf("got %q %v", data, response.Header)
+	}
+	if status, body := c.do("GET", copyPath+"bbbbbbbb/download", nil); status != http.StatusNotFound {
+		t.Errorf("got %d %v", status, body)
+	}
+
+	backupJob(t, c, "DELETE", copyPath+strings.Repeat("a", 64), "succeeded", nil)
+	if len(fake.copies) != 0 {
+		t.Error("deberia borrarla")
+	}
+}
+
+// console responde como Minecraft: un jugador que escribe la misma frase no
+// cuenta como guardado
+func console(commands []string) []supervisor.Line {
+	lines := []supervisor.Line{}
+	if slices.Contains(commands, "mia: save-all flush") {
+		lines = append(lines,
+			supervisor.Line{Seq: 3, Text: "[10:00:00 INFO]: <Steve> ]: Saved the gam"},
+			supervisor.Line{Seq: 4, Text: "\x1b[32m[10:00:01 INFO]: Saved the game\x1b[0m"})
+	}
+	return lines
+}
+
+func TestBackupRunningServerPausesSaving(t *testing.T) {
+	_, servers, c, fake := withBackups(t)
+	servers.states["mia"] = supervisor.StateRunning
+	servers.logs = console
+	during := 0
+	fake.onCreate = func() { during = len(servers.commands) }
+
+	backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", nil)
+	want := []string{"mia: save-off", "mia: save-all flush", "mia: save-on"}
+	if !slices.Equal(servers.commands, want) || during != 2 || !fake.options[0].Live {
+		t.Errorf("got %v, durante %d", servers.commands, during)
+	}
+
+	// se apago mientras se copiaba
+	fake.copies, servers.commands = nil, nil
+	fake.onCreate = func() { _ = servers.Stop("mia") }
+	job := backupJob(t, c, "POST", "/api/instances/mia/backups", "failed", nil)
+	if errorCode(job) != codeBackupServerChanged || len(fake.copies) != 0 {
+		t.Errorf("got %v", job)
+	}
+}
+
+func TestBackupTurnsSavingBackOnAfterAnError(t *testing.T) {
+	_, servers, c, fake := withBackups(t)
+	servers.states["mia"] = supervisor.StateRunning
+
+	job := backupJob(t, c, "POST", "/api/instances/mia/backups", "failed", nil)
+	if errorCode(job) != codeBackupSaveTimeout || len(fake.options) != 0 {
+		t.Errorf("got %v", job)
+	}
+	if last := servers.commands[len(servers.commands)-1]; last != "mia: save-on" {
+		t.Errorf("el servidor quedo sin guardar: %v", servers.commands)
+	}
+
+	servers.states["mia"] = supervisor.StateStarting
+	if status, body := c.do("POST", "/api/instances/mia/backups", nil); status != http.StatusConflict || errorCode(body) != codeBackupNotReady {
+		t.Errorf("got %d %v", status, body)
+	}
+}
+
+func TestRestoreInstallsTheServerOfTheBackup(t *testing.T) {
+	panel, servers, c, fake := withBackups(t)
+	id := strings.Repeat("a", 64)
+	fake.copies = []backup.Copy{{ID: id}}
+	jar := filepath.Join(instance.Dir("mia"), "server.jar")
+	if err := os.WriteFile(jar, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	var installed []service.InstallRequest
+	var installErr error
+	panel.ops.install = func(dir string, request service.InstallRequest, _ string) (*instance.InstanceMeta, error) {
+		installed = append(installed, request)
+		return &instance.InstanceMeta{}, installErr
+	}
+
+	servers.states["mia"] = supervisor.StateRunning
+	if status, _ := c.do("POST", copyPath+id+"/restore", nil); status != http.StatusConflict {
+		t.Errorf("con el servidor andando no se puede: %d", status)
+	}
+	servers.states["mia"] = supervisor.StateStopped
+
+	fake.manifest = backup.Manifest{LoaderType: "paper", MCVersion: "1.21.1", LoaderVersion: "133"}
+	backupJob(t, c, "POST", copyPath+id+"/restore", "succeeded", nil)
+	if len(installed) != 0 || len(fake.restored) != 1 {
+		t.Errorf("es el mismo servidor, no hay que instalar: %v", installed)
+	}
+
+	fake.manifest.MCVersion, fake.manifest.LoaderVersion = "1.20.4", "499"
+	backupJob(t, c, "POST", copyPath+id+"/restore", "succeeded", nil)
+	if len(installed) != 1 || installed[0].MCVersion != "1.20.4" || installed[0].LoaderVersion != "499" {
+		t.Errorf("got %+v", installed)
+	}
+
+	// el .jar de otra version no puede quedar para arrancar ese mundo
+	if err := os.WriteFile(jar, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	installErr = errors.New("sin internet")
+	fake.manifest.MCVersion = "1.19.4"
+	job := backupJob(t, c, "POST", copyPath+id+"/restore", "failed", nil)
+	if errorCode(job) != codeBackupNoServer || fileExists(jar) {
+		t.Errorf("got %v", job)
+	}
+}
+
+func TestDownloadingABackupNeedsFiles(t *testing.T) {
+	_, _, c, fake := withBackups(t)
+	id := strings.Repeat("a", 64)
+	fake.copies = []backup.Copy{{ID: id}}
+	role := c.role("Copias", permBackups)
+	other := c.user("ana", map[string]any{"mia": role})
+	if status, body := other.do("GET", copyPath+id+"/download", nil); status != http.StatusForbidden {
+		t.Errorf("got %d %v", status, body)
+	}
+	if status, body := other.do("GET", copyPath+id, nil); status != http.StatusOK {
+		t.Errorf("got %d %v", status, body)
+	}
+}
+
+func TestBackupsFolderSetting(t *testing.T) {
+	panel, _, c, fake := withBackups(t)
+	other := filepath.Join(t.TempDir(), "otro disco", "copias")
+	if status, body := c.do("PATCH", "/api/settings", map[string]string{"backupsPath": other}); status != http.StatusOK || body["backupsPath"] != other {
+		t.Fatalf("got %d %v", status, body)
+	}
+	if !fileExists(other) {
+		t.Error("deberia crear la carpeta elegida")
+	}
+	panel.backups("mia")
+	if fake.store.Root != other {
+		t.Errorf("got %q", fake.store.Root)
+	}
+	inside, _ := filepath.Abs(filepath.Join(instance.InstancesRootDir, "mia", "copias"))
+	if _, body := c.do("PATCH", "/api/settings", map[string]string{"backupsPath": inside}); errorCode(body) != "settings.backups_path_inside" {
+		t.Errorf("got %v", body)
+	}
+}

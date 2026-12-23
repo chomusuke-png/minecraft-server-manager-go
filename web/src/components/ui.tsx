@@ -10,6 +10,7 @@ const statusLook: Record<string, { color: string; lamp: string }> = {
   restarting: { color: 'var(--yellow)', lamp: '#d98a2b' },
   stopping: { color: 'var(--gold)', lamp: '#d98a2b' },
   installing: { color: 'var(--aqua)', lamp: '#3f8fa8' },
+  restoring: { color: 'var(--aqua)', lamp: '#3f8fa8' },
   crashed: { color: 'var(--red)', lamp: '#7a1f1f' },
   stopped: { color: 'var(--muted)', lamp: '#4a2e1f' },
   notInstalled: { color: 'var(--muted)', lamp: '#2a2a2a' },

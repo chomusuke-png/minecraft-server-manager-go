@@ -372,5 +372,7 @@
     "tipo de loader desconocido: %s": "unknown loader type: %s",
     "versión de Arclight inválida: %s (se espera <base>-<versión>, ej. neoforge-1.0.1-8ec9529)": "invalid Arclight version: %s (expected <base>-<version>, e.g. neoforge-1.0.1-8ec9529)",
     "versión legacy ilegible: %s": "unreadable legacy version: %s",
+    "no hay descarga de restic para %s/%s": "there is no restic download for %s/%s",
+    "Descargando restic, el programa que guarda los backups...": "Downloading restic, the program that stores the backups...",
     "zip vacío": "empty zip"
 }

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/downloader"
 	"minecraft-manager/internal/i18n"
@@ -28,6 +29,8 @@ import (
 
 // fakeServers hace de supervisor sin arrancar procesos
 type fakeServers struct {
+	// la consola, si el test la necesita. nil da dos lineas fijas
+	logs     func(commands []string) []supervisor.Line
 	mu       sync.Mutex
 	states   map[string]supervisor.State
 	commands []string
@@ -84,6 +87,11 @@ func (f *fakeServers) Status(name string) supervisor.Status {
 
 func (f *fakeServers) Logs(name string, after uint64) []supervisor.Line {
 	lines := []supervisor.Line{{Seq: 1, Text: "uno"}, {Seq: 2, Text: "dos"}}
+	if f.logs != nil {
+		f.mu.Lock()
+		lines = append(lines, f.logs(f.commands)...)
+		f.mu.Unlock()
+	}
 	var result []supervisor.Line
 	for _, line := range lines {
 		if line.Seq > after {
@@ -130,6 +138,7 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	panel.saveTimeout = 50 * time.Millisecond
 	panel.ops = operations{
 		install: func(dir string, req service.InstallRequest, _ string) (*instance.InstanceMeta, error) {
 			if req.LoaderType == "falla" {
@@ -151,8 +160,10 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		playitStatus: func(*config.Config) playit.Status {
 			return playit.Status{Installed: true, Running: true, ClaimURL: "https://playit.gg/claim/abc", Tunnels: -1}
 		},
-		downloadPlayit: func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
-		downloadNgrok:  func(string) error { return errors.New("sin internet") },
+		downloadPlayit:    func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
+		downloadNgrok:     func(string) error { return errors.New("sin internet") },
+		installBackupTool: func(string) error { return nil },
+		backups:           func(store backup.Store) backups { return newFakeBackups(store) },
 		latestRelease: func() (*selfupdate.Release, error) {
 			return &selfupdate.Release{Tag: "v9.0.0", URL: "https://github.com/x/y/releases/tag/v9.0.0"}, nil
 		},
@@ -210,7 +221,7 @@ func (c *client) loginAsAdmin(panel *Server) {
 func TestEveryWebCodeIsTranslated(t *testing.T) {
 	extra := []string{
 		"loader_version.unavailable", "settings.java_empty", "settings.global_ram_invalid",
-		"settings.language_invalid", "settings.save_failed", "tool.unknown", "tool.download_failed",
+		"settings.language_invalid", "settings.save_failed", "settings.backups_path_inside", "tool.unknown", "tool.download_failed",
 	}
 	for _, code := range append(webCodes, extra...) {
 		if !i18n.Has(code) {

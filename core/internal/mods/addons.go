@@ -52,7 +52,8 @@ type Addon struct {
 	Modified time.Time `json:"modified"`
 }
 
-const disabledSuffix = ".disabled"
+// DisabledSuffix es lo que se le agrega a un .jar desactivado
+const DisabledSuffix = ".disabled"
 
 // MaxUploadBytes es lo mas grande que se acepta subir: los modpacks traen
 // algunos mods de varias decenas de MB
@@ -74,8 +75,8 @@ func List(serverDir string, kind Kind) ([]Addon, error) {
 			continue
 		}
 		name, enabled := entry.Name(), true
-		if strings.HasSuffix(name, disabledSuffix) {
-			name, enabled = strings.TrimSuffix(name, disabledSuffix), false
+		if strings.HasSuffix(name, DisabledSuffix) {
+			name, enabled = strings.TrimSuffix(name, DisabledSuffix), false
 		}
 		if !strings.EqualFold(filepath.Ext(name), ".jar") {
 			continue
@@ -131,7 +132,7 @@ func Save(serverDir string, kind Kind, name string, content io.Reader) error {
 	}
 
 	// uno desactivado con el mismo nombre quedaria duplicado
-	_ = os.Remove(filepath.Join(dir, name+disabledSuffix))
+	_ = os.Remove(filepath.Join(dir, name+DisabledSuffix))
 	return os.Rename(temp.Name(), filepath.Join(dir, name))
 }
 
@@ -143,8 +144,8 @@ func locate(serverDir string, kind Kind, name string) (path string, enabled bool
 	if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
 		return filepath.Join(dir, name), true, nil
 	}
-	if _, err := os.Stat(filepath.Join(dir, name+disabledSuffix)); err == nil {
-		return filepath.Join(dir, name+disabledSuffix), false, nil
+	if _, err := os.Stat(filepath.Join(dir, name+DisabledSuffix)); err == nil {
+		return filepath.Join(dir, name+DisabledSuffix), false, nil
 	}
 	return "", false, i18n.NewError("addon.not_found", i18n.Params{"name": name})
 }
@@ -160,7 +161,7 @@ func SetEnabled(serverDir string, kind Kind, name string, enabled bool) error {
 	if current != enabled {
 		target := filepath.Join(filepath.Dir(path), name)
 		if !enabled {
-			target += disabledSuffix
+			target += DisabledSuffix
 		}
 		if err := os.Rename(path, target); err != nil {
 			return err

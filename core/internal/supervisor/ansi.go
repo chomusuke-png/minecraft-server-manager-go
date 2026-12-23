@@ -9,3 +9,8 @@ var ansiSequence = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*
 func stripANSI(text string) string {
 	return ansiSequence.ReplaceAllString(text, "")
 }
+
+// PlainText es una linea de la consola sin los codigos de color
+func PlainText(text string) string {
+	return stripANSI(text)
+}

@@ -11,6 +11,9 @@ export function JobBanner({ job }: { job: Job }) {
     java: t('java.running'),
     download: t('tool.downloading'),
     plugin: t('plugins.installing'),
+    backup: t('backups.running'),
+    restore: t('backups.restoring'),
+    'backup-delete': t('backups.deleting'),
   }
   const progress = job.progress
   const percent = progress && progress.total > 0 ? Math.min(100, (progress.read / progress.total) * 100) : null
@@ -21,7 +24,7 @@ export function JobBanner({ job }: { job: Job }) {
       {progress && (
         <>
           <span className="small">
-            {t('job.progress', {
+            {t(progress.file ? 'job.progress' : 'job.progressBytes', {
               file: progress.file,
               done: formatBytes(progress.read, i18n.language),
               total: progress.total > 0 ? formatBytes(progress.total, i18n.language) : '?',

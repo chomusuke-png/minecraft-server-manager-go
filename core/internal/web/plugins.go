@@ -396,7 +396,10 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 			return err
 		}
 		if plugin.Name != "" {
-			origins[plugin.Name] = mods.Origin{Source: sourceHangar, ID: chosen[i].project}
+			origins[plugin.Name] = mods.Origin{
+				Source: sourceHangar, ID: chosen[i].project,
+				Version: chosen[i].version.ID, SHA256: chosen[i].version.Download().File.SHA256,
+			}
 		}
 	}
 	return mods.RememberOrigins(dir, origins)

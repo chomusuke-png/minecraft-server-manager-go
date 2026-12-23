@@ -29,6 +29,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 - **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
+- **Backups**: hacer, restaurar, descargar y borrar copias, ver [Backups](backups.md).
 - **Instalación**: cambiar el tipo de servidor, la versión de Minecraft o la del loader. La descarga sigue aunque cierres la pestaña.
 - **Ajustes**: el icono (cualquier imagen, el panel la deja en 64×64) y el mensaje del servidor con sus colores, RAM, túnel, puerto, `server.properties` y borrar la instancia. Se puede editar cualquier clave de `server.properties`, y el archivo conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
 
@@ -68,6 +69,8 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
 | Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |
 | Editar, subir y borrar archivos | **Ejecuta código en la máquina del panel**, porque puede dejar plugins y mods. Incluye verlos. |
+| Hacer copias de seguridad | Incluye ver las que hay. Para descargarlas también hace falta ver los archivos. |
+| Restaurar y borrar copias | Incluye hacerlas. |
 | Borrar la instancia | |
 
 Cualquier rol deja ver la instancia, si está encendida y su dirección. Crear instancias, los ajustes generales y manejar usuarios son solo de los administradores.

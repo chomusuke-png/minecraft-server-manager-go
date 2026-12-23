@@ -12,6 +12,7 @@ Se genera al lado del ejecutable la primera vez. Casi todo se puede cambiar tamb
 | `playit_path` | Dónde está, o se va a descargar, Playit. |
 | `ngrok_path` | Dónde está, o se va a descargar, ngrok. |
 | `ngrok_authtoken` | Token de tu cuenta de ngrok. Sin él, ninguna instancia puede usar ngrok. |
+| `backups_path` | Carpeta de los backups. Vacío usa `backups/`, al lado del programa. |
 | `disable_update_check` | `true` para no buscar versiones nuevas del programa. |
 | `language` | Idioma del programa: `es` o `en`. Vacío sigue el del sistema, o inglés si no es ninguno de los dos. |
 
@@ -25,6 +26,8 @@ Al lado del ejecutable:
 |---|---|
 | `instances/` | Una carpeta por servidor. |
 | `runtimes/` | Los Java descargados. |
+| `backups/` | Los backups, en una carpeta por instancia. |
+| `restic.exe` o `restic` | El programa que los guarda, descargado al hacer el primero. |
 | `textures/` | Los bloques de Minecraft para el fondo del panel. |
 | `panel_users.json`, `panel_sessions.json` | Cuentas, roles y sesiones del panel. |
 | `playit.log`, `playit_registry.json` | Registro de Playit e instancias que lo están usando. |

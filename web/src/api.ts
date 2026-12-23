@@ -21,6 +21,8 @@ export type Permission =
   | 'addons.manage'
   | 'files.view'
   | 'files.manage'
+  | 'backups.create'
+  | 'backups.manage'
   | 'instance.delete'
 
 export interface Role {
@@ -100,7 +102,7 @@ export interface ApiErrorBody {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'plugin'
+  kind: 'install' | 'java' | 'download' | 'plugin' | 'backup' | 'restore' | 'backup-delete'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   progress?: { file: string; read: number; total: number }
@@ -199,11 +201,14 @@ export interface Settings {
   systemLanguage: string
   disableUpdateCheck: boolean
   ngrokTokenSet: boolean
+  // vacia usa la de siempre
+  backupsPath: string
+  defaultBackupsPath: string
   playit: PlayitStatus
   ngrok: { installed: boolean }
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'playit' | 'ngrok'>> & { ngrokAuthToken?: string }
+export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'defaultBackupsPath' | 'playit' | 'ngrok'>> & { ngrokAuthToken?: string }
 
 export interface Addon {
   name: string
@@ -290,6 +295,42 @@ export interface FileText {
   content: string
   // con esto el panel sabe si otro lo cambio mientras se editaba
   modified: string
+}
+
+// una copia de la instancia
+export interface Backup {
+  id: string
+  time: string
+  kind: 'manual' | 'before-restore'
+  note?: string
+  loaderType?: string
+  mcVersion?: string
+  loaderVersion?: string
+  // lo que ocupa restaurada, y lo que sumo a las que ya habia
+  size: number
+  added: number
+  // archivos que el servidor tenia tomados y no se pudieron leer
+  skipped?: string[]
+}
+
+export interface Backups {
+  backups: Backup[]
+  bytes: number
+}
+
+export interface BackupAddon {
+  kind: AddonKind
+  file: string
+  enabled: boolean
+  title?: string
+  version?: string
+  size: number
+  // si va en la copia, o se vuelve a bajar al restaurar
+  saved: boolean
+}
+
+export interface BackupManifest {
+  addons: BackupAddon[]
 }
 
 export interface PropertyEntry {
@@ -485,6 +526,14 @@ export const api = {
   },
   deleteFile: (name: string, path: string) => request<void>('DELETE', filesPath(name, '', path)),
   fileURL: (name: string, path: string) => filesPath(name, '/download', path),
+
+  backups: (name: string) => request<Backups>('GET', `/api/instances/${encode(name)}/backups`),
+  backup: (name: string, id: string) => request<BackupManifest>('GET', `/api/instances/${encode(name)}/backups/${encode(id)}`),
+  createBackup: (name: string, note: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`, { note }),
+  restoreBackup: (name: string, id: string, skipMissing: boolean) =>
+    request<Job>('POST', `/api/instances/${encode(name)}/backups/${encode(id)}/restore`, { skipMissing }),
+  deleteBackup: (name: string, id: string) => request<Job>('DELETE', `/api/instances/${encode(name)}/backups/${encode(id)}`),
+  backupURL: (name: string, id: string) => `/api/instances/${encode(name)}/backups/${encode(id)}/download`,
 
   properties: (name: string) => request<PropertyEntry[]>('GET', `/api/instances/${encode(name)}/properties`),
   updateProperties: (name: string, changes: Record<string, string>) =>

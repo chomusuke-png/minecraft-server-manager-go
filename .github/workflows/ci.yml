@@ -49,6 +49,12 @@ jobs:
         if: runner.os != 'Linux'
         run: go test ./...
 
+      # baja el restic fijado, asi que tambien revisa sus checksums
+      - name: Backups con restic
+        env:
+          MSM_TEST_RESTIC: "1"
+        run: go test ./internal/backup
+
   web:
     name: Panel web
     runs-on: ubuntu-latest

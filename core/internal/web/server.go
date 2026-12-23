@@ -48,6 +48,8 @@ type Server struct {
 	rules   map[string]access
 	updates updateCache
 	sizes   sizeCache
+	// cuanto se espera a que el servidor guarde el mundo antes de una copia
+	saveTimeout time.Duration
 }
 
 // NewServer arma el panel. authPath es donde se guardan las cuentas
@@ -57,7 +59,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures")}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -151,6 +153,13 @@ func (s *Server) routes() {
 	handle("GET /api/instances/{name}/files/content", on(permFiles), s.handleReadFile)
 	handle("PUT /api/instances/{name}/files/content", on(permEditFiles), s.handleWriteFile)
 	handle("GET /api/instances/{name}/files/download", on(permFiles), s.handleDownloadFile)
+	handle("GET /api/instances/{name}/backups", on(permBackups), s.handleListBackups)
+	handle("POST /api/instances/{name}/backups", on(permBackups), s.handleCreateBackup)
+	handle("GET /api/instances/{name}/backups/{backup}", on(permBackups), s.handleGetBackup)
+	// ademas pide poder ver los archivos
+	handle("GET /api/instances/{name}/backups/{backup}/download", on(permBackups), s.handleDownloadBackup)
+	handle("POST /api/instances/{name}/backups/{backup}/restore", on(permRestore), s.handleRestoreBackup)
+	handle("DELETE /api/instances/{name}/backups/{backup}", on(permRestore), s.handleDeleteBackup)
 	handle("GET /api/instances/{name}/players", on(permStats), s.handleListPlayers)
 	handle("POST /api/instances/{name}/players/{player}/{action}", on(permPlayers), s.handlePlayerAction)
 
