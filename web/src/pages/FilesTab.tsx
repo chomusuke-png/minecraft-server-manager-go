@@ -136,7 +136,9 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
             const opens = entry.dir || textFile.test(entry.name)
             return (
               <div key={entry.name} className="slot file-row">
-                <span className="file-icon" data-dir={entry.dir} aria-hidden="true" />
+                <span className="file-icon" data-dir={entry.dir}>
+                  <PixelIcon name={entry.dir ? 'folder' : 'file'} />
+                </span>
                 {opens ? (
                   <button type="button" className="link file-name" onClick={() => (entry.dir ? onOpen(path) : onOpen(folder, entry.name))}>
                     {entry.name}

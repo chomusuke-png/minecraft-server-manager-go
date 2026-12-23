@@ -6,6 +6,7 @@ import { ErrorAlert, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
 import { CrashNotice } from '../components/CrashNotice'
+import { PixelIcon } from '../components/PixelIcon'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
 import { ServerIcon } from '../components/ServerIcon'
@@ -262,6 +263,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
               disabled={instance.status.state === 'stopping' || instance.job?.state === 'running'}
               onClick={() => void toggle()}
             >
+              <PixelIcon name={active ? 'stop' : 'start'} />
               {active ? t('action.stop') : t('action.start')}
             </button>
           )}
@@ -271,6 +273,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
             </button>
           )}
           <Link className="btn" to={`/instances/${encodeURIComponent(instance.name)}`}>
+            {can(instance, 'console.read') && <PixelIcon name="console" />}
             {t(can(instance, 'console.read') ? 'card.console' : 'card.open')}
           </Link>
           {can(instance, 'server.restart') && (
@@ -282,9 +285,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
               disabled={!ready || !active || instance.job?.state === 'running'}
               onClick={() => void restart()}
             >
-              <svg width="18" height="18" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-                <path d="M2 1h4v1h1v1H6V2H2v1H1v2h1v1h4V5h1v1H6v1H2V6H1V5H0V3h1V2h1zM5 3h3v1H5z" />
-              </svg>
+              <PixelIcon name="reload" />
             </button>
           )}
         </div>

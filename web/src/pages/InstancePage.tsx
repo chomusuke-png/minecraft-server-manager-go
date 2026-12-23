@@ -10,6 +10,7 @@ import { useStream } from '../stream'
 import { CrashNotice } from '../components/CrashNotice'
 import { ConsoleLine } from '../components/ConsoleLine'
 import { JobBanner } from '../components/JobBanner'
+import { PixelIcon } from '../components/PixelIcon'
 import { ServerFields } from '../components/ServerFields'
 import { ServerBanner } from '../components/ServerBanner'
 import { ServerIcon } from '../components/ServerIcon'
@@ -202,6 +203,7 @@ function Header({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           {can(instance, 'server.restart') && (
             <button type="button" className="btn" disabled={!ready || busy || !active || instance.status.state === 'stopping'} onClick={() => void run(() => api.restart(instance.name))}>
+              <PixelIcon name="reload" />
               {t('action.restart')}
             </button>
           )}
@@ -212,11 +214,13 @@ function Header({
               disabled={instance.status.state === 'stopping'}
               onClick={() => void run(() => api.stop(instance.name))}
             >
+              <PixelIcon name="stop" />
               {t('action.stop')}
             </button>
           )}
           {!active && can(instance, 'server.start') && (
             <button type="button" className="btn btn-green" disabled={!ready || busy} onClick={() => void run(() => api.start(instance.name))}>
+              <PixelIcon name="start" />
               {t('action.start')}
             </button>
           )}
@@ -352,7 +356,10 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
         <div className="detail-main">
           <section className="console" aria-label={t('detail.tab.console')}>
             <div className="console-head muted small">
-              <span>{t('console.live')}</span>
+              <span className="console-title">
+                <PixelIcon name="console" />
+                {t('console.live')}
+              </span>
               <span>logs/latest.log</span>
             </div>
             <div
