@@ -1,19 +1,23 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   allThemes,
-  applyTheme,
+  chosenThemeId,
   currentThemeId,
   deleteTheme,
   exportTheme,
+  favoriteThemes,
   findTheme,
   importTheme,
   maxThemeFileBytes,
+  randomTheme,
   type Theme,
   ThemeError,
+  toggleFavorite,
 } from '../theme'
-import { applyBackdrop } from '../backdrop'
+import { chooseTheme, maxSeconds, minSeconds, rotationPool, rotationSeconds, setRotationSeconds, themeChanged } from '../rotation'
 import { BackdropPicker } from './BackdropPicker'
+import { PixelIcon } from './PixelIcon'
 import { LanguageSwitch } from './ui'
 
 // colores que se muestran como muestra en cada tarjeta de tema
@@ -22,18 +26,32 @@ const swatchKeys = ['bg', 'sidebar', 'panel', 'grass', 'btn', 'accent'] as const
 export function AppearanceSettings() {
   const { t } = useTranslation()
   const [themes, setThemes] = useState(allThemes)
+  const [chosen, setChosen] = useState(chosenThemeId)
+  // el que se ve: con el aleatorio va cambiando
   const [current, setCurrent] = useState(currentThemeId)
+  const [favorites, setFavorites] = useState(favoriteThemes)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const themeName = (theme: Theme) => theme.name ?? t(`theme.${theme.id}`)
   const selected = findTheme(current)
-  const isCustom = selected.id.startsWith('custom:')
+  const rotating = chosen === randomTheme
+  const isCustom = !rotating && selected.id.startsWith('custom:')
 
-  function choose(id: string) {
-    applyTheme(id)
-    applyBackdrop()
-    setCurrent(id)
+  useEffect(() => {
+    const refresh = () => {
+      setChosen(chosenThemeId())
+      setCurrent(currentThemeId())
+      setFavorites(favoriteThemes())
+      setThemes(allThemes())
+    }
+    window.addEventListener(themeChanged, refresh)
+    return () => window.removeEventListener(themeChanged, refresh)
+  }, [])
+
+  function toggle(id: string) {
+    toggleFavorite(id)
+    setFavorites(favoriteThemes())
   }
 
   async function importFile(file: File) {
@@ -42,7 +60,7 @@ export function AppearanceSettings() {
       if (file.size > maxThemeFileBytes) throw new ThemeError('tooBig')
       const theme = importTheme(await file.text(), file.name.replace(/\.json$/i, ''))
       setThemes(allThemes())
-      choose(theme.id)
+      chooseTheme(theme.id)
       setMessage({ ok: true, text: t('appearance.imported', { name: themeName(theme) }) })
     } catch (err) {
       const text = err instanceof ThemeError ? t(`theme.error.${err.code}`, { key: err.key }) : String(err)
@@ -70,9 +88,11 @@ export function AppearanceSettings() {
   function removeSelected() {
     if (!window.confirm(t('appearance.confirmDelete', { name: themeName(selected) }))) return
     deleteTheme(selected.id)
-    applyBackdrop()
+    chooseTheme(chosenThemeId())
     setThemes(allThemes())
+    setChosen(chosenThemeId())
     setCurrent(currentThemeId())
+    setFavorites(favoriteThemes())
     setMessage(null)
   }
 
@@ -95,25 +115,48 @@ export function AppearanceSettings() {
             {t('appearance.theme')}
           </span>
           <div className="loader-cards theme-cards" role="radiogroup" aria-labelledby="theme-label">
-            {themes.map((theme) => (
-              <button
-                key={theme.id}
-                type="button"
-                role="radio"
-                aria-checked={theme.id === current}
-                className="slot loader-card"
-                onClick={() => choose(theme.id)}
-              >
-                <span className="swatches" aria-hidden="true">
-                  {swatchKeys.map((key) => (
-                    <span key={key} style={{ background: theme.colors[key] }} />
-                  ))}
-                </span>
-                <span className="shadow">{themeName(theme)}</span>
-                {theme.id.startsWith('custom:') && <span className="muted small">{t('appearance.custom')}</span>}
-              </button>
-            ))}
+            {themes.map((theme) => {
+              const favorite = favorites.includes(theme.id)
+              return (
+                <div key={theme.id} className="theme-card">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={theme.id === chosen}
+                    className="slot loader-card"
+                    onClick={() => chooseTheme(theme.id)}
+                  >
+                    <span className="swatches" aria-hidden="true">
+                      {swatchKeys.map((key) => (
+                        <span key={key} style={{ background: theme.colors[key] }} />
+                      ))}
+                    </span>
+                    <span className="shadow">{themeName(theme)}</span>
+                    {theme.id.startsWith('custom:') && <span className="muted small">{t('appearance.custom')}</span>}
+                  </button>
+                  <button
+                    type="button"
+                    className="theme-star"
+                    aria-pressed={favorite}
+                    aria-label={t('appearance.favorite', { name: themeName(theme) })}
+                    title={t(favorite ? 'appearance.unmark' : 'appearance.mark')}
+                    onClick={() => toggle(theme.id)}
+                  >
+                    <PixelIcon name="star" />
+                  </button>
+                </div>
+              )
+            })}
+            <button type="button" role="radio" aria-checked={rotating} className="slot loader-card" onClick={() => chooseTheme(randomTheme)}>
+              <span className="swatches" aria-hidden="true">
+                {rotationPool().map((id) => (
+                  <span key={id} style={{ background: findTheme(id).colors.grass }} />
+                ))}
+              </span>
+              <span className="shadow">{t('theme.random')}</span>
+            </button>
           </div>
+          {rotating && <Rotation current={themeName(selected)} favorites={favorites.length} />}
         </div>
         {message && (
           <div className={`alert ${message.ok ? 'alert-ok' : 'alert-error'}`} role={message.ok ? 'status' : 'alert'}>
@@ -152,5 +195,40 @@ export function AppearanceSettings() {
         <BackdropPicker />
       </div>
     </section>
+  )
+}
+
+// Rotation es cada cuanto cambia el tema aleatorio, y entre cuales
+function Rotation({ current, favorites }: { current: string; favorites: number }) {
+  const { t } = useTranslation()
+  const [seconds] = useState(rotationSeconds)
+  const [unit, setUnit] = useState(seconds % 60 === 0 ? 60 : 1)
+  const [amount, setAmount] = useState(String(seconds / unit))
+  const total = Math.round(Number(amount) * unit)
+  const valid = total >= minSeconds && total <= maxSeconds
+
+  function change(nextAmount: string, nextUnit: number) {
+    setAmount(nextAmount)
+    setUnit(nextUnit)
+    const next = Math.round(Number(nextAmount) * nextUnit)
+    if (next >= minSeconds && next <= maxSeconds) setRotationSeconds(next)
+  }
+
+  return (
+    <div className="slot rotation">
+      <label htmlFor="rotation-amount">{t('rotation.every')}</label>
+      <input id="rotation-amount" type="number" min={unit === 60 ? 1 : minSeconds} className="field" value={amount} onChange={(e) => change(e.target.value, unit)} />
+      <select className="field" aria-label={t('rotation.unit')} value={unit} onChange={(e) => change(amount, Number(e.target.value))}>
+        <option value={1}>{t('rotation.seconds')}</option>
+        <option value={60}>{t('rotation.minutes')}</option>
+      </select>
+      <span className="muted">{t('rotation.now', { name: current })}</span>
+      {!valid && (
+        <p className="small" role="alert" style={{ color: 'var(--red)' }}>
+          {t('rotation.invalid', { min: minSeconds })}
+        </p>
+      )}
+      <p className="muted small">{t(favorites === 0 ? 'rotation.all' : favorites === 1 ? 'rotation.single' : 'rotation.favorites', { total: favorites })}</p>
+    </div>
   )
 }

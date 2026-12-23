@@ -237,9 +237,25 @@ export const builtinThemes: Theme[] = [
   },
 ]
 
+// la base de un tema importado que no dice cual, y lo que se ve si no hay otro
 export const defaultThemeId = 'dirt'
 
-const currentKey = 'msm.theme'
+// lo que se guarda en el navegador
+export const storageKeys = {
+  // el elegido, o randomTheme
+  current: 'msm.theme',
+  favorites: 'msm.themeFavorites',
+  // cada cuantos segundos rota el aleatorio
+  every: 'msm.themeEvery',
+  // el que muestra ahora el aleatorio, y desde cuando
+  shown: 'msm.themeShown',
+} as const
+
+// randomTheme no es un tema: va mostrando los demas. la rotacion esta en
+// rotation.ts
+export const randomTheme = 'random'
+
+const currentKey = storageKeys.current
 const customKey = 'msm.customThemes'
 const maxCustomThemes = 20
 const maxNameLength = 40
@@ -274,9 +290,49 @@ export function allThemes(): Theme[] {
   return [...builtinThemes, ...customThemes()]
 }
 
-export function currentThemeId(): string {
+const exists = (id: unknown) => allThemes().some((theme) => theme.id === id)
+
+// chosenThemeId es lo que se eligio en Ajustes: un tema, o randomTheme. sin
+// elegir nada tambien es el aleatorio
+export function chosenThemeId(): string {
   const saved = localStorage.getItem(currentKey)
-  return allThemes().some((theme) => theme.id === saved) ? saved! : defaultThemeId
+  return exists(saved) ? saved! : randomTheme
+}
+
+// currentThemeId es el tema que se ve
+export function currentThemeId(): string {
+  const chosen = chosenThemeId()
+  if (chosen !== randomTheme) return chosen
+  const shown = shownTheme()
+  return shown && exists(shown.id) ? shown.id : defaultThemeId
+}
+
+export function shownTheme(): { id: string; at: number } | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKeys.shown) ?? 'null')
+    return typeof parsed?.id === 'string' && typeof parsed?.at === 'number' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function rememberShown(id: string) {
+  localStorage.setItem(storageKeys.shown, JSON.stringify({ id, at: Date.now() }))
+}
+
+export function favoriteThemes(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(storageKeys.favorites) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter(exists) : []
+  } catch {
+    return []
+  }
+}
+
+export function toggleFavorite(id: string) {
+  const favorites = favoriteThemes()
+  const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id]
+  localStorage.setItem(storageKeys.favorites, JSON.stringify(next))
 }
 
 export function findTheme(id: string): Theme {
@@ -284,10 +340,15 @@ export function findTheme(id: string): Theme {
 }
 
 export function applyTheme(id: string) {
+  paintTheme(id)
+  localStorage.setItem(currentKey, findTheme(id).id)
+}
+
+// paintTheme pone los colores sin cambiar lo que se eligio
+export function paintTheme(id: string) {
   const theme = findTheme(id)
   const root = document.documentElement.style
   for (const key of themeKeys) root.setProperty(`--${key}`, theme.colors[key])
-  localStorage.setItem(currentKey, theme.id)
 }
 
 export type ThemeErrorCode = 'invalidJson' | 'unknownKey' | 'invalidColor' | 'unknownBase' | 'tooMany' | 'tooBig'
@@ -345,7 +406,6 @@ export function importTheme(text: string, fallbackName: string): Theme {
 
 export function deleteTheme(id: string) {
   localStorage.setItem(customKey, JSON.stringify(customThemes().filter((theme) => theme.id !== id)))
-  if (localStorage.getItem(currentKey) === id) applyTheme(defaultThemeId)
 }
 
 // el JSON que se descarga sirve de plantilla para hacer un tema propio
@@ -353,4 +413,14 @@ export function exportTheme(theme: Theme, name: string): string {
   return JSON.stringify({ name, colors: theme.colors }, null, 2) + '\n'
 }
 
-applyTheme(currentThemeId())
+// declararlas como colores deja pasar de una a otra con una transicion. un
+// navegador que no lo soporte cambia de golpe
+for (const key of themeKeys) {
+  try {
+    CSS.registerProperty({ name: `--${key}`, syntax: '<color>', inherits: true, initialValue: 'transparent' })
+  } catch {
+    break
+  }
+}
+
+paintTheme(currentThemeId())

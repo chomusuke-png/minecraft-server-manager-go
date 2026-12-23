@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './i18n'
 import './theme'
 import './backdrop'
+import './rotation'
 import './styles.css'
 import App from './App'
 

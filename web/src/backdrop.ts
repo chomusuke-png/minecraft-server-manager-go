@@ -33,24 +33,44 @@ function blockFor(backdrop: Backdrop): string | undefined {
 
 let latest = 0
 
+let settling = 0
+
+// show cambia el fondo. con fadeMs lo nuevo aparece de a poco en la capa de
+// arriba, y recien al final pasa a la de abajo
+function show(value: string, fadeMs: number) {
+  const root = document.documentElement
+  clearTimeout(settling)
+  const settle = () => {
+    if (value) root.style.setProperty('--backdrop', value)
+    else root.style.removeProperty('--backdrop')
+    root.classList.remove('backdrop-fade')
+  }
+  if (fadeMs === 0 || root.style.getPropertyValue('--backdrop') === value) {
+    settle()
+    return
+  }
+  root.style.setProperty('--backdrop-next', value ? `var(--backdrop-shade), ${value}` : 'none')
+  root.classList.add('backdrop-fade')
+  settling = window.setTimeout(settle, fadeMs)
+}
+
 // la imagen se carga antes de ponerla: si las texturas no estan descargadas
 // queda el color liso del tema
-export function applyBackdrop() {
+export function applyBackdrop(fadeMs = 0) {
   const turn = ++latest
-  const root = document.documentElement.style
   const block = blockFor(currentBackdrop())
   if (!block) {
-    root.removeProperty('--backdrop')
+    show('', fadeMs)
     return
   }
   const url = textureURL(block)
   const image = new Image()
   // si mientras cargaba se eligio otro, manda el ultimo
   image.onload = () => {
-    if (turn === latest) root.setProperty('--backdrop', `url("${url}")`)
+    if (turn === latest) show(`url("${url}")`, fadeMs)
   }
   image.onerror = () => {
-    if (turn === latest) root.removeProperty('--backdrop')
+    if (turn === latest) show('', fadeMs)
   }
   image.src = url
 }
