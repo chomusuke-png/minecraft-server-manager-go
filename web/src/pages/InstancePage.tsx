@@ -9,6 +9,7 @@ import { can, canSetUp } from '../session'
 import { useStream } from '../stream'
 import { CrashNotice } from '../components/CrashNotice'
 import { ConsoleLine } from '../components/ConsoleLine'
+import { DomainPanel } from '../components/DomainPanel'
 import { JobBanner } from '../components/JobBanner'
 import { PixelIcon } from '../components/PixelIcon'
 import { ServerFields } from '../components/ServerFields'
@@ -513,6 +514,7 @@ function InstanceSettings({ instance, onSaved }: { instance: Instance; onSaved: 
     <>
       {can(instance, 'properties.edit') && <ServerBanner instance={instance} onSaved={onSaved} />}
       {(can(instance, 'instance.settings') || can(instance, 'instance.tunnel')) && <GeneralSettings instance={instance} onSaved={onSaved} />}
+      {can(instance, 'instance.tunnel') && instance.tunnel === 'domain' && instance.domain && <DomainPanel key={`${instance.domain}:${instance.port}`} instance={instance} />}
       {can(instance, 'properties.edit') && <PropertiesTab instance={instance} />}
       {can(instance, 'instance.delete') && <DeleteInstance instance={instance} />}
     </>
@@ -525,6 +527,7 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
   const canTunnel = can(instance, 'instance.tunnel')
   const [ram, setRam] = useState(instance.ramGB)
   const [tunnel, setTunnel] = useState<string>(instance.tunnel)
+  const [domain, setDomain] = useState(instance.domain ?? '')
   const [port, setPort] = useState(instance.port ?? 25565)
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -537,10 +540,11 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
     try {
       const updated = await api.updateSettings(instance.name, {
         ...(general ? { ramGB: ram } : {}),
-        ...(canTunnel ? { tunnel } : {}),
+        ...(canTunnel ? { tunnel, ...(tunnel === 'domain' ? { domain } : {}) } : {}),
         ...(general && instance.propertiesReady ? { port } : {}),
       })
       onSaved(updated)
+      setDomain(updated.domain ?? '')
       setSaved(true)
     } catch (err) {
       setError(err)
@@ -583,8 +587,28 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
               <select id="settings-tunnel" className="field" value={tunnel} onChange={(e) => setTunnel(e.target.value)}>
                 <option value="playit">{t('tunnel.playit')}</option>
                 <option value="ngrok">{t('tunnel.ngrok')}</option>
+                <option value="domain">{t('tunnel.domain')}</option>
                 <option value="none">{t('tunnel.none')}</option>
               </select>
+            </div>
+          )}
+          {canTunnel && tunnel === 'domain' && (
+            <div className="form-row">
+              <label htmlFor="settings-domain">{t('settings.domain')}</label>
+              <input
+                id="settings-domain"
+                className="field"
+                value={domain}
+                required
+                onChange={(e) => setDomain(e.target.value)}
+                placeholder="survival.midominio.com"
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby="settings-domain-hint"
+              />
+              <span id="settings-domain-hint" className="muted small">
+                {t('settings.domainHint')}
+              </span>
             </div>
           )}
           {general && instance.propertiesReady && (

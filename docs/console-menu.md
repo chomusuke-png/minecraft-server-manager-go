@@ -33,7 +33,7 @@ En todas las preguntas, Enter acepta el valor por defecto, que se muestra entre 
 
 ## Crear una instancia
 
-1. Elige `C` y escribe el **nombre** (sin espacios, es el nombre de la carpeta), la **RAM** en GB y el **túnel**: Playit, ngrok o ninguno.
+1. Elige `C` y escribe el **nombre** (sin espacios, es el nombre de la carpeta), la **RAM** en GB y el **túnel**: Playit, ngrok, [dominio propio](own-domain.md) o ninguno.
 2. Acepta la descarga del servidor y elige el tipo, la versión de Minecraft y la del loader. Las diferencias entre ellos están en [Tipos de servidor](server-types.md).
 3. Si tu Java no sirve para esa versión, el programa te ofrece descargar uno de [Adoptium](https://adoptium.net/) o indicar la ruta a otro que ya tengas. Si la descarga falla, vuelve a ese menú.
 4. Configura `server.properties`: MOTD, dificultad, tipo de mundo (normal, plano, biomas grandes o amplificado), jugadores máximos, `online-mode` y puerto.

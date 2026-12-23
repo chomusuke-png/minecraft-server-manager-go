@@ -10,6 +10,7 @@ import (
 
 	"minecraft-manager/internal/approot"
 	"minecraft-manager/internal/config"
+	"minecraft-manager/internal/domain"
 	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/modrinth"
@@ -43,6 +44,7 @@ type Server struct {
 	spiget   *spiget.Client
 	hangar   *hangar.Client
 	modrinth *modrinth.Client
+	domains  *domain.Client
 	mux      *http.ServeMux
 	// donde quedan las texturas de Minecraft para el fondo del panel
 	texturesDir string
@@ -62,7 +64,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), domains: domain.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -156,6 +158,8 @@ func (s *Server) routes() {
 	handle("GET /api/instances/{name}/files/content", on(permFiles), s.handleReadFile)
 	handle("PUT /api/instances/{name}/files/content", on(permEditFiles), s.handleWriteFile)
 	handle("GET /api/instances/{name}/files/download", on(permFiles), s.handleDownloadFile)
+	handle("GET /api/instances/{name}/domain", on(permTunnel), s.handleDomainRecords)
+	handle("POST /api/instances/{name}/domain/check", on(permTunnel), s.handleCheckDomain)
 	handle("GET /api/instances/{name}/backups", on(permBackups), s.handleListBackups)
 	handle("POST /api/instances/{name}/backups", on(permBackups), s.handleCreateBackup)
 	handle("GET /api/instances/{name}/backups/{backup}", on(permBackups), s.handleGetBackup)

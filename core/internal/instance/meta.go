@@ -15,7 +15,8 @@ type InstanceMeta struct {
 	LaunchArgs     []string `json:"launch_args,omitempty"`     // reemplaza el ejecutable de arranque si el loader no produce su .jar
 	JavaPath       string   `json:"java_path,omitempty"`       // pisa el path de java por si la instalacion requiere otra version
 	JavaMajor      int      `json:"java_major,omitempty"`      // el java que pide mojang para mc_version; 0 = usar la tabla interna
-	TunnelProvider string   `json:"tunnel_provider,omitempty"` // "playit", "ngrok", "none".
+	TunnelProvider string   `json:"tunnel_provider,omitempty"` // "playit", "ngrok", "domain", "none".
+	Domain         string   `json:"domain,omitempty"`          // con que se entra cuando TunnelProvider es "domain"
 }
 
 func SaveMeta(instanceDir string, meta InstanceMeta) error {

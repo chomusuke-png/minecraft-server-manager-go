@@ -7,7 +7,7 @@ Crea y administra servidores de Minecraft desde un panel web o desde la consola,
 - **Instala el servidor por ti**: Paper, Fabric, Quilt, Forge, NeoForge, Arclight o Vanilla, con el Java que necesite cada versión.
 - **Panel web**: consola en vivo, jugadores, archivos, ajustes y consumo de todos tus servidores en un solo lugar.
 - **Plugins en un clic**, desde Hangar, Modrinth y SpigotMC.
-- **Juega con amigos sin abrir puertos**, con Playit o ngrok.
+- **Juega con amigos sin abrir puertos**, con Playit o ngrok. O con tu propio dominio, si puedes abrirlos.
 - **Se recupera solo**: si el servidor se cae, lo reinicia y te muestra qué pasó.
 - **Backups** que solo ocupan lo que cambió, y se restauran en un clic.
 - **Varias cuentas**, con roles y permisos a tu medida.
@@ -44,6 +44,7 @@ Los servidores funcionan mientras el panel esté abierto. `Ctrl+C` en la termina
 - [Tipos de servidor](docs/server-types.md): cuál elegir y qué versiones hay
 - [Backups](docs/backups.md): qué guardan, cómo restaurarlos y dónde quedan
 - [Túneles](docs/tunnels.md): Playit y ngrok
+- [Dominio propio](docs/own-domain.md): entrar con `survival.tudominio.com`
 - [Configuración](docs/configuration.md): `config.json` y los archivos que crea el programa
 - [Qué hace automáticamente](docs/automation.md): mods de cliente, caídas, Java y actualizaciones
 - [Desarrollo](docs/development.md): compilar desde el código fuente

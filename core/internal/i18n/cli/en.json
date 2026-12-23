@@ -375,5 +375,10 @@
     "no hay descarga de restic para %s/%s": "there is no restic download for %s/%s",
     "Descargando restic, el programa que guarda los backups...": "Downloading restic, the program that stores the backups...",
     "Modrinth devolvió una descarga que no se puede verificar: %s": "Modrinth returned a download that cannot be verified: %s",
+    "Dominio propio": "Own domain",
+    "Dominio inválido. Escríbelo completo, por ejemplo survival.midominio.com.": "Invalid domain. Write it in full, for example survival.mydomain.com.",
+    "[?] Dominio del servidor (ej. survival.midominio.com)": "[?] Server domain (e.g. survival.mydomain.com)",
+    "Dirección del servidor: %s": "Server address: %s",
+    "no se pudo saber la IP pública": "could not find out the public IP",
     "zip vacío": "empty zip"
 }

@@ -233,6 +233,8 @@ type Settings struct {
 	// 0 = usar el global de config.json
 	RAMGB          *int
 	TunnelProvider *string
+	// hace falta para usar instance.DomainTunnel. vacio lo borra
+	Domain *string
 	// solo se aplica si la instancia ya tiene server.properties
 	Port *int
 }
@@ -259,6 +261,17 @@ func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, erro
 	}
 	if settings.TunnelProvider != nil {
 		meta.TunnelProvider = *settings.TunnelProvider
+	}
+	if settings.Domain != nil {
+		meta.Domain = *settings.Domain
+		if meta.Domain != "" {
+			if meta.Domain, err = instance.CleanDomain(meta.Domain); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if meta.TunnelProvider == instance.DomainTunnel && meta.Domain == "" {
+		return nil, i18n.NewError("settings.domain_missing", nil)
 	}
 	if err := instance.SaveMeta(dir, *meta); err != nil {
 		return nil, i18n.Wrap(err, "instance.meta_save_failed", i18n.Params{"error": err})

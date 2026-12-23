@@ -117,7 +117,9 @@ export interface Instance {
   loaderVersion?: string
   ramGB: number
   effectiveRamGB: number
-  tunnel: 'playit' | 'ngrok' | 'none'
+  tunnel: 'playit' | 'ngrok' | 'domain' | 'none'
+  // con que se entra cuando tunnel es domain
+  domain?: string
   port?: number
   // solo si puede instalar: es una ruta de la maquina del panel
   javaPath?: string
@@ -178,6 +180,29 @@ export interface ServerChoice {
   mcVersion: string
   loaderVersion: string
   arclightBase: string
+}
+
+// un registro que hay que crear en el DNS del dominio
+export interface DomainRecord {
+  type: 'A' | 'SRV'
+  name: string
+  value: string
+  priority?: number
+  weight?: number
+  port?: number
+}
+
+export interface DomainStep {
+  state: 'ok' | 'missing' | 'wrong' | 'proxied' | 'stopped' | 'unknown'
+  // lo que se encontro
+  found?: string
+}
+
+export interface DomainCheck {
+  publicIP: string
+  address: DomainStep
+  service: DomainStep
+  reach: DomainStep
 }
 
 export interface PlayitStatus {
@@ -450,7 +475,7 @@ export const api = {
     request<Instance>('POST', '/api/instances', { name, ramGB, tunnel }),
   deleteInstance: (name: string, confirm: string) =>
     request<void>('DELETE', `/api/instances/${encode(name)}`, { confirm }),
-  updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; port?: number }) =>
+  updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; domain?: string; port?: number }) =>
     request<Instance>('PATCH', `/api/instances/${encode(name)}/settings`, settings),
   // con properties y acceptEula la instancia queda lista para arrancar al terminar
   install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean }) =>
@@ -513,6 +538,8 @@ export const api = {
   deleteFile: (name: string, path: string) => request<void>('DELETE', filesPath(name, '', path)),
   fileURL: (name: string, path: string) => filesPath(name, '/download', path),
 
+  domainRecords: (name: string) => request<{ port: number; records: DomainRecord[] }>('GET', `/api/instances/${encode(name)}/domain`),
+  checkDomain: (name: string) => request<DomainCheck>('POST', `/api/instances/${encode(name)}/domain/check`),
   backups: (name: string) => request<Backups>('GET', `/api/instances/${encode(name)}/backups`),
   backup: (name: string, id: string) => request<BackupManifest>('GET', `/api/instances/${encode(name)}/backups/${encode(id)}`),
   createBackup: (name: string, note: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`, { note }),

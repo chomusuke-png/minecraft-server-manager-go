@@ -146,9 +146,9 @@ func ensureNgrok(reader *bufio.Reader, cfg *config.Config) bool {
 }
 
 func setupTunnel(reader *bufio.Reader, cfg *config.Config, dl *downloader.Downloader, instanceDir string) func() {
-	tunnelProvider := "playit"
+	tunnelProvider, domain := "playit", ""
 	if meta, err := instance.LoadMeta(instanceDir); err == nil && meta.TunnelProvider != "" {
-		tunnelProvider = meta.TunnelProvider
+		tunnelProvider, domain = meta.TunnelProvider, meta.Domain
 	}
 
 	switch tunnelProvider {
@@ -169,6 +169,10 @@ func setupTunnel(reader *bufio.Reader, cfg *config.Config, dl *downloader.Downlo
 		}
 		logx.Success("Túnel ngrok activo: %s", tunnel.PublicURL)
 		return tunnel.Stop
+
+	case instance.DomainTunnel:
+		logx.Info("Dirección del servidor: %s", domain)
+		return func() {}
 
 	case "none":
 		return func() {}

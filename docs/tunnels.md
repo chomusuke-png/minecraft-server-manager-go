@@ -1,6 +1,6 @@
 # Túneles
 
-Un túnel deja que otros entren a tu servidor sin que abras puertos en el router. Es opcional y se elige por instancia: Playit, ngrok o ninguno.
+Un túnel deja que otros entren a tu servidor sin que abras puertos en el router. Es opcional y se elige por instancia: Playit, ngrok o ninguno. Si puedes abrir puertos y tienes un dominio, también puedes [usarlo](own-domain.md).
 
 | | Playit | ngrok |
 |---|---|---|

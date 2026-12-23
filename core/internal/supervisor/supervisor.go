@@ -333,7 +333,7 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 
 	s.prepare(s, srv.name, srv.dir, p.meta)
 	clientModRounds := 0
-	stopTunnel := s.startTunnel(srv, p.tunnel)
+	stopTunnel := s.startTunnel(srv, p.tunnel, p.meta.Domain)
 	defer stopTunnel()
 
 	for {

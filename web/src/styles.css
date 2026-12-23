@@ -214,6 +214,12 @@ select.field { appearance: auto; }
 .player-head { position: relative; flex: none; display: flex; }
 /* 24px, tres por punto de la cara, adentro del borde de la inicial */
 .player-head > img { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; image-rendering: pixelated; }
+/* dominio propio */
+.domain-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 12px; }
+.domain-record > :first-child { min-width: 34px; }
+.domain-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.domain-field > .muted { user-select: none; }
+.domain-step { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; overflow-wrap: anywhere; }
 .console-title { display: flex; align-items: center; gap: 8px; }
 .console-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 2px solid #000; }
 .console-output {

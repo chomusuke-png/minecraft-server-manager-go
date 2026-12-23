@@ -68,6 +68,10 @@ func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) err
 
 	updatedRAMGB := instance.PromptRAMUpdate(reader, meta.RAMGB)
 	updatedTunnelProvider := instance.PromptTunnelProviderUpdate(reader, meta.TunnelProvider)
+	updatedDomain := meta.Domain
+	if updatedTunnelProvider == instance.DomainTunnel {
+		updatedDomain = instance.PromptDomain(reader, meta.Domain)
+	}
 
 	// si Mojang no responde pero la version no cambio, sigue valiendo lo que se
 	// guardo al instalar
@@ -97,6 +101,7 @@ func UpdateLoader(instanceDir string, reader *bufio.Reader, javaPath string) err
 	settings := service.Settings{
 		RAMGB:          &updatedRAMGB,
 		TunnelProvider: &updatedTunnelProvider,
+		Domain:         &updatedDomain,
 	}
 	if _, err := service.UpdateSettings(instanceDir, settings); err != nil {
 		logx.Warn("Advertencia: no se pudo actualizar instance.json: %v", err)

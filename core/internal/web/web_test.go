@@ -228,7 +228,7 @@ func (c *client) loginAsAdmin(panel *Server) {
 func TestEveryWebCodeIsTranslated(t *testing.T) {
 	extra := []string{
 		"loader_version.unavailable", "settings.java_empty", "settings.global_ram_invalid",
-		"settings.language_invalid", "settings.save_failed", "settings.backups_path_inside", "tool.unknown", "tool.download_failed",
+		"settings.language_invalid", "settings.save_failed", "settings.backups_path_inside", "settings.domain_invalid", "settings.domain_missing", "tool.unknown", "tool.download_failed",
 	}
 	for _, code := range append(webCodes, extra...) {
 		if !i18n.Has(code) {

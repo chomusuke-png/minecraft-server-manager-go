@@ -9,23 +9,13 @@ Hoy las copias se hacen a mano, y sola únicamente la de antes de restaurar. Fal
 - Copias programadas, junto con las [tareas programadas](#tareas-programadas).
 - Más adelante, subirlas a la nube.
 
-## Dominio propio
+## Dominio propio, lo que falta
 
-Entrar a cada servidor con un dominio comprado, por ejemplo `survival.tudominio.com`, sin escribir el puerto. Hoy solo se puede exponer con Playit o ngrok.
+Ya se puede [usar un dominio propio](own-domain.md) creando los registros a mano. Quedan:
 
-Cómo funciona: un registro A apunta a la IP pública y un registro SRV por servidor (`_minecraft._tcp.survival`) guarda el puerto.
-
-Por etapas:
-
-1. Opción "Dominio propio" junto a Playit, ngrok y Ninguno. El panel muestra los registros que hay que crear y un botón "Comprobar" revisa el DNS y si el puerto responde desde fuera, lo que necesita un servicio externo.
-2. Cloudflare automático: con un token limitado al dominio, el panel crea los registros y actualiza la IP cuando cambia. El proxy de Cloudflare debe quedar apagado.
-3. Dominio sobre Playit o ngrok, con el SRV apuntando a la dirección del túnel. La de ngrok puede cambiar al reiniciar, así que habría que actualizarlo en cada arranque.
-
-A tener en cuenta:
-
-- Con CGNAT no se pueden abrir puertos: hace falta una IP pública o un túnel.
-- Sin túnel, la IP de la casa queda visible y sin protección contra DDoS.
-- Abrir el puerto solo (UPnP) sería opcional, porque muchos routers lo traen apagado.
+1. Cloudflare automático: con un token limitado al dominio, el panel crea los registros y actualiza la IP cuando cambia. El proxy de Cloudflare debe quedar apagado.
+2. Dominio sobre Playit o ngrok, con el SRV apuntando a la dirección del túnel. La de ngrok puede cambiar al reiniciar, así que habría que actualizarlo en cada arranque.
+3. Abrir el puerto solo (UPnP), opcional porque muchos routers lo traen apagado.
 
 ## Buscador de mods
 

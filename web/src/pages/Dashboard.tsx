@@ -158,7 +158,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
   const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const stats = can(instance, 'stats.view')
-  const copyable = Boolean(instance.status.tunnel.address)
+  const copyable = Boolean(instance.status.tunnel.address) || instance.tunnel === 'domain'
 
   async function toggle() {
     setError(null)
@@ -181,7 +181,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
   }
 
   async function copy() {
-    await navigator.clipboard.writeText(instance.status.tunnel.address ?? '')
+    await navigator.clipboard.writeText(address)
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }

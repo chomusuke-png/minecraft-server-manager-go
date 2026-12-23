@@ -72,6 +72,7 @@ type instanceView struct {
 	RAMGB          int    `json:"ramGB"`
 	EffectiveRAMGB int    `json:"effectiveRamGB"`
 	Tunnel         string `json:"tunnel"`
+	Domain         string `json:"domain,omitempty"`
 	Port           int    `json:"port,omitempty"`
 	JavaPath       string `json:"javaPath,omitempty"`
 
@@ -125,6 +126,7 @@ func (s *Server) view(summary instance.Summary, id identity, language string) in
 		RAMGB:           meta.RAMGB,
 		EffectiveRAMGB:  launch.RAM(cfg, meta),
 		Tunnel:          summary.Tunnel(),
+		Domain:          meta.Domain,
 		Port:            summary.Port,
 		JavaPath:        launch.JavaPath(cfg, meta),
 		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
@@ -192,6 +194,12 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 	}
 	if !instance.ValidTunnel(body.Tunnel) {
 		writeError(w, r, i18n.NewError("settings.tunnel_unknown", i18n.Params{"tunnel": body.Tunnel}))
+		return
+	}
+
+	if body.Tunnel == instance.DomainTunnel {
+		// se elige despues, en los ajustes
+		writeError(w, r, i18n.NewError("settings.domain_missing", nil))
 		return
 	}
 
@@ -294,6 +302,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		RAMGB  *int    `json:"ramGB"`
 		Tunnel *string `json:"tunnel"`
+		Domain *string `json:"domain"`
 		Port   *int    `json:"port"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
@@ -307,12 +316,12 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	id := who(r)
 	if ((body.RAMGB != nil || body.Port != nil) && !id.can(summary.Name, permSettings)) ||
-		(body.Tunnel != nil && !id.can(summary.Name, permTunnel)) {
+		((body.Tunnel != nil || body.Domain != nil) && !id.can(summary.Name, permTunnel)) {
 		writeError(w, r, i18n.NewError(codeForbidden, nil))
 		return
 	}
 
-	settings := service.Settings{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Port: body.Port}
+	settings := service.Settings{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Domain: body.Domain, Port: body.Port}
 	if _, err := service.UpdateSettings(summary.Dir, settings); err != nil {
 		writeError(w, r, err)
 		return

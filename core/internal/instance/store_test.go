@@ -108,3 +108,24 @@ func TestGetUnknownInstance(t *testing.T) {
 		t.Errorf("got %v, want ErrNotFound", err)
 	}
 }
+
+func TestCleanDomain(t *testing.T) {
+	for input, want := range map[string]string{
+		"survival.midominio.com": "survival.midominio.com", " Survival.MiDominio.COM. ": "survival.midominio.com", "mc.xn--ejemplo-9za.cl": "mc.xn--ejemplo-9za.cl",
+		"": "", "localhost": "", "200.1.2.3": "", "http://mc.com": "", "mc.com:25565": "", "a b.com": "", "-mc.com": "", "mc..com": "", "ñandu.cl": "",
+	} {
+		got, err := CleanDomain(input)
+		if got != want || (err == nil) != (want != "") {
+			t.Errorf("%q: got %q %v", input, got, err)
+		}
+	}
+}
+
+func TestPromptDomain(t *testing.T) {
+	if got := PromptDomain(readerFor("mal\nMC.ejemplo.com\n"), ""); got != "mc.ejemplo.com" {
+		t.Errorf("got %q", got)
+	}
+	if got := PromptDomain(readerFor("\n"), "mc.ejemplo.com"); got != "mc.ejemplo.com" {
+		t.Errorf("Enter deja el actual: got %q", got)
+	}
+}

@@ -57,7 +57,14 @@ func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
 	ramGB := promptRAM(reader, defaultRAMGB)
 	tunnelProvider := PromptTunnelProvider(reader)
 
-	instancePath, err := Create(name, InstanceMeta{RAMGB: ramGB, TunnelProvider: tunnelProvider})
+	domain := ""
+	if tunnelProvider == DomainTunnel {
+		if domain = PromptDomain(reader, ""); domain == "" {
+			return "", i18n.Errorf("no se pudo leer la entrada")
+		}
+	}
+
+	instancePath, err := Create(name, InstanceMeta{RAMGB: ramGB, TunnelProvider: tunnelProvider, Domain: domain})
 	if err != nil {
 		return "", err
 	}
@@ -207,6 +214,7 @@ var tunnelProviders = []struct {
 }{
 	{"playit", "Playit"},
 	{"ngrok", "ngrok"},
+	{DomainTunnel, i18n.Mark("Dominio propio")},
 	{"none", i18n.Mark("Ninguno")},
 }
 

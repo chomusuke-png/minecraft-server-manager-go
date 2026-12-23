@@ -580,6 +580,25 @@ func TestMissingTunnelKeepsServerOnLAN(t *testing.T) {
 	h.waitFor("mi_server", CodeRunning)
 }
 
+func TestOwnDomainLaunchesNothing(t *testing.T) {
+	h := newHarness(t)
+	h.sup.tunnels.acquirePlayit = func() error { t.Error("no deberia lanzar Playit"); return nil }
+	h.ready("mi_server", 25565, "")
+	meta, _ := instance.LoadMeta(instance.Dir("mi_server"))
+	meta.TunnelProvider, meta.Domain = instance.DomainTunnel, "mc.ejemplo.com"
+	if err := instance.SaveMeta(instance.Dir("mi_server"), *meta); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor("mi_server", CodeTunnelDomain)
+	h.waitFor("mi_server", CodeRunning)
+	if got := h.sup.Status("mi_server").Tunnel; got.Address != "mc.ejemplo.com" {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestEventsAreKeptPerServer(t *testing.T) {
 	h := newHarness(t)
 	h.ready("mi_server", 25565, "selfstop")

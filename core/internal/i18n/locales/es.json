@@ -138,6 +138,10 @@
     "settings.backups_path_invalid": "No se puede usar la carpeta {path} para las copias: {error}",
     "settings.backups_path_inside": "Las copias no pueden ir dentro de la carpeta de las instancias.",
     "player.no_head": "Ese jugador no tiene una skin para mostrar.",
+    "settings.domain_invalid": "Dominio inválido: {domain}. Escríbelo completo, por ejemplo survival.midominio.com.",
+    "settings.domain_missing": "Falta el dominio del servidor. Ponlo en los ajustes de la instancia.",
+    "domain.failed": "No se pudo comprobar el dominio: {error}",
+    "tunnel.domain": "Dirección del servidor: {address}",
     "player.name_invalid": "Nombre de jugador inválido: {name}.",
     "player.action_invalid": "Acción desconocida: {action}.",
     "player.reason_invalid": "El motivo no puede tener saltos de línea ni más de {max} caracteres."

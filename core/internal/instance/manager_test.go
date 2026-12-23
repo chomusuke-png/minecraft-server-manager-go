@@ -115,7 +115,8 @@ func TestPromptTunnelProvider(t *testing.T) {
 		{"\n", "playit"},
 		{"1\n", "playit"},
 		{"2\n", "ngrok"},
-		{"3\n", "none"},
+		{"3\n", "domain"},
+		{"4\n", "none"},
 	}
 	for _, c := range cases {
 		if got := PromptTunnelProvider(readerFor(c.input)); got != c.want {

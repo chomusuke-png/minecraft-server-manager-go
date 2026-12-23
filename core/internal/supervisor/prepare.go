@@ -50,13 +50,19 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 // startTunnel levanta el tunel de la instancia y devuelve como cerrarlo. si no
 // se puede, avisa con un evento y el servidor sigue solo en la red local, igual
 // que en el CLI
-func (s *Supervisor) startTunnel(srv *server, provider string) func() {
+func (s *Supervisor) startTunnel(srv *server, provider, domain string) func() {
 	noop := func() {}
 	cfg := s.store.Get()
 
 	switch provider {
 	case "none":
 		return noop
+
+	case instance.DomainTunnel:
+		// no hay nada que lanzar: se entra por el puerto abierto en el router
+		s.setTunnel(srv, TunnelStatus{Provider: provider, Address: domain})
+		s.emit(srv.name, CodeTunnelDomain, i18n.Params{"address": domain})
+		return func() { s.setTunnel(srv, TunnelStatus{}) }
 
 	case "ngrok":
 		port, ok := properties.ReadPort(srv.dir)
