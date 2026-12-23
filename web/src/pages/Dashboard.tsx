@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Instance } from '../api'
 import { ErrorAlert, StatusBadge } from '../components/ui'
-import { displayState, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, formatBytes, isActive, loaderName, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
 import { CrashNotice } from '../components/CrashNotice'
 import { PixelIcon } from '../components/PixelIcon'
@@ -198,7 +198,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
             <div className="chips">
               {instance.loaderType && (
                 <span className="slot chip" style={{ color: 'var(--gold)' }}>
-                  {instance.loaderType}
+                  {loaderName(instance)}
                 </span>
               )}
               {instance.mcVersion && <span className="slot chip">MC {instance.mcVersion}</span>}

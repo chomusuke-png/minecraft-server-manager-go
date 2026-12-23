@@ -9,6 +9,14 @@ export function displayState(instance: Instance): State | 'installing' | 'restor
   return instance.status.state
 }
 
+// loaderName es el tipo de servidor. Arclight corre sobre otro loader, que va
+// al principio de su version: "neoforge-1.0.1-8ec9529"
+export function loaderName(instance: Instance): string {
+  const loader = instance.loaderType ?? ''
+  const base = loader === 'arclight' ? instance.loaderVersion?.split('-')[0] : ''
+  return base ? `${loader} · ${base}` : loader
+}
+
 // setupDone dice si la instancia ya paso por todo el asistente: servidor
 // instalado, server.properties y EULA
 export function setupDone(instance: Instance): boolean {
