@@ -137,6 +137,7 @@
     "backup.tool_failed": "Could not download restic, the program that stores the backups: {error}",
     "settings.backups_path_invalid": "The folder {path} can't be used for backups: {error}",
     "settings.backups_path_inside": "Backups can't be stored inside the instances folder.",
+    "player.no_head": "That player has no skin to show.",
     "player.name_invalid": "Invalid player name: {name}.",
     "player.action_invalid": "Unknown action: {action}.",
     "player.reason_invalid": "The reason can't contain line breaks or be longer than {max} characters."

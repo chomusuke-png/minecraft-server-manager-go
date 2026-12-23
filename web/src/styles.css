@@ -206,6 +206,9 @@ select.field { appearance: auto; }
 .kv > :last-child { text-align: right; overflow-wrap: anywhere; }
 
 .console { background: var(--console); border: 4px solid #000; display: flex; flex-direction: column; }
+.player-head { position: relative; flex: none; display: flex; }
+/* 24px, tres por punto de la cara, adentro del borde de la inicial */
+.player-head > img { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; image-rendering: pixelated; }
 .console-title { display: flex; align-items: center; gap: 8px; }
 .console-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 2px solid #000; }
 .console-output {
@@ -329,6 +332,7 @@ select.field { appearance: auto; }
 .link:disabled { color: var(--text); cursor: default; }
 .link:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .file-list { display: flex; flex-direction: column; gap: 4px; }
+.file-list:empty { display: none; }
 .backup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 12px; }
 .backup-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .backup-note { color: var(--yellow); }

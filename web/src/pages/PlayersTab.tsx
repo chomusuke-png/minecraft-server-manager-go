@@ -74,44 +74,46 @@ export function PlayersTab({ instance }: { instance: Instance }) {
             </span>
           </div>
           {online.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('side.noPlayers')}</p>}
-          {online.map((player) => (
-            <PlayerRow key={player} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist')]}>
-              {manage && (
-                <>
-                  <button type="button" className="btn btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'kick' })}>
-                    {t('players.kick')}
+          <div className="file-list">
+            {online.map((player) => (
+              <PlayerRow key={player} instance={instance} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist')]}>
+                {manage && (
+                  <>
+                    <button type="button" className="btn btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'kick' })}>
+                      {t('players.kick')}
+                    </button>
+                    <button type="button" className="btn btn-red btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'ban' })}>
+                      {t('players.ban')}
+                    </button>
+                  </>
+                )}
+                {giveOp && (isOp(player) ? (
+                  <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'deop')}>
+                    {t('players.deop')}
                   </button>
-                  <button type="button" className="btn btn-red btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'ban' })}>
-                    {t('players.ban')}
+                ) : (
+                  <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'op')}>
+                    {t('players.op')}
                   </button>
-                </>
-              )}
-              {giveOp && (isOp(player) ? (
-                <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'deop')}>
-                  {t('players.deop')}
-                </button>
-              ) : (
-                <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'op')}>
-                  {t('players.op')}
-                </button>
-              ))}
-              {manage && (isWhitelisted(player) ? (
-                <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'whitelist-remove')}>
-                  {t('players.whitelistRemove')}
-                </button>
-              ) : (
-                <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'whitelist-add')}>
-                  {t('players.whitelistAdd')}
-                </button>
-              ))}
-            </PlayerRow>
-          ))}
+                ))}
+                {manage && (isWhitelisted(player) ? (
+                  <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'whitelist-remove')}>
+                    {t('players.whitelistRemove')}
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(player, 'whitelist-add')}>
+                    {t('players.whitelistAdd')}
+                  </button>
+                ))}
+              </PlayerRow>
+            ))}
+          </div>
         </div>
       </section>
 
       {manage && <AddPlayer giveOp={giveOp} disabled={disabled} onAction={(player, action) => (action === 'ban' ? setAsking({ player, action }) : void run(player, action))} />}
 
-      <PlayerList title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
+      <PlayerList instance={instance} title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
         {(op) => giveOp && (
           <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(op.name, 'deop')}>
             {t('players.deop')}
@@ -119,7 +121,7 @@ export function PlayersTab({ instance }: { instance: Instance }) {
         )}
       </PlayerList>
 
-      <PlayerList title={t('players.banned')} empty={t('players.bannedEmpty')} players={players.banned} detail={(entry) => entry.reason ?? ''}>
+      <PlayerList instance={instance} title={t('players.banned')} empty={t('players.bannedEmpty')} players={players.banned} detail={(entry) => entry.reason ?? ''}>
         {(entry) => manage && (
           <button type="button" className="btn btn-green btn-small" disabled={disabled} onClick={() => void run(entry.name, 'pardon')}>
             {t('players.pardon')}
@@ -128,6 +130,7 @@ export function PlayersTab({ instance }: { instance: Instance }) {
       </PlayerList>
 
       <PlayerList
+        instance={instance}
         title={t('players.whitelist')}
         empty={t('players.whitelistEmpty')}
         hint={players.whitelistEnabled ? t('players.whitelistOn') : t('players.whitelistOff')}
@@ -161,10 +164,22 @@ function sameName(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase()
 }
 
-function PlayerRow({ name, badges = [], detail, children }: { name: string; badges?: (string | false)[]; detail?: string; children: ReactNode }) {
+// PlayerHead es la cabeza de su skin. mientras carga, o si no tiene como los de
+// Bedrock, queda la inicial que esta debajo
+function PlayerHead({ instance, name }: { instance: Instance; name: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="player-head">
+      <PlayerAvatar name={name} size={28} />
+      {!failed && <img src={api.playerHeadURL(instance.name, name)} alt="" loading="lazy" onError={() => setFailed(true)} />}
+    </span>
+  )
+}
+
+function PlayerRow({ instance, name, badges = [], detail, children }: { instance: Instance; name: string; badges?: (string | false)[]; detail?: string; children: ReactNode }) {
   return (
     <div className="slot" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '6px 10px 6px 6px' }}>
-      <PlayerAvatar name={name} size={28} />
+      <PlayerHead instance={instance} name={name} />
       <span style={{ flex: '1 1 160px', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <span style={{ overflowWrap: 'anywhere' }}>
           {name}
@@ -182,6 +197,7 @@ function PlayerRow({ name, badges = [], detail, children }: { name: string; badg
 }
 
 function PlayerList({
+  instance,
   title,
   empty,
   hint,
@@ -189,6 +205,7 @@ function PlayerList({
   detail,
   children,
 }: {
+  instance: Instance
   title: string
   empty: string
   hint?: string
@@ -205,11 +222,13 @@ function PlayerList({
         </div>
         {hint && <p className="muted small" style={{ margin: 0 }}>{hint}</p>}
         {players.length === 0 && <p className="muted" style={{ margin: 0 }}>{empty}</p>}
-        {players.map((player) => (
-          <PlayerRow key={player.name} name={player.name} detail={detail?.(player)}>
-            {children(player)}
-          </PlayerRow>
-        ))}
+        <div className="file-list">
+          {players.map((player) => (
+            <PlayerRow key={player.name} instance={instance} name={player.name} detail={detail?.(player)}>
+              {children(player)}
+            </PlayerRow>
+          ))}
+        </div>
       </div>
     </section>
   )

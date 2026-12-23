@@ -25,7 +25,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 ## Dentro de una instancia
 
 - **Consola**: la salida en vivo y un campo para mandar comandos. Si falta algo para arrancar, aparece arriba con el botón que lo resuelve.
-- **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
+- **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. La cabeza de cada uno sale de la skin que tenga puesta con SkinsRestorer o, si no, de su cuenta en los servidores de Mojang. Los que no tienen ninguna de las dos muestran su inicial. Si SkinsRestorer usa una base de datos, el panel no ve sus skins. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido.
 - **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.

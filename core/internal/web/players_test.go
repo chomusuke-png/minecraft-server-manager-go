@@ -69,6 +69,23 @@ func TestPlayersEndpoints(t *testing.T) {
 	}
 }
 
+func TestPlayerHead(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+	c.do("POST", "/api/instances", map[string]any{"name": "mia"})
+	response, err := c.http.Get(c.base + "/api/instances/mia/players/Steve/head")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK || response.Header.Get("Content-Type") != "image/png" || response.Header.Get("Cache-Control") != "private, max-age=300" {
+		t.Errorf("got %d %v", response.StatusCode, response.Header)
+	}
+	if status, body := c.do("GET", "/api/instances/mia/players/.Bedrock/head", nil); status != http.StatusNotFound || errorCode(body) != codePlayerNoHead {
+		t.Errorf("got %d %v", status, body)
+	}
+}
+
 func TestPlayerCommand(t *testing.T) {
 	cases := []struct {
 		name, action, player, reason string

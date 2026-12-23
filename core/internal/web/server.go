@@ -164,6 +164,7 @@ func (s *Server) routes() {
 	handle("POST /api/instances/{name}/backups/{backup}/restore", on(permRestore), s.handleRestoreBackup)
 	handle("DELETE /api/instances/{name}/backups/{backup}", on(permRestore), s.handleDeleteBackup)
 	handle("GET /api/instances/{name}/players", on(permStats), s.handleListPlayers)
+	handle("GET /api/instances/{name}/players/{player}/head", on(permStats), s.handlePlayerHead)
 	handle("POST /api/instances/{name}/players/{player}/{action}", on(permPlayers), s.handlePlayerAction)
 
 	handle("GET /", public, s.handleFrontend)

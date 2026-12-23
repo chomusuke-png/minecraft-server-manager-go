@@ -19,6 +19,7 @@ import (
 	"minecraft-manager/internal/lock"
 	"minecraft-manager/internal/properties"
 	"minecraft-manager/internal/service"
+	"minecraft-manager/internal/skins"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -36,6 +37,7 @@ type operations struct {
 	downloadTextures  func(dir string) error
 	latestRelease     func() (*selfupdate.Release, error)
 	installBackupTool func(path string) error
+	playerHead        func(dir, name string) ([]byte, error)
 	backups           func(store backup.Store) backups
 }
 
@@ -53,6 +55,7 @@ func defaultOperations() operations {
 		downloadTextures:  downloader.DownloadBlockTextures,
 		latestRelease:     selfupdate.FetchLatest,
 		installBackupTool: backup.Install,
+		playerHead:        skins.New().Head,
 		backups:           func(store backup.Store) backups { return store },
 	}
 }

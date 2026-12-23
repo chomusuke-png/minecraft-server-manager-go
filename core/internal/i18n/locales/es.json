@@ -137,6 +137,7 @@
     "backup.tool_failed": "No se pudo descargar restic, el programa que guarda las copias: {error}",
     "settings.backups_path_invalid": "No se puede usar la carpeta {path} para las copias: {error}",
     "settings.backups_path_inside": "Las copias no pueden ir dentro de la carpeta de las instancias.",
+    "player.no_head": "Ese jugador no tiene una skin para mostrar.",
     "player.name_invalid": "Nombre de jugador inválido: {name}.",
     "player.action_invalid": "Acción desconocida: {action}.",
     "player.reason_invalid": "El motivo no puede tener saltos de línea ni más de {max} caracteres."

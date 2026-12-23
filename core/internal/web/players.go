@@ -19,6 +19,7 @@ const (
 	codePlayerInvalid       = "player.name_invalid"
 	codePlayerActionInvalid = "player.action_invalid"
 	codePlayerReasonInvalid = "player.reason_invalid"
+	codePlayerNoHead        = "player.no_head"
 )
 
 // playerNamePattern acepta los nombres de Java (3 a 16 letras, numeros y _) y
@@ -110,6 +111,24 @@ func (s *Server) handleListPlayers(w http.ResponseWriter, r *http.Request) {
 		view.WhitelistEnabled = strings.TrimSpace(value) == "true"
 	}
 	writeJSON(w, http.StatusOK, view)
+}
+
+// handlePlayerHead da la cabeza de un jugador, sacada de su skin. la pide el
+// panel y no el navegador, para que Mojang no vea quien lo usa
+func (s *Server) handlePlayerHead(w http.ResponseWriter, r *http.Request) {
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	head, err := s.ops.playerHead(summary.Dir, r.PathValue("player"))
+	if err != nil {
+		writeError(w, r, i18n.Wrap(err, codePlayerNoHead, nil))
+		return
+	}
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.Header().Set("Content-Type", "image/png")
+	_, _ = w.Write(head)
 }
 
 // handlePlayerAction manda a la consola del servidor el comando de una accion

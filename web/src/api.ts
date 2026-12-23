@@ -525,6 +525,7 @@ export const api = {
   updateProperties: (name: string, changes: Record<string, string>) =>
     request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
   players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
+  playerHeadURL: (name: string, player: string) => `/api/instances/${encode(name)}/players/${encode(player)}/head`,
   playerAction: (name: string, player: string, action: PlayerAction, reason = '') =>
     request<void>('POST', `/api/instances/${encode(name)}/players/${encode(player)}/${action}`, reason ? { reason } : undefined),
   job: (id: string) => request<Job>('GET', `/api/jobs/${encode(id)}`),

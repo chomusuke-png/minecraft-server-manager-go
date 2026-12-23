@@ -24,6 +24,7 @@ import (
 	"minecraft-manager/internal/playit"
 	"minecraft-manager/internal/selfupdate"
 	"minecraft-manager/internal/service"
+	"minecraft-manager/internal/skins"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -163,7 +164,13 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		downloadPlayit:    func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
 		downloadNgrok:     func(string) error { return errors.New("sin internet") },
 		installBackupTool: func(string) error { return nil },
-		backups:           func(store backup.Store) backups { return newFakeBackups(store) },
+		playerHead: func(_, name string) ([]byte, error) {
+			if name != "Steve" {
+				return nil, skins.ErrNoHead
+			}
+			return []byte("cara"), nil
+		},
+		backups: func(store backup.Store) backups { return newFakeBackups(store) },
 		latestRelease: func() (*selfupdate.Release, error) {
 			return &selfupdate.Release{Tag: "v9.0.0", URL: "https://github.com/x/y/releases/tag/v9.0.0"}, nil
 		},
