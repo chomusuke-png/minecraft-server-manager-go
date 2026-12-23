@@ -24,6 +24,14 @@ La pestaña Complementos ya busca plugins en Hangar, Modrinth y SpigotMC. Falta 
 - Mostrar solo lo compatible con la versión y el loader de la instancia.
 - Instalar en un clic, junto con las dependencias obligatorias.
 
+## Importar un modpack
+
+Crear una instancia a partir de un modpack, desde el primer paso del asistente: "Desde cero" o "Desde un modpack".
+
+1. Modrinth: buscarlo ahí mismo o subir un `.mrpack`. El archivo dice el loader, la versión y qué mods van en el servidor, así que se completan solos el nombre y el icono, y el paso Servidor no aparece.
+2. CurseForge: su API pide una clave, y algunos mods no dejan que otros programas los descarguen.
+3. Actualizarlo a otra versión sin perder el mundo. Conviene tener antes los [backups automáticos](#backups-automáticos).
+
 ## Tareas programadas
 
 Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
