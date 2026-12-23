@@ -1,5 +1,25 @@
 # Funciones pendientes
 
+## Dejar el panel como lo principal
+
+El menú de consola se quedó atrás: no tiene backups, tareas, buscador de plugins, jugadores ni roles, y tiene su propia forma de ejecutar los servidores. Para poder quitarlo:
+
+1. Un botón **Actualizar** en el panel. Hoy solo avisa que hay una versión nueva, y se instala desde el menú.
+2. Que el programa sin argumentos, o con doble clic, abra el panel y el navegador. El menú queda en `msm menu`, con un aviso de que se va.
+3. Quitar el menú y dejar los comandos sueltos: `msm serve` y `msm passwd`. Rompe lo que alguien puede estar usando, así que va en una versión 4.0.0.
+
+## Prender con la máquina
+
+Conviene hacerlo después de los dos primeros pasos de [arriba](#dejar-el-panel-como-lo-principal). Son dos opciones:
+
+- En los ajustes generales, abrir el panel al encender el equipo. En Windows, al iniciar sesión, sin permisos de administrador ni una ventana abierta. En Linux, un servicio de systemd.
+- En los ajustes de cada servidor, encenderlo junto con el panel.
+
+A tener en cuenta en Windows:
+
+- Para que arranque sin que nadie inicie sesión hace falta un permiso de administrador.
+- Al apagar el equipo da pocos segundos para cerrarse, y un mundo grande puede no alcanzar a guardarse. Hay que probarlo, y quizá pedirle que espere.
+
 ## Backups en la nube
 
 Las [copias](backups.md) quedan en el mismo equipo, o en otro disco. Falta poder subirlas a otro lado, por si se pierde la máquina entera. Ahí sí van a necesitar una clave.
