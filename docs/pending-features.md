@@ -20,6 +20,23 @@ A tener en cuenta en Windows:
 - Para que arranque sin que nadie inicie sesión hace falta un permiso de administrador.
 - Al apagar el equipo da pocos segundos para cerrarse, y un mundo grande puede no alcanzar a guardarse. Hay que probarlo, y quizá pedirle que espere.
 
+## Docker
+
+Una imagen oficial para tener el panel en un VPS o un NAS con un solo comando. Por etapas:
+
+1. Poder elegir la carpeta de los datos. Hoy todo queda al lado del ejecutable, y en un contenedor tiene que ir en un volumen aparte para no perderse al actualizar la imagen.
+2. La imagen, solo con el panel: el Java de cada versión se sigue descargando solo y queda en el volumen. Se publica en GitHub con cada versión, para amd64 y, si se puede, también arm64.
+3. Un `docker-compose.yml` de ejemplo y su página en la documentación.
+
+A tener en cuenta:
+
+- El código para crear el administrador sale en `docker logs`.
+- Hay que abrir el puerto del panel y uno por cada servidor. Conviene reservar un rango, como del 25565 al 25575, o usar un túnel.
+- `docker stop` corta a los 10 segundos, y guardar los mundos puede tardar más: el ejemplo tiene que darle unos 2 minutos.
+- El programa no se actualiza desde adentro: se baja la imagen nueva.
+- Con la opción de reinicio de Docker, el panel vuelve al encender la máquina. Los servidores necesitan además encenderse [junto con el panel](#prender-con-la-máquina).
+- Revisar que la CPU y la RAM respeten el límite del contenedor, y que un cierre brusco no deje las instancias marcadas como en uso.
+
 ## Backups en la nube
 
 Las [copias](backups.md) quedan en el mismo equipo, o en otro disco. Falta poder subirlas a otro lado, por si se pierde la máquina entera. Ahí sí van a necesitar una clave.
