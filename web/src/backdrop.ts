@@ -15,6 +15,7 @@ const themeBlocks: Record<string, string> = {
   cherry: 'cherry_planks',
   ocean: 'dark_prismarine',
   crimson: 'netherrack',
+  amethyst: 'amethyst_block',
 }
 
 export function currentBackdrop(): Backdrop {

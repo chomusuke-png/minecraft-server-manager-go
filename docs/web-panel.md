@@ -82,8 +82,8 @@ msm passwd admin
 
 ## Apariencia
 
-El idioma y el tema se eligen en Ajustes → Apariencia y se guardan en el navegador. Los temas son Tierra, Pizarra, Cerezo, Océano y Crimson.
+El idioma y el tema se eligen en Ajustes → Apariencia y se guardan en el navegador. Los temas son Tierra, Pizarra, Cerezo, Océano, Crimson y Amatista.
 
-También puedes importar uno propio en JSON, con `name`, `base` (`dirt`, `slate`, `cherry`, `ocean` o `crimson`) y `colors`. Los colores que no pongas salen del tema base. Exportar un tema te da la plantilla con todas las claves.
+También puedes importar uno propio en JSON, con `name`, `base` (`dirt`, `slate`, `cherry`, `ocean`, `crimson` o `amethyst`) y `colors`. Los colores que no pongas salen del tema base. Exportar un tema te da la plantilla con todas las claves.
 
 De fondo se puede poner un bloque de Minecraft. Las texturas son de Mojang y no vienen con el programa: un administrador las descarga una vez desde sus servidores oficiales (unos 30 MB) y quedan en `textures/`. Por defecto el bloque acompaña al tema; cada uno puede elegir otro o dejar el color liso.
