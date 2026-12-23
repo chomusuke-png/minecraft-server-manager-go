@@ -146,6 +146,7 @@ function AddonList({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {onSearch && (
               <button type="button" className="btn btn-small" onClick={onSearch}>
+                <PixelIcon name="search" />
                 {t('plugins.search')}
               </button>
             )}
@@ -167,6 +168,7 @@ function AddonList({
               disabled={!canUpload}
               onClick={() => input.current?.click()}
             >
+              <PixelIcon name="upload-file" />
               {uploading ? t('addons.uploading') : t('addons.upload')}
             </button>
           </div>
@@ -395,7 +397,10 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
           <label className="visually-hidden" htmlFor="props-search">
             {t('props.search')}
           </label>
-          <input id="props-search" className="field" type="search" placeholder={t('props.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <span className="search-field">
+            <PixelIcon name="search" />
+            <input id="props-search" className="field" type="search" placeholder={t('props.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          </span>
           <div className="grid-2 grid-free">{found.map((entry) => field(entry, entry.key))}</div>
         </div>
         <div className="sticky-actions">

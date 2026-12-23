@@ -77,7 +77,8 @@ export function Dashboard() {
           </p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          <label className="slot" style={{ display: 'flex', alignItems: 'center', padding: '0 10px', background: '#000' }}>
+          <label className="slot" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px', background: '#000' }}>
+            <PixelIcon name="search" />
             <span className="visually-hidden">{t('dashboard.search')}</span>
             <input
               type="search"

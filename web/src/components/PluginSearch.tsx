@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Instance, type PluginHit, type PluginSource } from '../api'
+import { PixelIcon } from './PixelIcon'
 import { PluginStatus } from './PluginStatus'
 import { PluginVersions } from './PluginVersions'
 import { ErrorAlert, Modal } from './ui'
@@ -133,14 +134,17 @@ export function PluginSearch({
         </div>
       }
     >
-      <input
-        type="search"
-        className="field"
-        value={text}
-        placeholder={t('plugins.placeholder')}
-        aria-label={t('plugins.placeholder')}
-        onChange={(event) => setText(event.target.value)}
-      />
+      <span className="search-field">
+        <PixelIcon name="search" />
+        <input
+          type="search"
+          className="field"
+          value={text}
+          placeholder={t('plugins.placeholder')}
+          aria-label={t('plugins.placeholder')}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </span>
       {(source === 'spigot' || instance.loaderType === 'arclight') && (
         <p className="muted small" style={{ margin: 0 }}>
           {source === 'spigot' && t('plugins.spigotHint')} {instance.loaderType === 'arclight' && t('plugins.arclight')}

@@ -101,6 +101,7 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
                 }}
               />
               <button type="button" className="btn btn-green btn-small" disabled={uploading || busy} onClick={() => input.current?.click()}>
+                <PixelIcon name="upload-file" />
                 {t(uploading ? 'addons.uploading' : 'files.upload')}
               </button>
             </div>

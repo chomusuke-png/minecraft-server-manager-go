@@ -99,6 +99,11 @@ h1, h2, h3 { margin: 0; }
 }
 .field:focus { border-color: var(--text); }
 select.field { appearance: auto; }
+/* la lupa va dentro del campo, a la izquierda */
+.search-field { position: relative; display: block; }
+.search-field > .pixel-icon { position: absolute; top: 13px; left: 12px; pointer-events: none; }
+.search-field > .field { padding-left: 40px; }
+.search-field > .pixel-icon, .slot > .pixel-icon { color: var(--muted); filter: none; }
 
 .form { display: flex; flex-direction: column; gap: 16px; }
 .form[hidden] { display: none; }
@@ -360,4 +365,4 @@ select.field { appearance: auto; }
    no recibe el mouse, para que los eventos sigan llegando a la zona */
 .drop-zone { position: relative; }
 .drop-hint { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: rgba(0, 0, 0, 0.75); outline: 4px dashed var(--green); outline-offset: -10px; pointer-events: none; }
-.drop-hint > span { position: sticky; top: 40vh; padding: 10px 14px; background: var(--accent); border: 2px solid #000; text-align: center; overflow-wrap: anywhere; }
+.drop-hint > span { position: sticky; top: 40vh; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--accent); border: 2px solid #000; text-align: center; overflow-wrap: anywhere; }
