@@ -260,6 +260,9 @@ select.field { appearance: auto; }
 .swatches { display: flex; width: 100%; height: 18px; border: 2px solid #000; }
 .swatches > span { flex: 1; }
 .block-swatch { width: 100%; height: 36px; border: 2px solid #000; background-size: 32px 32px; image-rendering: pixelated; }
+/* son muchos bloques: la lista se desplaza sola para no alargar la pagina */
+.backdrop-cards { max-height: 330px; padding: 4px; overflow-y: auto; scrollbar-color: var(--bevel-light) var(--slot); }
+.backdrop-cards .shadow { max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
 
 /* icono del servidor, y la franja que lo muestra como en el juego */
 .server-icon { flex: none; border: 2px solid #000; image-rendering: pixelated; }

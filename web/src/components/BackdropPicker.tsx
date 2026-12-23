@@ -84,7 +84,7 @@ export function BackdropPicker() {
         </>
       )}
       {textures?.installed && (
-        <div className="loader-cards" role="radiogroup" aria-labelledby="backdrop-label">
+        <div className="loader-cards backdrop-cards" role="radiogroup" aria-labelledby="backdrop-label">
           {['auto', 'none', ...textures.blocks].map((id) => (
             <button
               key={id}

@@ -11,7 +11,7 @@ const backdropKey = 'msm.backdrop'
 // ninguno: su color de fondo lo eligio quien lo hizo
 const themeBlocks: Record<string, string> = {
   dirt: 'dirt',
-  slate: 'stone',
+  slate: 'deepslate_tiles',
   cherry: 'cherry_planks',
   ocean: 'dark_prismarine',
   crimson: 'netherrack',
