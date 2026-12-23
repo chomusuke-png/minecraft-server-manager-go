@@ -56,6 +56,7 @@ type Server struct {
 	sizes    sizeCache
 	machine  machineCPU
 	searches pluginCache
+	tasks    *taskRunner
 	// cuanto se espera a que el servidor guarde el mundo antes de una copia
 	saveTimeout time.Duration
 }
@@ -70,6 +71,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), domains: domain.New(), integrations: newIntegrations(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
 	s.hub = newHub(servers, s.watchLine)
 	s.jobs = newJobs(s.hub.publishJob)
+	s.tasks = newTaskRunner(s)
 	s.routes()
 	go s.hub.run()
 	go s.hub.pushStatuses()
@@ -175,11 +177,18 @@ func (s *Server) routes() {
 	handle("POST /api/instances/{name}/domain/check", on(permTunnel), s.handleCheckDomain)
 	handle("GET /api/instances/{name}/backups", on(permBackups), s.handleListBackups)
 	handle("POST /api/instances/{name}/backups", on(permBackups), s.handleCreateBackup)
+	handle("PATCH /api/instances/{name}/backups", on(permRestore), s.handleKeepBackups)
 	handle("GET /api/instances/{name}/backups/{backup}", on(permBackups), s.handleGetBackup)
+	handle("PATCH /api/instances/{name}/backups/{backup}", on(permRestore), s.handlePinBackup)
 	// ademas pide poder ver los archivos
 	handle("GET /api/instances/{name}/backups/{backup}/download", on(permBackups), s.handleDownloadBackup)
 	handle("POST /api/instances/{name}/backups/{backup}/restore", on(permRestore), s.handleRestoreBackup)
 	handle("DELETE /api/instances/{name}/backups/{backup}", on(permRestore), s.handleDeleteBackup)
+	// ademas pide el permiso de lo que hace cada una
+	handle("GET /api/instances/{name}/tasks", on(permTasks), s.handleListTasks)
+	handle("POST /api/instances/{name}/tasks", on(permTasks), s.handleCreateTask)
+	handle("PUT /api/instances/{name}/tasks/{task}", on(permTasks), s.handleUpdateTask)
+	handle("DELETE /api/instances/{name}/tasks/{task}", on(permTasks), s.handleDeleteTask)
 	handle("GET /api/instances/{name}/players", on(permStats), s.handleListPlayers)
 	handle("GET /api/instances/{name}/players/{player}/head", on(permStats), s.handlePlayerHead)
 	handle("POST /api/instances/{name}/players/{player}/{action}", on(permPlayers), s.handlePlayerAction)

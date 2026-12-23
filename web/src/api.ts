@@ -23,6 +23,7 @@ export type Permission =
   | 'files.manage'
   | 'backups.create'
   | 'backups.manage'
+  | 'tasks.manage'
   | 'instance.delete'
 
 export interface Role {
@@ -109,7 +110,7 @@ export interface Alert {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'plugin' | 'backup' | 'restore' | 'backup-delete'
+  kind: 'install' | 'java' | 'download' | 'plugin' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   progress?: { file: string; read: number; total: number }
@@ -363,8 +364,10 @@ export interface FileText {
 export interface Backup {
   id: string
   time: string
-  kind: 'manual' | 'before-restore'
+  kind: 'manual' | 'before-restore' | 'before-install' | 'scheduled'
   note?: string
+  // no se borra sola
+  pinned?: boolean
   loaderType?: string
   mcVersion?: string
   loaderVersion?: string
@@ -378,6 +381,41 @@ export interface Backup {
 export interface Backups {
   backups: Backup[]
   bytes: number
+  // cuantas automaticas se conservan de cada tipo. 0 es todas
+  keep: number
+  // cuando toca la proxima programada
+  next?: string
+}
+
+export type TaskAction = 'backup' | 'restart' | 'start' | 'stop' | 'command'
+
+// TaskInput lleva every (en minutos) o at ("04:30", en la hora de la maquina del
+// panel), nunca los dos
+export interface TaskInput {
+  action: TaskAction
+  command?: string
+  enabled: boolean
+  every?: number
+  at?: string
+  // 0 es domingo. vacio es todos los dias
+  days?: number[]
+  // con cuantos minutos de anticipacion se avisa en el chat
+  warn?: number
+  // lo que dice el aviso. vacio es el de siempre
+  message?: string
+}
+
+export interface Task extends TaskInput {
+  id: string
+  // no viene si esta desactivada
+  next?: string
+  last?: { time: string; state: 'done' | 'failed' | 'not-running' | 'already-running' | 'unchanged' | 'busy'; error?: string }
+}
+
+export interface Tasks {
+  tasks: Task[]
+  // la zona horaria de la maquina del panel, en minutos
+  utcOffset: number
 }
 
 export interface BackupAddon {
@@ -527,7 +565,7 @@ export const api = {
   updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; domain?: string; port?: number }) =>
     request<Instance>('PATCH', `/api/instances/${encode(name)}/settings`, settings),
   // con properties y acceptEula la instancia queda lista para arrancar al terminar
-  install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean }) =>
+  install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean; skipBackup?: boolean }) =>
     request<Job>('POST', `/api/instances/${encode(name)}/install`, body),
   repairJava: (name: string) => request<Job>('POST', `/api/instances/${encode(name)}/java/repair`),
   propertiesDefaults: (name: string) => request<PropertiesForm>('GET', `/api/instances/${encode(name)}/properties/defaults`),
@@ -596,6 +634,13 @@ export const api = {
   restoreBackup: (name: string, id: string, skipMissing: boolean) =>
     request<Job>('POST', `/api/instances/${encode(name)}/backups/${encode(id)}/restore`, { skipMissing }),
   deleteBackup: (name: string, id: string) => request<Job>('DELETE', `/api/instances/${encode(name)}/backups/${encode(id)}`),
+  pinBackup: (name: string, id: string, pinned: boolean) =>
+    request<Job>('PATCH', `/api/instances/${encode(name)}/backups/${encode(id)}`, { pinned }),
+  keepBackups: (name: string, keep: number) => request<{ keep: number }>('PATCH', `/api/instances/${encode(name)}/backups`, { keep }),
+  tasks: (name: string) => request<Tasks>('GET', `/api/instances/${encode(name)}/tasks`),
+  createTask: (name: string, task: TaskInput) => request<Tasks>('POST', `/api/instances/${encode(name)}/tasks`, task),
+  updateTask: (name: string, id: string, task: TaskInput) => request<Tasks>('PUT', `/api/instances/${encode(name)}/tasks/${encode(id)}`, task),
+  deleteTask: (name: string, id: string) => request<Tasks>('DELETE', `/api/instances/${encode(name)}/tasks/${encode(id)}`),
   backupURL: (name: string, id: string) => `/api/instances/${encode(name)}/backups/${encode(id)}/download`,
 
   properties: (name: string) => request<PropertyEntry[]>('GET', `/api/instances/${encode(name)}/properties`),

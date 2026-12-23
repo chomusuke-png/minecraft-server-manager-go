@@ -9,7 +9,8 @@ Crea y administra servidores de Minecraft desde un panel web o desde la consola,
 - **Plugins en un clic**, desde Hangar, Modrinth y SpigotMC.
 - **Juega con amigos sin abrir puertos**, con Playit o ngrok. O con tu propio dominio, si puedes abrirlos.
 - **Se recupera solo**: si el servidor se cae, lo reinicia y te muestra qué pasó.
-- **Backups** que solo ocupan lo que cambió, y se restauran en un clic.
+- **Backups** a mano o automáticos, que solo ocupan lo que cambió y se restauran en un clic.
+- **Tareas programadas**: reiniciar, encender, apagar, copiar o mandar comandos a la hora que quieras.
 - **Varias cuentas**, con roles y permisos a tu medida.
 - En español e inglés.
 

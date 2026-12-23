@@ -361,6 +361,8 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		// y el EULA quedan listos apenas termina la instalacion
 		Properties *propertiesBody `json:"properties"`
 		AcceptEULA bool            `json:"acceptEula"`
+		// no copiar lo que habia antes de cambiar el servidor
+		SkipBackup bool `json:"skipBackup"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -393,6 +395,14 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		LoaderVersion: body.LoaderVersion, ArclightBase: body.ArclightBase,
 	}
 	job, err := s.lockedJob(summary, "install", languageOf(r), func(report func(JobProgress)) error {
+		// otra version puede convertir el mundo, y no hay vuelta atras
+		if !body.SkipBackup && summary.Meta != nil && summary.Meta.LoaderType != "" {
+			// sin archivo, el panel sabe que todavia es la copia
+			report(JobProgress{})
+			if err := s.createBackup(summary, backup.CreateOptions{Kind: backup.KindBeforeInstall}, report); err != nil {
+				return i18n.Wrap(err, codeBackupBeforeInstall, i18n.Params{"error": err})
+			}
+		}
 		// el loader se baja en la instancia y el JDK, si hace falta, en runtimes/
 		defer watchDownloads(report, summary.Dir, java.RuntimesRootDir)()
 		meta, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)

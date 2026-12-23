@@ -100,7 +100,7 @@ func TestEveryRouteChecksItsPermission(t *testing.T) {
 		method, path, _ := strings.Cut(pattern, " ")
 		url := func(name string) string {
 			return strings.NewReplacer("{name}", name, "{id}", "x", "{user}", "nadie", "{role}", "nada", "{loader}", "paper", "{mc}", "1.21.1",
-				"{tool}", "nada", "{kind}", "nada", "{file}", "x.jar", "{player}", "Steve", "{action}", "nada", "{integration}", "chunky").Replace(path)
+				"{tool}", "nada", "{kind}", "nada", "{file}", "x.jar", "{player}", "Steve", "{action}", "nada", "{integration}", "chunky", "{task}", "nada", "{backup}", "nada").Replace(path)
 		}
 		if strings.Contains(path, "{name}") != (rule.level == accessInstance) {
 			t.Errorf("%s: una ruta de una instancia tiene que pedir un permiso sobre ella", pattern)

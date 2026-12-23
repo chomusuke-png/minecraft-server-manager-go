@@ -20,6 +20,14 @@ El panel le pide a Minecraft que guarde el mundo y deje de escribirlo mientras c
 
 En Windows, algunos plugins bloquean su base de datos mientras corren, como LuckPerms con la que trae por defecto. Esos archivos no se pueden leer: la copia se marca como incompleta y dice cuáles faltan. Para incluirlos, hazla con el servidor detenido.
 
+## Copias automáticas
+
+- **Programadas**: a una hora o cada cierto tiempo, desde la pestaña [Tareas](web-panel.md#tareas-programadas). Con el servidor detenido solo se hacen si cambió algo desde la última.
+- **Antes de cambiar el servidor**: al instalar otra versión u otro loader. Si la copia falla, no se cambia nada. Se puede desmarcar en la pestaña Instalación.
+- **Antes de restaurar** otra.
+
+De cada tipo se conservan las últimas 10; en la pestaña Backups se elige otra cantidad, o que se queden todas. Las que sobran se borran al hacer una nueva. Las que hiciste a mano nunca se borran solas, y tampoco las que fijes con la estrella.
+
 ## Restaurar
 
 Pide el servidor detenido. La instancia vuelve a como estaba en la copia y lo que cambió después se pierde, pero antes se hace otra copia automática por si te arrepientes.

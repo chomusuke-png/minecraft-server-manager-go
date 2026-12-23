@@ -37,6 +37,7 @@ Dentro de cada instancia, además de los archivos de Minecraft:
 | Archivo | Qué guarda |
 |---|---|
 | `instance.json` | Loader, versiones, RAM, Java y túnel. Pisa lo de `config.json`. El puerto va en `server.properties`. |
+| `msm_tasks.json` | Las tareas programadas y cuántas copias automáticas se conservan. No va en los backups. |
 | `instance.lock` | Quién está usando la instancia. |
 | `mods_whitelist.txt`, `mods_blacklist.txt` | Mods que nunca, o siempre, se desactivan. Ver [Mods de cliente](automation.md#mods-de-cliente). |
 | `msm_mods.json` | Mods con los que el servidor llegó a encender. |

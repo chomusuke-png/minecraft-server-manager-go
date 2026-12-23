@@ -19,7 +19,9 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/java"
 	"minecraft-manager/internal/launch"
+	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/mods"
+	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/service"
 	"minecraft-manager/internal/supervisor"
 )
@@ -32,6 +34,7 @@ const (
 	codeBackupNoteInvalid   = "backup.note_invalid"
 	codeBackupTool          = "backup.tool_failed"
 	codeBackupPluginChanged = "backup.plugin_changed"
+	codeBackupBeforeInstall = "backup.before_install_failed"
 	codeBackupPathInvalid   = "settings.backups_path_invalid"
 )
 
@@ -46,6 +49,9 @@ type backups interface {
 	Create(dir string, options backup.CreateOptions, progress backup.Progress) error
 	Restore(id, dir string, options backup.RestoreOptions, progress backup.Progress) (backup.Manifest, error)
 	Delete(id string) error
+	Pin(id string, pinned bool) error
+	Clean(keep int) error
+	Changed(dir string) (bool, error)
 	Archive(ctx context.Context, id string, ready func(backup.Copy) io.Writer) error
 }
 
@@ -102,7 +108,16 @@ func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
 		}
 		bytes = store.Bytes()
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"backups": copies, "bytes": bytes})
+	plan, err := schedule.Load(summary.Dir)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	view := map[string]any{"backups": copies, "bytes": bytes, "keep": plan.Keep()}
+	if next := s.tasks.nextBackup(summary.Name, plan); !next.IsZero() {
+		view["next"] = next
+	}
+	writeJSON(w, http.StatusOK, view)
 }
 
 func (s *Server) handleGetBackup(w http.ResponseWriter, r *http.Request) {
@@ -141,52 +156,133 @@ func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name := r.PathValue("name")
-	create := func(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
-		if err := s.needBackupTool(report); err != nil {
-			return err
-		}
-		if err := s.makeDefaultBackupsFolder(); err != nil {
-			return err
-		}
-		return s.backups(name).Create(summary.Dir, options, backupProgress(report))
+	job, err := s.startBackup(r.PathValue("name"), "backup", languageOf(r), options)
+	if err != nil {
+		writeError(w, r, err)
+		return
 	}
+	writeJSON(w, http.StatusAccepted, job)
+}
 
-	var job Job
-	var err error
-	if status := s.servers.Status(name); isActive(status.State) {
-		if status.State != supervisor.StateRunning {
-			writeError(w, r, i18n.NewError(codeBackupNotReady, nil))
-			return
+// startBackup empieza una copia en segundo plano, con el servidor andando o no
+func (s *Server) startBackup(name, kind, language string, options backup.CreateOptions) (Job, error) {
+	status := s.servers.Status(name)
+	if !isActive(status.State) {
+		summary, err := s.idle(name)
+		if err != nil {
+			return Job{}, err
 		}
-		var summary instance.Summary
-		if summary, err = instance.Get(name); err == nil {
-			job, err = s.jobs.start(name, "backup", languageOf(r), func(report func(JobProgress)) error {
-				resume, err := s.pauseSaving(name)
-				defer resume()
-				if err != nil {
-					return err
-				}
-				options.Live = true
-				options.Check = func() error {
-					// si se apago o se cayo en el medio, escribio el mundo mientras se copiaba
-					now := s.servers.Status(name)
-					if now.State != supervisor.StateRunning || !now.StartedAt.Equal(status.StartedAt) {
-						return i18n.NewError(codeBackupServerChanged, nil)
-					}
-					return nil
-				}
-				return create(summary, options, report)
-			})
-		}
-	} else {
-		var summary instance.Summary
-		if summary, err = s.idle(name); err == nil {
-			job, err = s.lockedJob(summary, "backup", languageOf(r), func(report func(JobProgress)) error {
-				return create(summary, options, report)
-			})
-		}
+		return s.lockedJob(summary, kind, language, func(report func(JobProgress)) error {
+			return s.createBackup(summary, options, report)
+		})
 	}
+	if status.State != supervisor.StateRunning {
+		return Job{}, i18n.NewError(codeBackupNotReady, nil)
+	}
+	summary, err := instance.Get(name)
+	if err != nil {
+		return Job{}, err
+	}
+	options.Live = true
+	options.Check = func() error {
+		// si se apago o se cayo en el medio, escribio el mundo mientras se copiaba
+		now := s.servers.Status(name)
+		if now.State != supervisor.StateRunning || !now.StartedAt.Equal(status.StartedAt) {
+			return i18n.NewError(codeBackupServerChanged, nil)
+		}
+		return nil
+	}
+	return s.jobs.start(name, kind, language, func(report func(JobProgress)) error {
+		if err := s.saveLiveBackup(summary, options, report); err != nil {
+			return err
+		}
+		s.cleanBackups(summary)
+		return nil
+	})
+}
+
+func (s *Server) saveLiveBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
+	resume, err := s.pauseSaving(summary.Name)
+	defer resume()
+	if err != nil {
+		return err
+	}
+	return s.saveBackup(summary, options, report)
+}
+
+// createBackup hace una copia de una instancia detenida y borra las que sobran
+func (s *Server) createBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
+	if err := s.saveBackup(summary, options, report); err != nil {
+		return err
+	}
+	s.cleanBackups(summary)
+	return nil
+}
+
+func (s *Server) saveBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
+	if err := s.needBackupTool(report); err != nil {
+		return err
+	}
+	if err := s.makeDefaultBackupsFolder(); err != nil {
+		return err
+	}
+	return s.backups(summary.Name).Create(summary.Dir, options, backupProgress(report))
+}
+
+// cleanBackups borra las automaticas que sobran. la copia nueva ya esta hecha:
+// si no se puede, solo se avisa y se intenta de nuevo en la proxima
+func (s *Server) cleanBackups(summary instance.Summary) {
+	plan, err := schedule.Load(summary.Dir)
+	if err == nil {
+		err = s.backups(summary.Name).Clean(plan.Keep())
+	}
+	if err != nil {
+		logx.Warn("No se pudieron borrar las copias viejas de %s: %v", summary.Name, err)
+	}
+}
+
+// handleKeepBackups elige cuantas copias automaticas se conservan de cada tipo.
+// se aplica al hacer la proxima
+func (s *Server) handleKeepBackups(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Keep int `json:"keep"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	summary, err := instance.Get(r.PathValue("name"))
+	if err == nil {
+		_, err = schedule.Update(summary.Dir, func(plan *schedule.Plan) error { return plan.SetKeep(body.Keep) })
+	}
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"keep": body.Keep})
+}
+
+// handlePinBackup fija una copia para que no se borre sola, o la suelta
+func (s *Server) handlePinBackup(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Pinned bool `json:"pinned"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	name, id := r.PathValue("name"), r.PathValue("backup")
+	if _, err := instance.Get(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	job, err := s.jobs.start(name, "backup-pin", languageOf(r), func(report func(JobProgress)) error {
+		store, err := s.savedBackups(name, report)
+		if err != nil {
+			return err
+		}
+		return store.Pin(id, body.Pinned)
+	})
 	if err != nil {
 		writeError(w, r, err)
 		return
@@ -267,6 +363,7 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		s.cleanBackups(summary)
 		return s.matchServer(summary, manifest)
 	})
 	if err != nil {

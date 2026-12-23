@@ -27,6 +27,8 @@ type Job struct {
 	FinishedAt time.Time `json:"finished_at,omitzero"`
 	// lo que se esta descargando, mientras haya una descarga en curso
 	Progress *JobProgress `json:"progress,omitempty"`
+	// se cierra al terminar
+	done chan struct{}
 }
 
 // JobProgress es el avance de la descarga en curso de una tarea
@@ -61,7 +63,7 @@ func (j *jobs) start(instance, kind, language string, work func(report func(JobP
 		j.mu.Unlock()
 		return Job{}, i18n.NewError(codeInstanceBusy, i18n.Params{"name": instance})
 	}
-	job := &Job{ID: randomToken(8), Instance: instance, Kind: kind, State: jobRunning, StartedAt: time.Now()}
+	job := &Job{ID: randomToken(8), Instance: instance, Kind: kind, State: jobRunning, StartedAt: time.Now(), done: make(chan struct{})}
 	j.byID[job.ID] = job
 	j.running[instance] = job.ID
 	snapshot := *job
@@ -101,6 +103,7 @@ func (j *jobs) start(instance, kind, language string, work func(report func(JobP
 		snapshot := *job
 		j.mu.Unlock()
 
+		close(job.done)
 		j.notify(snapshot)
 	}()
 	return snapshot, nil
@@ -114,6 +117,13 @@ func (j *jobs) get(id string) (Job, bool) {
 		return Job{}, false
 	}
 	return *job, true
+}
+
+// wait espera a que termine una tarea y devuelve como quedo
+func (j *jobs) wait(job Job) Job {
+	<-job.done
+	finished, _ := j.get(job.ID)
+	return finished
 }
 
 // current es la tarea en curso de la instancia, si tiene

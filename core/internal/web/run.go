@@ -71,6 +71,10 @@ func Run(cfg *config.Config, version string, args []string) error {
 		logx.Info("Todavía no hay administrador. Ábrelo en el navegador y usa este código para crearlo: %s", token)
 	}
 
+	tasks, stopTasks := context.WithCancel(context.Background())
+	defer stopTasks()
+	go panel.RunTasks(tasks)
+
 	httpServer := &http.Server{
 		Handler:           panel,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -98,6 +102,8 @@ func Run(cfg *config.Config, version string, args []string) error {
 	case <-signals:
 	}
 
+	// una tarea no tiene que encender nada mientras se apaga todo
+	stopTasks()
 	logx.Info("\nCerrando el panel: deteniendo los servidores y guardando los mundos...")
 	// primero los servidores: en Windows el Ctrl+C tambien les llega a ellos, y
 	// si se cierran antes de pedirles el stop el supervisor lo toma como caida

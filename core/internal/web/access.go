@@ -41,7 +41,9 @@ const (
 	permBackups   permission = "backups.create"
 	// permRestore tambien borra copias
 	permRestore permission = "backups.manage"
-	permDelete  permission = "instance.delete"
+	// permTasks deja programar solo lo que ya puede hacer a mano
+	permTasks  permission = "tasks.manage"
+	permDelete permission = "instance.delete"
 )
 
 // permissionInfo es un permiso como se ofrece al armar un rol
@@ -71,6 +73,7 @@ var grantable = []permissionInfo{
 	{ID: permEditFiles, Requires: permFiles, RunsCode: true},
 	{ID: permBackups},
 	{ID: permRestore, Requires: permBackups},
+	{ID: permTasks},
 	{ID: permDelete},
 }
 

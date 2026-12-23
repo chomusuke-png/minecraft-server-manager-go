@@ -10,6 +10,7 @@ import (
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/integration/chunky"
+	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -46,6 +47,7 @@ const (
 	codeNoCrashLog             = "crash.no_log"
 	codeIconInvalid            = "icon.invalid"
 	codeAddonBulkFailed        = "addon.bulk_failed"
+	codeTaskNotFound           = "task.not_found"
 )
 
 var webCodes = []string{
@@ -60,8 +62,9 @@ var webCodes = []string{
 	files.CodeChanged, files.CodeProtected, files.CodeFailed,
 	codeAddonBulkFailed, codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
 	codePluginStopFirst, codePluginOldVersion,
-	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid,
+	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
+	codeTaskNotFound, schedule.CodeInvalid,
 	codeDomainFailed, codeIntegrationNotFound, codeIntegrationMissing, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
@@ -83,6 +86,7 @@ var statusFor = map[string]int{
 	codeForbiddenOrigin:              http.StatusForbidden,
 	codeInstanceBusy:                 http.StatusConflict,
 	codeJobNotFound:                  http.StatusNotFound,
+	codeTaskNotFound:                 http.StatusNotFound,
 	codeForbidden:                    http.StatusForbidden,
 	codePasswordChangeRequired:       http.StatusForbidden,
 	codeUserExists:                   http.StatusConflict,

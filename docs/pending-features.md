@@ -1,13 +1,8 @@
 # Funciones pendientes
 
-## Backups automáticos
+## Backups en la nube
 
-Hoy las copias se hacen a mano, y sola únicamente la de antes de restaurar. Falta:
-
-- Una copia automática antes de cambiar la versión del servidor.
-- Limpieza: conservar las últimas y poder fijar algunas para que nunca se borren.
-- Copias programadas, junto con las [tareas programadas](#tareas-programadas).
-- Más adelante, subirlas a la nube.
+Las [copias](backups.md) quedan en el mismo equipo, o en otro disco. Falta poder subirlas a otro lado, por si se pierde la máquina entera. Ahí sí van a necesitar una clave.
 
 ## Dominio propio, lo que falta
 
@@ -30,17 +25,7 @@ Crear una instancia a partir de un modpack, desde el primer paso del asistente: 
 
 1. Modrinth: buscarlo ahí mismo o subir un `.mrpack`. El archivo dice el loader, la versión y qué mods van en el servidor, así que se completan solos el nombre y el icono, y el paso Servidor no aparece.
 2. CurseForge: su API pide una clave, y algunos mods no dejan que otros programas los descarguen.
-3. Actualizarlo a otra versión sin perder el mundo. Conviene tener antes los [backups automáticos](#backups-automáticos).
-
-## Tareas programadas
-
-Que cada servidor haga cosas solo, a una hora o cada cierto tiempo:
-
-- Reiniciar, con aviso previo en el chat.
-- Encender y apagar.
-- Mandar un comando a la consola.
-
-Solo corren mientras `msm serve` está abierto. También servirían para los backups.
+3. Actualizarlo a otra versión sin perder el mundo, con la [copia automática](backups.md#copias-automáticas) de por medio.
 
 ## Sonido al encender un servidor
 

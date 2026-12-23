@@ -30,6 +30,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
 - **Backups**: hacer, restaurar, descargar y borrar copias, ver [Backups](backups.md).
+- **Tareas**: lo que el servidor hace solo, ver [más abajo](#tareas-programadas).
 - **Instalación**: cambiar el tipo de servidor, la versión de Minecraft o la del loader. La descarga sigue aunque cierres la pestaña.
 - **Ajustes**: el icono (cualquier imagen, el panel la deja en 64×64) y el mensaje del servidor con sus colores, RAM, túnel, puerto, `server.properties` y borrar la instancia. Se puede editar cualquier clave de `server.properties`, y el archivo conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
 
@@ -53,12 +54,24 @@ La versión de un plugin ya instalado se cambia con el servidor detenido. Los qu
 
 Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.
 
+## Tareas programadas
+
+Cada servidor puede hacer un backup, reiniciarse, encenderse, apagarse o mandar un comando, a una hora (todos los días o los que elijas) o cada cierto tiempo. Al reiniciar o apagar se puede avisar antes en el chat: con la anticipación que elijas, un minuto antes y diez segundos antes. El mensaje se puede cambiar, y `{tiempo}` se reemplaza por lo que falta.
+
+- Corren mientras el panel esté abierto. Una de una hora fija que se pasó con el panel cerrado no se recupera; una de cada cierto tiempo que quedó atrasada corre al abrirlo.
+- Las horas son las de la máquina del panel. Si estás en otra zona horaria, la pestaña te dice qué hora es allá.
+- Reiniciar, apagar y mandar comandos se saltan si el servidor está apagado. Si está ocupado, por ejemplo con una copia, esperan hasta media hora.
+- Cada tarea muestra cuándo le toca y cómo le fue la última vez.
+
+Para que un servidor quede encendido solo a ciertas horas, usa una tarea que lo encienda y otra que lo apague.
+
 ## Notificaciones
 
 Salen en la esquina, en cualquier página del panel, y también cambian el título de la pestaña si estás en otra. Avisan cuando:
 
 - Un servidor terminó de iniciar, o se cayó.
 - Terminó o falló una instalación, una copia de seguridad o una restauración.
+- Falló una tarea programada. De las copias programadas solo se avisa si fallan.
 - Chunky terminó de generar un mundo.
 - Queda poco disco donde están los servidores: menos de 5 GB, o del 10 % en discos chicos. Este lo ven solo los administradores.
 
@@ -86,6 +99,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Editar, subir y borrar archivos | **Ejecuta código en la máquina del panel**, porque puede dejar plugins y mods. Incluye verlos. |
 | Hacer copias de seguridad | Incluye ver las que hay. Para descargarlas también hace falta ver los archivos. |
 | Restaurar y borrar copias | Incluye hacerlas. |
+| Programar tareas | Solo de lo que también puede hacer a mano. |
 | Borrar la instancia | |
 
 Cualquier rol deja ver la instancia, si está encendida y su dirección. Crear instancias, los ajustes generales y manejar usuarios son solo de los administradores.

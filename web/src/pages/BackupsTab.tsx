@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { ApiError, api, type Backup, type BackupManifest, type Backups, type Instance } from '../api'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
@@ -7,7 +8,14 @@ import { ErrorAlert, Modal } from '../components/ui'
 import { can } from '../session'
 import { useStream } from '../stream'
 
-const backupKinds = ['backup', 'restore', 'backup-delete']
+const backupKinds = ['backup', 'backup-auto', 'backup-pin', 'restore', 'backup-delete']
+// por que se hizo sola
+const automatic: Partial<Record<Backup['kind'], string>> = {
+  'before-restore': 'backups.beforeRestore',
+  'before-install': 'backups.beforeInstall',
+  scheduled: 'backups.scheduled',
+}
+const keepChoices = [3, 5, 10, 20, 50, 0]
 
 // lo que declara un servidor, "paper 1.21.1 · 133"
 function serverOf(item: { loaderType?: string; mcVersion?: string; loaderVersion?: string }): string {
@@ -45,7 +53,7 @@ export function BackupsTab({ instance }: { instance: Instance }) {
       if (job.state === 'failed' && job.error) {
         setError(new ApiError(0, job.error))
         if (job.error.code === 'backup.plugins_unavailable') setIncomplete(lastRestored.current)
-      } else {
+      } else if (job.kind !== 'backup-pin' && job.kind !== 'backup-auto') {
         setDone(`backups.done.${job.kind}`)
       }
       void load()
@@ -78,6 +86,14 @@ export function BackupsTab({ instance }: { instance: Instance }) {
     void run(() => api.restoreBackup(instance.name, id, skipMissing))
   }
 
+  function pin(item: Backup) {
+    void run(async () => {
+      await api.pinBackup(instance.name, item.id, !item.pinned)
+      // restic tarda un poco: se muestra ya, y al terminar se vuelve a leer
+      setSaved((current) => current && { ...current, backups: current.backups.map((each) => (each.id === item.id ? { ...each, pinned: !item.pinned } : each)) })
+    })
+  }
+
   const closeView = useCallback(() => setViewing(null), [])
   const closeRestore = useCallback(() => setRestoring(null), [])
 
@@ -107,6 +123,41 @@ export function BackupsTab({ instance }: { instance: Instance }) {
           </button>
         </form>
 
+        {saved && (
+          <div className="backup-auto">
+            <label htmlFor="backups-keep">{t('backups.keep')}</label>
+            <select
+              id="backups-keep"
+              className="field"
+              value={saved.keep}
+              disabled={!manage}
+              aria-describedby="backups-keep-hint"
+              onChange={(event) => {
+                const keep = Number(event.target.value)
+                void run(async () => {
+                  await api.keepBackups(instance.name, keep)
+                  setSaved((current) => current && { ...current, keep })
+                })
+              }}
+            >
+              {[...new Set([...keepChoices, saved.keep])].map((value) => (
+                <option key={value} value={value}>
+                  {value === 0 ? t('backups.keepAll') : t('backups.keepLast', { count: value })}
+                </option>
+              ))}
+            </select>
+            {saved.next && <span>{t('backups.next', { date: date.format(new Date(saved.next)) })}</span>}
+            {can(instance, 'tasks.manage') && (
+              <Link className="btn btn-small" to="?tab=tasks" replace>
+                {t(saved.next ? 'backups.seeTasks' : 'backups.schedule')}
+              </Link>
+            )}
+            <span id="backups-keep-hint" className="muted small">
+              {t('backups.keepHint')}
+            </span>
+          </div>
+        )}
+
         {manage && active && saved && saved.backups.length > 0 && <div className="alert alert-warn">{t('backups.stopToRestore')}</div>}
         <ErrorAlert error={error} />
         {incomplete && !busy && (
@@ -131,9 +182,7 @@ export function BackupsTab({ instance }: { instance: Instance }) {
               <div key={item.id} className="slot backup-row">
                 <div className="backup-info">
                   <span>{when}</span>
-                  {(item.note || item.kind === 'before-restore') && (
-                    <span className="backup-note">{item.note || t('backups.beforeRestore')}</span>
-                  )}
+                  {(item.note || automatic[item.kind]) && <span className="backup-note">{item.note || t(automatic[item.kind]!)}</span>}
                   <span className="muted small">
                     {[serverOf(item), t('backups.size', { size: formatBytes(item.size, i18n.language), added: formatBytes(item.added, i18n.language) })]
                       .filter(Boolean)
@@ -146,6 +195,19 @@ export function BackupsTab({ instance }: { instance: Instance }) {
                   )}
                 </div>
                 <span className="file-actions">
+                  {manage && (
+                    <button
+                      type="button"
+                      className="btn btn-small btn-pixel backup-pin"
+                      disabled={busy}
+                      aria-pressed={item.pinned ?? false}
+                      onClick={() => pin(item)}
+                      aria-label={t('backups.pinName', { date: when })}
+                      title={t(item.pinned ? 'backups.unpin' : 'backups.pin')}
+                    >
+                      <PixelIcon name="star" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-small btn-pixel"

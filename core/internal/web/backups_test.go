@@ -15,6 +15,7 @@ import (
 	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/service"
 	"minecraft-manager/internal/supervisor"
 )
@@ -27,6 +28,9 @@ type fakeBackups struct {
 	manifest backup.Manifest
 	restored []string
 	onCreate func()
+	// lo que se conservo en cada limpieza
+	cleaned   []int
+	unchanged bool
 }
 
 func newFakeBackups(store backup.Store) *fakeBackups { return &fakeBackups{store: store} }
@@ -62,7 +66,17 @@ func (f *fakeBackups) Restore(id, dir string, _ backup.RestoreOptions, _ backup.
 	return f.manifest, instance.SaveMeta(dir, meta)
 }
 
-func (f *fakeBackups) Delete(string) error { f.copies = nil; return nil }
+func (f *fakeBackups) Delete(string) error          { f.copies = nil; return nil }
+func (f *fakeBackups) Clean(keep int) error         { f.cleaned = append(f.cleaned, keep); return nil }
+func (f *fakeBackups) Changed(string) (bool, error) { return !f.unchanged, nil }
+
+func (f *fakeBackups) Pin(id string, pinned bool) error {
+	_, err := f.Manifest(id)
+	if err == nil {
+		f.copies[0].Pinned = pinned
+	}
+	return err
+}
 
 func (f *fakeBackups) Archive(_ context.Context, id string, ready func(backup.Copy) io.Writer) error {
 	if _, err := f.Manifest(id); err != nil {
@@ -263,4 +277,61 @@ func TestBackupsFolderSetting(t *testing.T) {
 	if _, body := c.do("PATCH", "/api/settings", map[string]string{"backupsPath": inside}); errorCode(body) != "settings.backups_path_inside" {
 		t.Errorf("got %v", body)
 	}
+}
+
+func TestPinAndKeepBackups(t *testing.T) {
+	_, _, c, fake := withBackups(t)
+	id := strings.Repeat("a", 64)
+	fake.copies = []backup.Copy{{ID: id}}
+	backupJob(t, c, "PATCH", copyPath+id, "succeeded", map[string]bool{"pinned": true})
+	if !fake.copies[0].Pinned {
+		t.Error("deberia fijarla")
+	}
+	if _, body := c.do("GET", "/api/instances/mia/backups", nil); body["keep"] != float64(schedule.DefaultKeepBackups) || body["next"] != nil {
+		t.Errorf("got %v", body)
+	}
+	if status, body := c.do("PATCH", "/api/instances/mia/backups", map[string]int{"keep": 3}); status != http.StatusOK {
+		t.Fatalf("got %d %v", status, body)
+	}
+	if status, _ := c.do("PATCH", "/api/instances/mia/backups", map[string]int{"keep": -1}); status != http.StatusBadRequest {
+		t.Errorf("got %d", status)
+	}
+	backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", nil)
+	if !slices.Equal(fake.cleaned, []int{3}) {
+		t.Errorf("got %v", fake.cleaned)
+	}
+}
+
+func TestInstallingAnotherServerBacksUpFirst(t *testing.T) {
+	panel, _, c, fake := withBackups(t)
+	installs := 0
+	panel.ops.install = func(string, service.InstallRequest, string) (*instance.InstanceMeta, error) {
+		if installs++; installs == 1 && len(fake.options) != 1 {
+			t.Error("la copia va antes de instalar")
+		}
+		return &instance.InstanceMeta{}, nil
+	}
+	install := func(state string, body map[string]any) map[string]any {
+		body["loaderType"] = "paper"
+		return backupJob(t, c, "POST", "/api/instances/mia/install", state, body)
+	}
+	install("succeeded", map[string]any{})
+	if len(fake.options) != 1 || fake.options[0].Kind != backup.KindBeforeInstall {
+		t.Fatalf("got %+v", fake.options)
+	}
+	install("succeeded", map[string]any{"skipBackup": true})
+	if len(fake.options) != 1 || installs != 2 {
+		t.Errorf("se pidio sin copia: %+v", fake.options)
+	}
+
+	panel.ops.installBackupTool = func(string) error { return errors.New("sin internet") }
+	if job := install("failed", map[string]any{}); errorCode(job) != codeBackupBeforeInstall || installs != 2 {
+		t.Errorf("sin copia no se instala: %v", job)
+	}
+
+	// una recien creada no tiene nada que copiar
+	if _, err := instance.Create("nueva", instance.InstanceMeta{}); err != nil {
+		t.Fatal(err)
+	}
+	backupJob(t, c, "POST", "/api/instances/nueva/install", "succeeded", map[string]any{"loaderType": "paper"})
 }

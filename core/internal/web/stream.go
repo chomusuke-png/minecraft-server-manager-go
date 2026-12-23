@@ -51,6 +51,12 @@ func (h *hub) publishJob(job Job) {
 	h.broadcast(streamItem{kind: "job", instance: job.Instance, payload: func(string, identity) (string, any) { return "job", job }})
 }
 
+func (h *hub) publishAlert(instance string, alert integration.Alert) {
+	h.broadcast(streamItem{kind: "alert", instance: instance, payload: func(string, identity) (string, any) {
+		return "alert", map[string]any{"instance": instance, "code": alert.Code, "params": alert.Params}
+	}})
+}
+
 func (h *hub) broadcast(item streamItem) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -89,9 +95,7 @@ func (h *hub) run() {
 				return "line", map[string]any{"instance": notice.Instance, "seq": line.Seq, "time": line.Time, "text": line.Text}
 			}})
 			if alert := h.watch(notice.Instance, line.Text); alert != nil {
-				h.broadcast(streamItem{kind: "alert", instance: notice.Instance, payload: func(string, identity) (string, any) {
-					return "alert", map[string]any{"instance": notice.Instance, "code": alert.Code, "params": alert.Params}
-				}})
+				h.publishAlert(notice.Instance, *alert)
 			}
 		case notice.Event != nil:
 			event := *notice.Event

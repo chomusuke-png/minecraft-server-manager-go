@@ -112,14 +112,22 @@ export function Notices() {
       if (looking(page) || looking(`${page}/setup`) || looking('/new')) return
       add({ id: `job:${name}`, kind: 'install', title: t(failed ? 'notice.installFailed' : 'notice.installed', { name }), text, bad: failed, page })
     }
-    if (job.kind === 'backup' || job.kind === 'restore') {
+    // de las programadas solo se avisa si fallan: pueden ser varias por dia
+    if (job.kind === 'backup' || job.kind === 'restore' || (job.kind === 'backup-auto' && failed)) {
+      const what = job.kind === 'restore' ? 'restore' : 'backup'
       const tab = `${page}?tab=backups`
       if (looking(tab)) return
-      add({ id: `job:${name}`, kind: 'backup', title: t(`notice.${job.kind}${failed ? 'Failed' : ''}`, { name }), text, bad: failed, page: tab })
+      add({ id: `job:${name}`, kind: 'backup', title: t(`notice.${what}${failed ? 'Failed' : ''}`, { name }), text, bad: failed, page: tab })
     }
   }
 
   function followAlert({ instance, code, params }: Alert) {
+    if (code === 'task.failed') {
+      const page = `${instancePage(instance)}?tab=tasks`
+      if (looking(page)) return
+      add({ id: `task:${instance}`, kind: 'tasks', title: t('notice.taskFailed', { name: instance, task: t(`tasks.action.${String(params.action)}`) }), text: String(params.error), bad: true, page })
+      return
+    }
     if (code !== 'chunky.done') return
     const world = String(params.world)
     add({

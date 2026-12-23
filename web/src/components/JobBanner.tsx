@@ -12,6 +12,8 @@ export function JobBanner({ job }: { job: Job }) {
     download: t('tool.downloading'),
     plugin: t('plugins.installing'),
     backup: t('backups.running'),
+    'backup-auto': t('backups.running'),
+    'backup-pin': t('backups.pinning'),
     restore: t('backups.restoring'),
     'backup-delete': t('backups.deleting'),
   }
@@ -20,8 +22,9 @@ export function JobBanner({ job }: { job: Job }) {
 
   return (
     <div className="alert alert-info" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span>{labels[job.kind]}</span>
-      {progress && (
+      {/* al instalar, lo que avanza sin ser una descarga es la copia de antes */}
+      <span>{job.kind === 'install' && progress && !progress.file ? t('install.backingUp') : labels[job.kind]}</span>
+      {progress && (progress.file || progress.total > 0) && (
         <>
           <span className="small">
             {t(progress.file ? 'job.progress' : 'job.progressBytes', {

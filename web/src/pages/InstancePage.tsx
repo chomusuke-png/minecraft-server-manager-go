@@ -23,8 +23,9 @@ import { ActivityTab } from './ActivityTab'
 import { BackupsTab } from './BackupsTab'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
+import { TasksTab } from './TasksTab'
 
-type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'backups' | 'settings'
+type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'backups' | 'tasks' | 'settings'
 // con que permisos se ve cada pestaña: alcanza con uno
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
@@ -34,6 +35,7 @@ const tabs: [Tab, Permission[]][] = [
   ['addons', ['addons.manage']],
   ['files', ['files.view']],
   ['backups', ['backups.create']],
+  ['tasks', ['tasks.manage']],
   ['settings', ['instance.settings', 'instance.tunnel', 'properties.edit', 'instance.delete']],
 ]
 
@@ -147,6 +149,7 @@ export function InstancePage() {
       {tab === 'addons' && <AddonsTab instance={instance} />}
       {tab === 'files' && <FilesTab instance={instance} />}
       {tab === 'backups' && <BackupsTab instance={instance} />}
+      {tab === 'tasks' && <TasksTab instance={instance} />}
       {tab === 'settings' && <InstanceSettings instance={instance} onSaved={setInstance} />}
     </>
   )
@@ -473,6 +476,7 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
 function InstallTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const server = useServerChoice(instance.loaderType ?? 'paper', instance.mcVersion ?? '')
+  const [backup, setBackup] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const busy = instance.job?.state === 'running'
   const active = isActive(instance.status.state)
@@ -481,7 +485,7 @@ function InstallTab({ instance }: { instance: Instance }) {
     event.preventDefault()
     setError(null)
     try {
-      await api.install(instance.name, server.choice)
+      await api.install(instance.name, { ...server.choice, skipBackup: !backup })
     } catch (err) {
       setError(err)
     }
@@ -500,6 +504,17 @@ function InstallTab({ instance }: { instance: Instance }) {
         {active && <div className="alert alert-warn">{t('settings.stopFirst')}</div>}
         <ErrorAlert error={error ?? server.error} />
         <ServerFields state={server} />
+        {instance.loaderType && (
+          <label className="check">
+            <input type="checkbox" checked={backup} onChange={(event) => setBackup(event.target.checked)} />
+            <span>
+              {t('install.backup')}
+              <span className="muted small" style={{ display: 'block' }}>
+                {t('install.backupHint')}
+              </span>
+            </span>
+          </label>
+        )}
         <div>
           <button type="submit" className="btn btn-green" disabled={busy || active || !server.loader}>
             {busy ? t('install.running') : t('install.submit')}
