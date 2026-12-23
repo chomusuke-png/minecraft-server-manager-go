@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { LoaderIcon } from './LoaderIcon'
 import type { ServerChoiceState } from './useServerChoice'
 
-// ServerFields son los campos para elegir el servidor. con cards el tipo se
-// elige con tarjetas, como en el asistente; sin cards, con una lista
-export function ServerFields({ state, cards = false }: { state: ServerChoiceState; cards?: boolean }) {
+// ServerFields son los campos para elegir el servidor, en el asistente y en
+// la pestana de instalacion
+export function ServerFields({ state }: { state: ServerChoiceState }) {
   const { t } = useTranslation()
   const { loaders, loader, setLoader, mcList, mcVersion, setMcVersion, bases, base, setBase, versions, loaderVersion, setLoaderVersion, loadingVersions, unsupportedMc } = state
 
@@ -13,39 +13,24 @@ export function ServerFields({ state, cards = false }: { state: ServerChoiceStat
 
   return (
     <>
-      {cards && (
-        <div className="loader-cards" role="radiogroup" aria-label={t('install.loader')}>
-          {loaders.map((item) => (
-            <button
-              key={item.type}
-              type="button"
-              role="radio"
-              aria-checked={loader === item.type}
-              className="slot loader-card"
-              onClick={() => setLoader(item.type)}
-            >
-              <LoaderIcon type={item.type} />
-              <span className="shadow">{item.label}</span>
-              <span className="muted small">{t(`install.supports.${item.supports}`)}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="loader-cards" role="radiogroup" aria-label={t('install.loader')}>
+        {loaders.map((item) => (
+          <button
+            key={item.type}
+            type="button"
+            role="radio"
+            aria-checked={loader === item.type}
+            className="slot loader-card"
+            onClick={() => setLoader(item.type)}
+          >
+            <LoaderIcon type={item.type} />
+            <span className="shadow">{item.label}</span>
+            <span className="muted small">{t(`install.supports.${item.supports}`)}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="grid-2">
-        {!cards && (
-          <div className="form-row">
-            <label htmlFor="loader">{t('install.loader')}</label>
-            <select id="loader" className="field" value={loader} onChange={(e) => setLoader(e.target.value)}>
-              {loaders.map((item) => (
-                <option key={item.type} value={item.type}>
-                  {item.label} — {t(`install.supports.${item.supports}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
         <div className="form-row">
           <label htmlFor="mc-version">
             {t('install.mcVersion')} {range && <span className="small">({range})</span>}

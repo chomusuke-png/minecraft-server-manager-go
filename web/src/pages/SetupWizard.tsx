@@ -324,7 +324,7 @@ export function SetupWizard() {
               </div>
             )}
 
-            {step === 'server' && <ServerFields state={server} cards />}
+            {step === 'server' && <ServerFields state={server} />}
 
             {step === 'world' && (world ? <WorldFields form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} /> : <p className="muted">{t('common.loading')}</p>)}
 
