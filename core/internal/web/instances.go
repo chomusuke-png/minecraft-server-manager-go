@@ -179,6 +179,8 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 		Name   string `json:"name"`
 		RAMGB  int    `json:"ramGB"`
 		Tunnel string `json:"tunnel"`
+		// solo con el tunel domain
+		Domain string `json:"domain"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -197,10 +199,16 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if body.Tunnel == instance.DomainTunnel {
-		// se elige despues, en los ajustes
+	if body.Tunnel != instance.DomainTunnel {
+		body.Domain = ""
+	} else if body.Domain == "" {
 		writeError(w, r, i18n.NewError("settings.domain_missing", nil))
 		return
+	} else if cleaned, err := instance.CleanDomain(body.Domain); err != nil {
+		writeError(w, r, err)
+		return
+	} else {
+		body.Domain = cleaned
 	}
 
 	// pudo haber otra con este nombre, borrada desde el menu de consola
@@ -210,7 +218,7 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if _, err := instance.Create(body.Name, instance.InstanceMeta{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel}); err != nil {
+	if _, err := instance.Create(body.Name, instance.InstanceMeta{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Domain: body.Domain}); err != nil {
 		writeError(w, r, err)
 		return
 	}

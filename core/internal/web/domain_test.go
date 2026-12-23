@@ -40,6 +40,24 @@ func TestOwnDomain(t *testing.T) {
 	if _, body := c.do("POST", "/api/instances", map[string]any{"name": "otra", "tunnel": "domain"}); errorCode(body) != "settings.domain_missing" {
 		t.Errorf("got %v", body)
 	}
+	// el asistente muestra los registros antes de crearla
+	if _, body := c.do("GET", "/api/catalog/domain?domain=nueva.ejemplo.com&port=25570", nil); len(body["records"].([]any)) != 2 {
+		t.Errorf("got %v", body)
+	}
+	if _, body := c.do("POST", "/api/catalog/domain/check?domain=nueva.ejemplo.com&port=25565", nil); body["reach"].(map[string]any)["state"] != "stopped" {
+		t.Errorf("got %v", body)
+	}
+	for _, query := range []string{"domain=mal&port=25565", "domain=nueva.ejemplo.com&port=0", ""} {
+		if status, body := c.do("GET", "/api/catalog/domain?"+query, nil); status != http.StatusBadRequest {
+			t.Errorf("%s: got %d %v", query, status, body)
+		}
+	}
+	if _, body := c.do("POST", "/api/instances", map[string]any{"name": "otra", "tunnel": "domain", "domain": "mal"}); errorCode(body) != "settings.domain_invalid" {
+		t.Errorf("got %v", body)
+	}
+	if status, body := c.do("POST", "/api/instances", map[string]any{"name": "nueva", "tunnel": "domain", "domain": "Nueva.ejemplo.com"}); status != http.StatusCreated || body["domain"] != "nueva.ejemplo.com" {
+		t.Errorf("got %d %v", status, body)
+	}
 	c.do("POST", "/api/instances", map[string]any{"name": "mia", "tunnel": "none"})
 	os.WriteFile(filepath.Join(instance.Dir("mia"), "server.properties"), []byte("server-port=25570\n"), 0644)
 	const settings, path = "/api/instances/mia/settings", "/api/instances/mia/domain"

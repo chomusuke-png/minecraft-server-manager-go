@@ -42,7 +42,9 @@ Deja `msm serve` corriendo en el puerto 8080 y en otra terminal corre `npm run d
 
 Los íconos propios están todos en `web/src/assets/icons.png`, un atlas de 45×45 con celdas de 9×9 puntos. Se puede editar con cualquier programa de pixel art: blanco sobre transparente, porque el color lo pone el panel.
 
-Para sumar uno, dibújalo en la siguiente celda libre y agrega su nombre a la lista de `web/src/components/PixelIcon.tsx`, en el mismo orden. Si se llena, agranda el atlas a 54×54, reacomoda las celdas y cambia `perSide`.
+Los dibujos de cada tipo de servidor están aparte, en `loaders.png`: son de 16×16 y a color, y sus nombres van en `LoaderIcon.tsx`.
+
+Para sumar uno al primero, dibújalo en la siguiente celda libre y agrega su nombre a la lista de `web/src/components/PixelIcon.tsx`, en el mismo orden. Si se llena, agranda el atlas a 54×54, reacomoda las celdas y cambia `perSide`.
 
 ## Antes de subir cambios
 

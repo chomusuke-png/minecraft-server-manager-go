@@ -192,6 +192,11 @@ export interface DomainRecord {
   port?: number
 }
 
+export interface DomainRecords {
+  port: number
+  records: DomainRecord[]
+}
+
 export interface DomainStep {
   state: 'ok' | 'missing' | 'wrong' | 'proxied' | 'stopped' | 'unknown'
   // lo que se encontro
@@ -471,8 +476,11 @@ export const api = {
 
   instances: () => request<Instance[]>('GET', '/api/instances'),
   instance: (name: string) => request<Instance>('GET', `/api/instances/${encode(name)}`),
-  createInstance: (name: string, ramGB: number, tunnel: string) =>
-    request<Instance>('POST', '/api/instances', { name, ramGB, tunnel }),
+  createInstance: (name: string, ramGB: number, tunnel: string, domain = '') =>
+    request<Instance>('POST', '/api/instances', { name, ramGB, tunnel, domain }),
+  // los de una instancia que todavia no existe
+  newDomainRecords: (domain: string, port: number) => request<DomainRecords>('GET', `/api/catalog/domain?domain=${encode(domain)}&port=${port}`),
+  checkNewDomain: (domain: string, port: number) => request<DomainCheck>('POST', `/api/catalog/domain/check?domain=${encode(domain)}&port=${port}`),
   deleteInstance: (name: string, confirm: string) =>
     request<void>('DELETE', `/api/instances/${encode(name)}`, { confirm }),
   updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; domain?: string; port?: number }) =>
@@ -538,7 +546,7 @@ export const api = {
   deleteFile: (name: string, path: string) => request<void>('DELETE', filesPath(name, '', path)),
   fileURL: (name: string, path: string) => filesPath(name, '/download', path),
 
-  domainRecords: (name: string) => request<{ port: number; records: DomainRecord[] }>('GET', `/api/instances/${encode(name)}/domain`),
+  domainRecords: (name: string) => request<DomainRecords>('GET', `/api/instances/${encode(name)}/domain`),
   checkDomain: (name: string) => request<DomainCheck>('POST', `/api/instances/${encode(name)}/domain/check`),
   backups: (name: string) => request<Backups>('GET', `/api/instances/${encode(name)}/backups`),
   backup: (name: string, id: string) => request<BackupManifest>('GET', `/api/instances/${encode(name)}/backups/${encode(id)}`),

@@ -514,7 +514,7 @@ function InstanceSettings({ instance, onSaved }: { instance: Instance; onSaved: 
     <>
       {can(instance, 'properties.edit') && <ServerBanner instance={instance} onSaved={onSaved} />}
       {(can(instance, 'instance.settings') || can(instance, 'instance.tunnel')) && <GeneralSettings instance={instance} onSaved={onSaved} />}
-      {can(instance, 'instance.tunnel') && instance.tunnel === 'domain' && instance.domain && <DomainPanel key={`${instance.domain}:${instance.port}`} instance={instance} />}
+      {can(instance, 'instance.tunnel') && instance.tunnel === 'domain' && instance.domain && <DomainPanel instance={instance} />}
       {can(instance, 'properties.edit') && <PropertiesTab instance={instance} />}
       {can(instance, 'instance.delete') && <DeleteInstance instance={instance} />}
     </>

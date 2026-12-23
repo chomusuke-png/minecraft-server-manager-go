@@ -109,6 +109,8 @@ func (s *Server) routes() {
 	handle("GET /api/catalog/loaders/{loader}/mc-versions/{mc}/versions", member, s.handleLoaderVersions)
 	handle("GET /api/catalog/arclight/{mc}/bases", member, s.handleArclightBases)
 	handle("GET /api/catalog/world-types", member, s.handleWorldTypes)
+	handle("GET /api/catalog/domain", admin, s.handleNewDomainRecords)
+	handle("POST /api/catalog/domain/check", admin, s.handleCheckNewDomain)
 	handle("GET /api/catalog/properties-defaults", admin, s.handleNewPropertiesDefaults)
 
 	handle("GET /api/instances", member, s.handleListInstances)

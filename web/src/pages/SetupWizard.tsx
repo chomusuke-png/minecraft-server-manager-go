@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Job, type PropertiesForm } from '../api'
+import { DomainGuide } from '../components/DomainPanel'
 import { JobBanner } from '../components/JobBanner'
 import { ServerFields } from '../components/ServerFields'
 import { useServerChoice } from '../components/useServerChoice'
@@ -10,11 +11,13 @@ import { setupDone } from '../components/helpers'
 import { ErrorAlert } from '../components/ui'
 import { useStream } from '../stream'
 
-type Step = 'instance' | 'server' | 'world' | 'review'
+type Step = 'instance' | 'server' | 'world' | 'domain' | 'review'
 type Phase = 'loading' | 'form' | 'installing' | 'done'
 
 // los mismos caracteres que rechaza instance.ValidateName
 const namePattern = /^[^\s/\\:]+$/
+// un nombre completo, como survival.midominio.com. el servidor lo revisa igual
+const domainPattern = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/i
 
 // stepsFor son los pasos que le faltan a una instancia. una nueva pasa por
 // todos; una que quedo a medias retoma desde lo que no tiene
@@ -36,8 +39,10 @@ export function SetupWizard() {
   const { name: resumeName } = useParams()
 
   const [instance, setInstance] = useState<Instance | null>(null)
-  const [steps, setSteps] = useState<Step[]>(stepsFor(null))
+  const [baseSteps, setSteps] = useState<Step[]>(stepsFor(null))
   const [stepIndex, setStepIndex] = useState(0)
+  // hasta que paso se llego: a esos se puede volver con un clic
+  const [reached, setReached] = useState(0)
   const [phase, setPhase] = useState<Phase>(resumeName ? 'loading' : 'form')
   const [job, setJob] = useState<Job | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -47,6 +52,7 @@ export function SetupWizard() {
   const [name, setName] = useState('')
   const [ram, setRam] = useState(0)
   const [tunnel, setTunnel] = useState('playit')
+  const [domain, setDomain] = useState('')
   const server = useServerChoice()
   const [world, setWorld] = useState<PropertiesForm | null>(null)
   const [worldTypes, setWorldTypes] = useState<string[]>([])
@@ -73,6 +79,7 @@ export function SetupWizard() {
         setWorld(defaults)
         setSteps(stepsFor(found))
         setStepIndex(0)
+        setReached(0)
         if (found.job?.state === 'running' && found.job.kind === 'install') {
           setJob(found.job)
           setPhase('installing')
@@ -103,6 +110,7 @@ export function SetupWizard() {
     const remaining = stepsFor(fresh)
     setSteps(remaining)
     setStepIndex(0)
+    setReached(0)
     setPhase('form')
   }
 
@@ -145,16 +153,20 @@ export function SetupWizard() {
     )
   }
 
+  // el dominio va despues del mundo, que es donde se elige el puerto
+  const steps = !instance && tunnel === 'domain' ? baseSteps.flatMap((item): Step[] => (item === 'review' ? ['domain', item] : [item])) : baseSteps
   const step = steps[stepIndex]
   const isLast = stepIndex === steps.length - 1
   const title = instance ? t('setup.titleResume', { name: instance.name }) : t('setup.title')
 
-  function validate(): string {
+  function validate(step: Step): string {
     if (step === 'instance') {
       if (!name.trim()) return t('setup.nameRequired')
       if (!namePattern.test(name.trim())) return t('create.nameHint')
     }
     if (step === 'server' && !server.loader) return t('setup.serverRequired')
+    if (step === 'server' && server.unsupportedMc) return t('setup.versionInvalid')
+    if (step === 'domain' && !domainPattern.test(domain.trim())) return t('setup.domainInvalid')
     if (step === 'world' && world) {
       if (!(world.maxPlayers >= 1)) return t('setup.maxPlayersInvalid')
       if (!(world.port >= 1 && world.port <= 65535)) return t('setup.portInvalid')
@@ -165,12 +177,38 @@ export function SetupWizard() {
 
   function next(event: FormEvent) {
     event.preventDefault()
-    const problem = validate()
-    setInvalid(problem)
-    if (problem) return
+    if (!isLast) {
+      goTo(stepIndex + 1)
+      return
+    }
+    // un cambio en un paso anterior pudo dejar mal otro: se revisan todos
+    if (passes(0, steps.length)) void submit()
+  }
+
+  // passes revisa los pasos de from a to, sin incluirlo, y se para en el primero
+  // que tenga un problema
+  function passes(from: number, to: number): boolean {
+    for (let index = from; index < to; index++) {
+      const problem = validate(steps[index])
+      if (problem) {
+        setStepIndex(index)
+        setInvalid(problem)
+        return false
+      }
+    }
+    setInvalid('')
     setError(null)
-    if (isLast) void submit()
-    else setStepIndex(stepIndex + 1)
+    return true
+  }
+
+  // goTo cambia de paso. para atras siempre se puede; para adelante, los de en
+  // medio tienen que estar bien
+  function goTo(index: number) {
+    if (index > stepIndex && !passes(stepIndex, index)) return
+    setInvalid('')
+    setError(null)
+    setStepIndex(index)
+    setReached((current) => Math.max(current, index))
   }
 
   // la URL pasa a la de la instancia creada, para que al recargar se retome
@@ -185,7 +223,7 @@ export function SetupWizard() {
     let current = instance
     try {
       if (!current) {
-        current = await api.createInstance(name.trim(), ram, tunnel)
+        current = await api.createInstance(name.trim(), ram, tunnel, tunnel === 'domain' ? domain.trim() : '')
         setInstance(current)
         createdHere.current = current.name
       }
@@ -209,10 +247,12 @@ export function SetupWizard() {
       setError(err)
       // el nombre esta tomado o no vale: se vuelve a ese paso
       if (err instanceof ApiError && err.code.startsWith('instance.') && !current) setStepIndex(0)
+      if (err instanceof ApiError && err.code.startsWith('settings.domain') && !current) setStepIndex(steps.indexOf('domain'))
       if (current && !instance) {
         // la instancia se creo pero lo demas fallo: ya no hay que crearla de nuevo
         setSteps(stepsFor(current))
         setStepIndex(Math.max(0, stepsFor(current).length - 1))
+        setReached(Math.max(0, stepsFor(current).length - 1))
         followURL(current.name)
       }
     } finally {
@@ -232,8 +272,10 @@ export function SetupWizard() {
       {phase === 'form' && (
         <ol className="stepper" aria-label={t('setup.steps')}>
           {steps.map((item, index) => (
-            <li key={item} className={index === stepIndex ? 'current' : index < stepIndex ? 'done' : undefined} aria-current={index === stepIndex ? 'step' : undefined}>
-              {index + 1}. {t(`setup.step.${item}`)}
+            <li key={item} className={index === stepIndex ? 'current' : index <= reached ? 'done' : undefined} aria-current={index === stepIndex ? 'step' : undefined}>
+              <button type="button" disabled={index > reached || index === stepIndex || submitting} onClick={() => goTo(index)}>
+                {index + 1}. {t(`setup.step.${item}`)}
+              </button>
             </li>
           ))}
         </ol>
@@ -272,10 +314,11 @@ export function SetupWizard() {
                   <select id="new-tunnel" className="field" value={tunnel} onChange={(e) => setTunnel(e.target.value)} aria-describedby="new-tunnel-hint">
                     <option value="playit">{t('tunnel.playit')}</option>
                     <option value="ngrok">{t('tunnel.ngrok')}</option>
+                    <option value="domain">{t('tunnel.domain')}</option>
                     <option value="none">{t('tunnel.none')}</option>
                   </select>
                   <span id="new-tunnel-hint" className="muted small">
-                    {t('create.tunnelHint')}
+                    {t(tunnel === 'domain' ? 'create.domainHint' : 'create.tunnelHint')}
                   </span>
                 </div>
               </div>
@@ -285,7 +328,9 @@ export function SetupWizard() {
 
             {step === 'world' && (world ? <WorldFields form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} /> : <p className="muted">{t('common.loading')}</p>)}
 
-            {step === 'review' && <Review instance={instance} name={name} ram={ram} tunnel={tunnel} steps={steps} server={server.choice} effectiveMc={server.effectiveMc} world={world} />}
+            {step === 'domain' && world && <DomainStep domain={domain} port={world.port} onChange={setDomain} />}
+
+            {step === 'review' && <Review domain={domain} instance={instance} name={name} ram={ram} tunnel={tunnel} steps={steps} server={server.choice} effectiveMc={server.effectiveMc} world={world} />}
             {step === 'review' && !instance?.eulaAccepted && (
               <label className="check">
                 <input type="checkbox" checked={eula} onChange={(e) => setEula(e.target.checked)} />
@@ -306,7 +351,7 @@ export function SetupWizard() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
               {stepIndex > 0 ? (
-                <button type="button" className="btn" onClick={() => setStepIndex(stepIndex - 1)}>
+                <button type="button" className="btn" onClick={() => goTo(stepIndex - 1)}>
                   {t('setup.back')}
                 </button>
               ) : (
@@ -340,7 +385,45 @@ export function SetupWizard() {
   )
 }
 
+// DomainStep pide el dominio y, cuando esta completo, muestra que registros crear
+function DomainStep({ domain, port, onChange }: { domain: string; port: number; onChange: (domain: string) => void }) {
+  const { t } = useTranslation()
+  const typed = domain.trim().toLowerCase()
+  // se espera a que termine de escribir, para no pedir los de cada letra
+  const [settled, setSettled] = useState(typed)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(typed), 600)
+    return () => clearTimeout(timer)
+  }, [typed])
+
+  return (
+    <>
+      <div className="form-row">
+        <label htmlFor="new-domain">{t('settings.domain')}</label>
+        <input
+          id="new-domain"
+          className="field"
+          value={domain}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="survival.midominio.com"
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus
+          aria-describedby="new-domain-hint"
+        />
+        <span id="new-domain-hint" className="muted small">
+          {t('settings.domainHint')}
+        </span>
+      </div>
+      {domainPattern.test(settled) && (
+        <DomainGuide key={`${settled}:${port}`} load={() => api.newDomainRecords(settled, port)} onCheck={() => api.checkNewDomain(settled, port)} />
+      )}
+    </>
+  )
+}
+
 function Review({
+  domain,
   instance,
   name,
   ram,
@@ -350,6 +433,7 @@ function Review({
   effectiveMc,
   world,
 }: {
+  domain: string
   instance: Instance | null
   name: string
   ram: number
@@ -379,6 +463,12 @@ function Review({
             {server.arclightBase ? ` · ${server.arclightBase}` : ''}
             {server.loaderVersion ? ` · ${server.loaderVersion}` : ''}
           </span>
+        </div>
+      )}
+      {steps.includes('domain') && (
+        <div className="kv review-row">
+          <span className="muted">{t('setup.step.domain')}</span>
+          <span>{domain.trim().toLowerCase()}</span>
         </div>
       )}
       {steps.includes('world') && world && (

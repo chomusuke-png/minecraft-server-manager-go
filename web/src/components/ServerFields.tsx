@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { LoaderIcon } from './LoaderIcon'
 import type { ServerChoiceState } from './useServerChoice'
 
 // ServerFields son los campos para elegir el servidor. con cards el tipo se
 // elige con tarjetas, como en el asistente; sin cards, con una lista
 export function ServerFields({ state, cards = false }: { state: ServerChoiceState; cards?: boolean }) {
   const { t } = useTranslation()
-  const { loaders, loader, setLoader, mcList, mcVersion, setMcVersion, bases, base, setBase, versions, loaderVersion, setLoaderVersion, loadingVersions } = state
+  const { loaders, loader, setLoader, mcList, mcVersion, setMcVersion, bases, base, setBase, versions, loaderVersion, setLoaderVersion, loadingVersions, unsupportedMc } = state
 
   const range = mcList && mcList.stable.length > 0 ? t('install.mcVersionRange', { oldest: mcList.stable[mcList.stable.length - 1], newest: mcList.stable[0] }) : ''
   const otherVersions = (versions?.known ?? []).filter((v) => v !== versions?.default && v !== versions?.latest).slice(0, 40)
@@ -23,6 +24,7 @@ export function ServerFields({ state, cards = false }: { state: ServerChoiceStat
               className="slot loader-card"
               onClick={() => setLoader(item.type)}
             >
+              <LoaderIcon type={item.type} />
               <span className="shadow">{item.label}</span>
               <span className="muted small">{t(`install.supports.${item.supports}`)}</span>
             </button>
@@ -63,6 +65,11 @@ export function ServerFields({ state, cards = false }: { state: ServerChoiceStat
           <span id="mc-version-hint" className="muted small">
             {t('install.mcVersionHint')}
           </span>
+          {unsupportedMc && (
+            <span className="small" role="status" style={{ color: 'var(--gold)' }}>
+              {t('install.mcVersionUnsupported', { loader: loaders.find((item) => item.type === loader)?.label ?? loader, version: mcVersion.trim() })}
+            </span>
+          )}
         </div>
 
         {loader === 'arclight' && bases.length > 0 && (
