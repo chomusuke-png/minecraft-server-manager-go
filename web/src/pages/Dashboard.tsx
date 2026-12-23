@@ -5,6 +5,7 @@ import { api, type Instance } from '../api'
 import { ErrorAlert, StatusBadge } from '../components/ui'
 import { displayState, formatBytes, isActive, loaderName, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
+import { CopyButton } from '../components/CopyButton'
 import { CrashNotice } from '../components/CrashNotice'
 import { PixelIcon } from '../components/PixelIcon'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
@@ -151,7 +152,6 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
   const navigate = useNavigate()
   const now = useNow()
   const [error, setError] = useState<unknown>(null)
-  const [copied, setCopied] = useState(false)
 
   const state = displayState(instance)
   const active = isActive(instance.status.state)
@@ -178,12 +178,6 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
     } catch (err) {
       setError(err)
     }
-  }
-
-  async function copy() {
-    await navigator.clipboard.writeText(address)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
   }
 
   return (
@@ -247,11 +241,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
             <span className="muted small">{t(`tunnel.${instance.tunnel}`)}</span>
             <span className="value mono-aqua">{address}</span>
           </div>
-          {copyable && (
-            <button type="button" className="btn btn-small" onClick={() => void copy()}>
-              {copied ? t('card.copied') : t('card.copy')}
-            </button>
-          )}
+          {copyable && <CopyButton text={address} />}
         </div>
 
         <ErrorAlert error={error} />

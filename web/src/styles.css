@@ -206,6 +206,11 @@ select.field { appearance: auto; }
 .bar > div { height: 100%; background: repeating-linear-gradient(90deg, #80ff20 0 18px, #3f8a10 18px 20px); }
 
 .address-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 12px; min-height: 48px; }
+.copy-button { display: flex; flex: none; padding: 8px; background: none; border: 0; color: var(--muted); cursor: pointer; }
+.copy-button .pixel-icon { filter: none; }
+.copy-button:hover { color: var(--text); }
+.copy-button[data-copied] { color: var(--green); }
+.copy-button:focus-visible { outline: 2px solid var(--yellow); }
 .address-row .value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .empty { padding: 32px; text-align: center; }

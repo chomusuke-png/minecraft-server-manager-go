@@ -7,7 +7,7 @@ const icons = [
   ...(['upload', 'download', 'restore', 'trash', 'pencil'] as const),
   ...(['folder', 'file', 'list', 'up', 'down'] as const),
   ...(['menu', 'close', 'broken', 'upload-file', 'search'] as const),
-  ...(['star'] as const),
+  ...(['star', 'copy', 'check'] as const),
 ]
 
 // cuantos entran por lado. el atlas es cuadrado
