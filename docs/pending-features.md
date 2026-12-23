@@ -44,6 +44,13 @@ Enterarse de lo que pasa en los servidores sin tener el panel abierto. Por etapa
 
 La dirección del webhook y el token del bot son secretos: quien los tenga puede escribir en el canal o manejar el bot. El panel no debe volver a mostrarlos después de guardarlos.
 
+## Integración con LuckPerms
+
+Igual que con [Chunky](web-panel.md#chunky): si un servidor lo tiene instalado, se maneja desde el panel.
+
+- Abrir su editor web.
+- Poner o quitar a un jugador de un grupo desde la pestaña Jugadores.
+
 ## Proxy con Velocity
 
 Unir varios servidores detrás de una sola dirección: se entra al proxy y se pasa de uno a otro con `/server`, sin desconectarse. Hace falta un solo puerto o túnel para todos.

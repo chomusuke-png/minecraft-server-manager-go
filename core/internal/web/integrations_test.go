@@ -1,0 +1,45 @@
+package web
+
+import (
+	"archive/zip"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/supervisor"
+)
+
+func TestIntegrations(t *testing.T) {
+	panel, fake, c := setup(t)
+	c.loginAsAdmin(panel)
+	c.do("POST", "/api/instances", map[string]any{"name": "mia"})
+	path := "/api/instances/mia/integrations/chunky"
+
+	if status, body := c.do("GET", path, nil); status != http.StatusConflict || errorCode(body) != codeIntegrationMissing {
+		t.Errorf("got %d %v", status, body)
+	}
+	if status, body := c.do("GET", "/api/instances/mia/integrations/nada", nil); status != http.StatusNotFound || errorCode(body) != codeIntegrationNotFound {
+		t.Errorf("got %d %v", status, body)
+	}
+
+	os.MkdirAll(filepath.Join(instance.Dir("mia"), "plugins"), 0755)
+	file, _ := os.Create(filepath.Join(instance.Dir("mia"), "plugins", "Chunky.jar"))
+	jar := zip.NewWriter(file)
+	entry, _ := jar.Create("plugin.yml")
+	entry.Write([]byte("name: Chunky\n"))
+	jar.Close()
+	file.Close()
+
+	fake.setState("mia", supervisor.StateRunning)
+	if status, body := c.do("GET", path, nil); status != http.StatusOK || body["running"] != true || len(body["worlds"].([]any)) != 3 {
+		t.Errorf("got %d %v", status, body)
+	}
+	if status, body := c.do("POST", path+"/nada", map[string]any{"world": "world"}); status != http.StatusBadRequest {
+		t.Errorf("got %d %v", status, body)
+	}
+	if _, body := c.do("GET", "/api/instances/mia/addons", nil); body["integrations"].(map[string]any)["Chunky.jar"] != "chunky" {
+		t.Errorf("got %v", body)
+	}
+}

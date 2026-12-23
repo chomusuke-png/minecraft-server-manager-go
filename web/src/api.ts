@@ -301,6 +301,8 @@ export interface Addons {
   mods: Addon[]
   // si se pueden buscar plugins para esta instancia
   pluginSearch: boolean
+  // que integracion usa cada .jar
+  integrations: Record<string, string>
 }
 
 export interface PluginHit {
@@ -591,6 +593,10 @@ export const api = {
   updateProperties: (name: string, changes: Record<string, string>) =>
     request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
   players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
+  // que devuelve cada una lo sabe su ventana
+  integration: <T>(name: string, id: string) => request<T>('GET', `/api/instances/${encode(name)}/integrations/${encode(id)}`),
+  runIntegration: <T>(name: string, id: string, action: string, input: object) =>
+    request<T>('POST', `/api/instances/${encode(name)}/integrations/${encode(id)}/${encode(action)}`, input),
   playerStats: (name: string) => request<{ players: PlayerSummary[] }>('GET', `/api/instances/${encode(name)}/stats`),
   playerDetail: (name: string, uuid: string) => request<PlayerDetail>('GET', `/api/instances/${encode(name)}/stats/${encode(uuid)}`),
   playerHeadURL: (name: string, player: string) => `/api/instances/${encode(name)}/players/${encode(player)}/head`,

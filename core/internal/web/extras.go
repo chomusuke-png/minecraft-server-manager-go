@@ -77,6 +77,8 @@ type addonsView struct {
 	Mods    []mods.Addon `json:"mods"`
 	// si se pueden buscar plugins para esta instancia
 	PluginSearch bool `json:"pluginSearch"`
+	// que integracion usa cada .jar
+	Integrations map[string]string `json:"integrations"`
 }
 
 func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +93,7 @@ func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
 	}
 	view := addonsView{Kinds: mods.KindsFor(loader), Plugins: []addonView{}, Mods: []mods.Addon{}}
 	view.PluginSearch = canSearchPlugins(summary.Meta)
+	view.Integrations = s.integrationJars(summary.Dir)
 	if view.Kinds == nil {
 		view.Kinds = []mods.Kind{}
 	}

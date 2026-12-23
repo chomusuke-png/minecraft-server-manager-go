@@ -8,6 +8,8 @@ import { PluginSearch } from '../components/PluginSearch'
 import { PluginVersions } from '../components/PluginVersions'
 import { ErrorAlert } from '../components/ui'
 import { useFileDrop } from '../components/useFileDrop'
+import { integrationWindows } from '../integrations'
+import { can } from '../session'
 import { AddonBulk } from './AddonBulk'
 
 // AddonsTab maneja plugins y mods. subir se puede con el servidor andando
@@ -19,8 +21,11 @@ export function AddonsTab({ instance }: { instance: Instance }) {
   // lo que se busca, o null si el buscador esta cerrado
   const [searching, setSearching] = useState<string | null>(null)
   const [changing, setChanging] = useState<PluginAddon | null>(null)
+  // el ID de la integracion que tiene la ventana abierta
+  const [integration, setIntegration] = useState<string | null>(null)
   const closeSearch = useCallback(() => setSearching(null), [])
   const closeVersions = useCallback(() => setChanging(null), [])
+  const closeIntegration = useCallback(() => setIntegration(null), [])
   const locked = isActive(instance.status.state) || instance.job?.state === 'running'
 
   const load = useCallback(() => api.addons(instance.name).then(setAddons, setError), [instance.name])
@@ -37,6 +42,8 @@ export function AddonsTab({ instance }: { instance: Instance }) {
     )
   }
 
+  const IntegrationWindow = integration ? integrationWindows[integration] : undefined
+
   return (
     <>
       <ErrorAlert error={error} />
@@ -51,11 +58,15 @@ export function AddonsTab({ instance }: { instance: Instance }) {
           onChange={setAddons}
           onError={setError}
           onReload={load}
+          // usarlas equivale a mandar comandos
+          integrations={can(instance, 'console.send') ? addons.integrations : {}}
+          onIntegration={setIntegration}
           onSearch={kind === 'plugins' && addons.pluginSearch ? () => setSearching('') : undefined}
           // sin saber de donde salio, se busca por su nombre
           onVersion={kind === 'plugins' && addons.pluginSearch ? (plugin) => (plugin.origin ? setChanging(plugin) : setSearching(plugin.title ?? '')) : undefined}
         />
       ))}
+      {IntegrationWindow && <IntegrationWindow instance={instance} onClose={closeIntegration} />}
       {searching !== null && <PluginSearch instance={instance} initial={searching} onInstalled={load} onClose={closeSearch} />}
       {changing?.origin && (
         <PluginVersions
@@ -78,6 +89,8 @@ function AddonList({
   onChange,
   onError,
   onReload,
+  integrations,
+  onIntegration,
   onSearch,
   onVersion,
 }: {
@@ -88,6 +101,8 @@ function AddonList({
   onChange: (addons: Addons) => void
   onError: (error: unknown) => void
   onReload: () => Promise<void>
+  integrations: Record<string, string>
+  onIntegration: (id: string) => void
   onSearch?: () => void
   onVersion?: (plugin: PluginAddon) => void
 }) {
@@ -206,6 +221,16 @@ function AddonList({
                   {addon.enabled ? t('addons.enabled') : t('addons.disabled')}
                 </span>
                 <span className="muted small">{formatBytes(addon.size, i18n.language)}</span>
+                {integrationWindows[integrations[addon.name]] && (
+                  <button
+                    type="button"
+                    className="btn btn-green btn-small"
+                    aria-label={t('integration.openName', { name: t(`integration.${integrations[addon.name]}.title`) })}
+                    onClick={() => onIntegration(integrations[addon.name])}
+                  >
+                    {t('integration.open')}
+                  </button>
+                )}
                 {onVersion && addon.version && (
                   <button
                     type="button"

@@ -406,6 +406,10 @@ select.field { appearance: auto; }
 .stats-groups .kv > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .stats-groups .kv > :last-child { flex: none; }
 .stats-groups h3 { margin: 0; font-size: 15px; }
+.chunky-task { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+.chunky-task .kv > :last-child { flex: none; }
+.chunky-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.chunky-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
 .backup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 12px; }
 .backup-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .backup-note { color: var(--yellow); }

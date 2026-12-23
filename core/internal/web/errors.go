@@ -9,6 +9,7 @@ import (
 	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/integration/chunky"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -61,7 +62,7 @@ var webCodes = []string{
 	codePluginStopFirst, codePluginOldVersion,
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
-	codeDomainFailed, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
+	codeDomainFailed, codeIntegrationNotFound, codeIntegrationMissing, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 }
 
 // apiError es como viaja un error en las respuestas: el codigo y los datos
@@ -109,6 +110,9 @@ var statusFor = map[string]int{
 	codePluginSearchFailed:           http.StatusBadGateway,
 	codePlayerNoHead:                 http.StatusNotFound,
 	codePlayerNoStats:                http.StatusNotFound,
+	codeIntegrationNotFound:          http.StatusNotFound,
+	codeIntegrationMissing:           http.StatusConflict,
+	chunky.CodeNoAnswer:              http.StatusBadGateway,
 	codeDomainFailed:                 http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,

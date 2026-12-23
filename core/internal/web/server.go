@@ -13,6 +13,7 @@ import (
 	"minecraft-manager/internal/domain"
 	"minecraft-manager/internal/hangar"
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/modrinth"
 	"minecraft-manager/internal/spiget"
 	"minecraft-manager/internal/supervisor"
@@ -41,11 +42,12 @@ type Server struct {
 	hub     *hub
 	ops     operations
 	// donde se buscan los plugins
-	spiget   *spiget.Client
-	hangar   *hangar.Client
-	modrinth *modrinth.Client
-	domains  *domain.Client
-	mux      *http.ServeMux
+	spiget       *spiget.Client
+	hangar       *hangar.Client
+	modrinth     *modrinth.Client
+	domains      *domain.Client
+	integrations []integration.Integration
+	mux          *http.ServeMux
 	// donde quedan las texturas de Minecraft para el fondo del panel
 	texturesDir string
 	// quien puede usar cada ruta, para los tests
@@ -64,7 +66,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 		return nil, err
 	}
 
-	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), domains: domain.New(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
+	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), domains: domain.New(), integrations: newIntegrations(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
 	s.hub = newHub(servers)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.routes()
@@ -135,6 +137,9 @@ func (s *Server) routes() {
 	handle("DELETE /api/instances/{name}/icon", on(permProperties), s.handleDeleteIcon)
 	handle("GET /api/instances/{name}/size", on(permStats), s.handleSize)
 	handle("GET /api/instances/{name}/world", on(permStats), s.handleWorld)
+	// las integraciones mandan comandos al servidor
+	handle("GET /api/instances/{name}/integrations/{integration}", on(permConsoleSend), s.handleIntegrationState)
+	handle("POST /api/instances/{name}/integrations/{integration}/{action}", on(permConsoleSend), s.handleIntegrationAction)
 	handle("GET /api/instances/{name}/stats", on(permStats), s.handleListStats)
 	handle("GET /api/instances/{name}/stats/{player}", on(permStats), s.handleGetStats)
 	handle("GET /api/instances/{name}/events", on(permStats), s.handleEvents)

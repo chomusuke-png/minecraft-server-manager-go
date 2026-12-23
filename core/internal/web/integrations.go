@@ -1,0 +1,91 @@
+package web
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/integration"
+	"minecraft-manager/internal/integration/chunky"
+)
+
+const (
+	codeIntegrationNotFound = "integration.not_found"
+	codeIntegrationMissing  = "integration.missing"
+)
+
+// newIntegrations son las que trae el programa, en el orden del panel
+func newIntegrations() []integration.Integration {
+	return []integration.Integration{chunky.New()}
+}
+
+func (s *Server) findIntegration(id string) (integration.Integration, error) {
+	for _, found := range s.integrations {
+		if found.ID() == id {
+			return found, nil
+		}
+	}
+	return nil, i18n.NewError(codeIntegrationNotFound, nil)
+}
+
+// integrationJars dice que integracion usa cada .jar de una instancia
+func (s *Server) integrationJars(dir string) map[string]string {
+	jars := map[string]string{}
+	for _, item := range s.integrations {
+		if jar := item.Jar(dir); jar != "" {
+			jars[jar] = item.ID()
+		}
+	}
+	return jars
+}
+
+// integrationTarget busca la integracion y la instancia, y comprueba que se pueda
+// usar ahi
+func (s *Server) integrationTarget(r *http.Request) (integration.Integration, integration.Target, error) {
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		return nil, integration.Target{}, err
+	}
+	found, err := s.findIntegration(r.PathValue("integration"))
+	if err != nil {
+		return nil, integration.Target{}, err
+	}
+	if found.Jar(summary.Dir) == "" {
+		return nil, integration.Target{}, i18n.NewError(codeIntegrationMissing, nil)
+	}
+	return found, integration.Target{Name: summary.Name, Dir: summary.Dir, Servers: s.servers}, nil
+}
+
+func (s *Server) handleIntegrationState(w http.ResponseWriter, r *http.Request) {
+	found, target, err := s.integrationTarget(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	state, err := found.State(target)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, state)
+}
+
+func (s *Server) handleIntegrationAction(w http.ResponseWriter, r *http.Request) {
+	found, target, err := s.integrationTarget(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var input json.RawMessage
+	if err := readOptionalJSON(w, r, &input); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	answer, err := found.Run(target, r.PathValue("action"), input)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, answer)
+}

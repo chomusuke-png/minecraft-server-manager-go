@@ -352,3 +352,13 @@ func MayHaveWorked(serverDir, jarName string) bool {
 	jar := readJarInfo(filepath.Join(serverDir, string(KindMods), jarName))
 	return slices.ContainsFunc(jarKeys(jar), func(key string) bool { return slices.Contains(keys, key) })
 }
+
+// EnabledMod es el .jar activo del mod con ese ID, vacio si no esta
+func EnabledMod(serverDir, id string) string {
+	for _, jar := range enabledJars(serverDir) {
+		if slices.Contains(jar.ids, id) {
+			return jar.name
+		}
+	}
+	return ""
+}

@@ -49,6 +49,10 @@ En Paper y Arclight también hay un buscador de plugins, con una pestaña por si
 
 La versión de un plugin ya instalado se cambia con el servidor detenido. Los que solo se descargan desde el sitio de su autor hay que bajarlos de ahí y subirlos.
 
+### Chunky
+
+Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.
+
 ## Usuarios y permisos
 
 Un administrador puede todo. Desde **Usuarios** arma los roles y crea las demás cuentas, con una contraseña temporal que cada persona cambia al entrar.
@@ -60,7 +64,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Iniciar, Detener, Reiniciar | Van por separado. |
 | Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
-| Mandar comandos | Incluye dar y quitar OP, y leer la consola. |
+| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky). |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |
