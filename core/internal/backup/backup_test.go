@@ -167,6 +167,17 @@ func codeOf(err error) string {
 	return ""
 }
 
+func TestExcessOnlyTakesOldAutomaticCopies(t *testing.T) {
+	copies := []Copy{
+		{ID: "a", Kind: KindScheduled}, {ID: "b", Kind: KindManual}, {ID: "c", Kind: KindBeforeInstall},
+		{ID: "d", Kind: KindScheduled}, {ID: "e", Kind: KindScheduled, Pinned: true}, {ID: "f", Kind: KindScheduled},
+		{ID: "g", Kind: KindManual}, {ID: "h", Kind: KindBeforeInstall}, {ID: "i"},
+	}
+	if got := excess(copies, 1); !slices.Equal(got, []string{"d", "f", "h"}) {
+		t.Errorf("got %v", got)
+	}
+}
+
 // TestWithRestic usa el restic de verdad: lo baja, o usa el de MSM_TEST_RESTIC
 // si es una ruta
 func TestWithRestic(t *testing.T) {
@@ -297,6 +308,41 @@ func TestWithRestic(t *testing.T) {
 	}
 	if read(dir, "world/region/r.9.9.mca") != "nuevo" || read(dir, "plugins/otro.jar") != "x" {
 		t.Error("deberia volver a como estaba antes de restaurar")
+	}
+
+	// la automatica se borra sola al hacer otra, salvo que este fijada
+	if changed, err := store.Changed(dir); err != nil || changed {
+		// lo restaurado conserva sus fechas, y no hay nada mas nuevo
+		t.Errorf("no cambio nada: %v (%v)", changed, err)
+	}
+	write(t, dir, "world/region/r.9.9.mca", "mas nuevo")
+	if changed, err := store.Changed(dir); err != nil || !changed {
+		t.Errorf("cambio un archivo: %v (%v)", changed, err)
+	}
+	if copies, err = store.List(); err != nil || len(copies) != 3 {
+		t.Fatalf("got %+v (%v)", copies, err)
+	}
+	size := copies[1].Size
+	if err := store.Pin(copies[1].ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Clean(1); err != nil {
+		t.Fatal(err)
+	}
+	if copies, err = store.List(); err != nil || len(copies) != 3 || !copies[1].Pinned || copies[1].Size != size || copies[1].Kind != KindBeforeRestore {
+		t.Fatalf("la fijada se queda: %+v (%v)", copies, err)
+	}
+	if err := store.Pin(copies[1].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Create(dir, CreateOptions{Kind: KindBeforeRestore}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Clean(1); err != nil {
+		t.Fatal(err)
+	}
+	if copies, err = store.List(); err != nil || len(copies) != 2 || copies[1].ID != first {
+		t.Fatalf("queda la ultima y la hecha a mano: %+v (%v)", copies, err)
 	}
 
 	if err := store.Delete(first); err != nil {

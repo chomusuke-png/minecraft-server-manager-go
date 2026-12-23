@@ -7,13 +7,15 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"minecraft-manager/internal/schedule"
 )
 
 // las carpetas y archivos propios que se usan mientras se restaura
 const workPrefix = ".msm-"
 
 // lo que no hace falta guardar: registros, y lo que esta atado a este arranque
-var neverCopied = []string{"logs", "crash-reports", "debug", "instance.lock", "msm_crash.json", "ngrok.yml", "ngrok.log"}
+var neverCopied = []string{"logs", "crash-reports", "debug", "instance.lock", "msm_crash.json", "ngrok.yml", "ngrok.log", schedule.FileName, schedule.FileName + ".tmp"}
 
 // lo que vuelve a dejar el instalador del servidor
 var reinstalled = []string{"libraries", "versions", "cache", "bundler", ".fabric", ".quilt", ".mixin.out"}
@@ -87,8 +89,13 @@ func (c Copy) tags() []string {
 	add("loader", c.LoaderType)
 	add("mc", c.MCVersion)
 	add("version", c.LoaderVersion)
+	if c.Pinned {
+		tags = append(tags, "--tag", pinnedTag)
+	}
 	return tags
 }
+
+const pinnedTag = "pinned=1"
 
 func skippedTags(skipped []string) []string {
 	var tags []string
@@ -116,6 +123,8 @@ func (c *Copy) applyTags(tags []string) {
 			c.MCVersion = value
 		case "version":
 			c.LoaderVersion = value
+		case "pinned":
+			c.Pinned = true
 		case "skipped":
 			c.Skipped = append(c.Skipped, value)
 		}

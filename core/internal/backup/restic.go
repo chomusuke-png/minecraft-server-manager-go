@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,7 +38,14 @@ const (
 	KindManual Kind = "manual"
 	// la que se hace sola antes de restaurar otra
 	KindBeforeRestore Kind = "before-restore"
+	// la que se hace sola antes de instalar otro servidor
+	KindBeforeInstall Kind = "before-install"
+	// la de una tarea programada
+	KindScheduled Kind = "scheduled"
 )
+
+// automatic son las que Clean puede borrar
+var automatic = []Kind{KindBeforeRestore, KindBeforeInstall, KindScheduled}
 
 // Copy es una copia guardada
 type Copy struct {
@@ -45,6 +53,8 @@ type Copy struct {
 	Time time.Time `json:"time"`
 	Kind Kind      `json:"kind"`
 	Note string    `json:"note,omitempty"`
+	// Clean no la borra
+	Pinned bool `json:"pinned,omitempty"`
 	// el servidor que tenia la instancia
 	LoaderType    string `json:"loaderType,omitempty"`
 	MCVersion     string `json:"mcVersion,omitempty"`
@@ -163,11 +173,101 @@ func (s Store) Delete(id string) error {
 	return s.forget(id)
 }
 
-func (s Store) forget(id string) error {
+func (s Store) forget(ids ...string) error {
 	s.unlock()
-	_, err := s.run(context.Background(), runOptions{}, "forget", id, "--prune")
+	_, err := s.run(context.Background(), runOptions{}, append([]string{"forget", "--prune"}, ids...)...)
 	return err
 }
+
+// Pin fija una copia para que Clean no la borre, o la suelta. restic la vuelve a
+// guardar con otro ID
+func (s Store) Pin(id string, pinned bool) error {
+	found, err := s.find(id)
+	if err != nil || found.Pinned == pinned {
+		return err
+	}
+	change := "--remove"
+	if pinned {
+		change = "--add"
+	}
+	s.unlock()
+	_, err = s.run(context.Background(), runOptions{}, "tag", change, pinnedTag, id)
+	return err
+}
+
+// Clean borra las copias automaticas que sobran: quedan las ultimas keep de cada
+// tipo. las hechas a mano y las fijadas no se tocan. con keep 0 no borra nada
+func (s Store) Clean(keep int) error {
+	if keep <= 0 {
+		return nil
+	}
+	copies, err := s.List()
+	if err != nil {
+		return err
+	}
+	if ids := excess(copies, keep); len(ids) > 0 {
+		return s.forget(ids...)
+	}
+	return nil
+}
+
+// excess son las que borra Clean. copies viene con la mas nueva primero
+func excess(copies []Copy, keep int) []string {
+	var ids []string
+	seen := map[Kind]int{}
+	for _, each := range copies {
+		if each.Pinned || !slices.Contains(automatic, each.Kind) {
+			continue
+		}
+		if seen[each.Kind]++; seen[each.Kind] > keep {
+			ids = append(ids, each.ID)
+		}
+	}
+	return ids
+}
+
+// Changed dice si algun archivo de la instancia es mas nuevo que la ultima
+// copia. sirve con el servidor detenido
+func (s Store) Changed(dir string) (bool, error) {
+	copies, err := s.List()
+	if err != nil || len(copies) == 0 {
+		return true, err
+	}
+	manifest, err := describe(dir)
+	if err != nil {
+		return true, err
+	}
+	latest := copies[0]
+	if latest.LoaderType != manifest.LoaderType || latest.MCVersion != manifest.MCVersion || latest.LoaderVersion != manifest.LoaderVersion {
+		return true, nil
+	}
+	names, err := topLevel(dir, s.JarName, manifest.LoaderType != "")
+	if err != nil {
+		return true, err
+	}
+	for _, name := range names {
+		err := filepath.WalkDir(filepath.Join(dir, name), func(_ string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			// borrar algo cambia la fecha de su carpeta
+			info, err := entry.Info()
+			if err == nil && info.ModTime().After(latest.Time) {
+				return errChanged
+			}
+			return err
+		})
+		if errors.Is(err, errChanged) {
+			return true, nil
+		}
+		if err != nil {
+			return true, err
+		}
+	}
+	return false, nil
+}
+
+var errChanged = errors.New("cambio")
 
 // unlock saca los bloqueos que dejo un restic que se corto a la mitad
 func (s Store) unlock() {
