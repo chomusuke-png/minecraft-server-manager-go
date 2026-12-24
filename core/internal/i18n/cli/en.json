@@ -1,6 +1,11 @@
 {
     "Hangar devolvió una descarga que no se puede verificar: %s": "Hangar returned a download that cannot be verified: %s",
     "Uso: msm passwd <usuario>": "Usage: msm passwd <user>",
+    "el release %s no trae el checksum de '%s'": "release %s does not include the checksum of '%s'",
+    "La versión %s no pudo abrir: se vuelve a la %s.": "Version %s could not open: going back to %s.",
+    "No se pudo anotar el fallo: %v": "The failure could not be saved: %v",
+    "No se pudo volver a abrir el panel: %v": "The panel could not be opened again: %v",
+    "No se pudo volver a la versión anterior: %v": "Could not go back to the previous version: %v",
     "No se pudo cambiar la contraseña: %v": "The password could not be changed: %v",
     "Contraseña temporal de %s: %s": "Temporary password for %s: %s",
     "El panel le va a pedir que la cambie al entrar, y sus sesiones abiertas se cerraron.": "The panel will ask to change it on login, and its open sessions were closed.",

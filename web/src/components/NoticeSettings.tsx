@@ -6,7 +6,7 @@ import { useSession } from '../session'
 export function NoticeSettings() {
   const { t } = useTranslation()
   const { admin } = useSession()
-  const kinds = noticeKinds.filter(({ kind }) => admin || kind !== 'disk')
+  const kinds = noticeKinds.filter(({ kind }) => admin || !['disk', 'update'].includes(kind))
   const read = () => kinds.map(({ kind }) => kind).filter(noticeOn)
   const [on, setOn] = useState<string[]>(read)
 

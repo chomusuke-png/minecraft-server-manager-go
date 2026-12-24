@@ -28,6 +28,8 @@ type Job struct {
 }
 
 type JobProgress struct {
+	// en que va una actualizacion, que no es solo una descarga
+	Step  string `json:"step,omitempty"`
 	File  string `json:"file"`
 	Read  int64  `json:"read"`
 	Total int64  `json:"total"`
@@ -42,6 +44,7 @@ type jobs struct {
 	byID    map[string]*Job
 	running map[string]string
 	notify  func(Job)
+	frozen  bool
 }
 
 func newJobs(notify func(Job)) *jobs {
@@ -50,6 +53,10 @@ func newJobs(notify func(Job)) *jobs {
 
 func (j *jobs) start(instance, kind, language string, work func(report func(JobProgress)) error) (Job, error) {
 	j.mu.Lock()
+	if j.frozen {
+		j.mu.Unlock()
+		return Job{}, i18n.NewError(codeUpdateRunning, nil)
+	}
 	if _, busy := j.running[instance]; busy {
 		j.mu.Unlock()
 		return Job{}, i18n.NewError(codeInstanceBusy, i18n.Params{"name": instance})
@@ -66,7 +73,8 @@ func (j *jobs) start(instance, kind, language string, work func(report func(JobP
 	report := func(progress JobProgress) {
 		j.mu.Lock()
 		complete := progress.Total > 0 && progress.Read >= progress.Total
-		if !complete && time.Since(lastReport) < reportEvery {
+		sameStep := job.Progress != nil && job.Progress.Step == progress.Step
+		if !complete && sameStep && time.Since(lastReport) < reportEvery {
 			j.mu.Unlock()
 			return
 		}
@@ -98,6 +106,26 @@ func (j *jobs) start(instance, kind, language string, work func(report func(JobP
 		j.notify(snapshot)
 	}()
 	return snapshot, nil
+}
+
+// freeze no deja empezar otra tarea. da falso si hay alguna en curso ademas de la
+// de own
+func (j *jobs) freeze(own string) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for instance := range j.running {
+		if instance != own {
+			return false
+		}
+	}
+	j.frozen = true
+	return true
+}
+
+func (j *jobs) thaw() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.frozen = false
 }
 
 func (j *jobs) get(id string) (Job, bool) {

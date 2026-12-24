@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Me, UpdateInfo } from './api'
+import type { Me } from './api'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
 import { Notices } from './components/Notices'
 import { PixelIcon } from './components/PixelIcon'
 import { ErrorAlert } from './components/ui'
+import { useUpdate } from './components/useUpdate'
 import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
@@ -88,16 +89,14 @@ function ErrorScreen({ error, onRetry }: { error: unknown; onRetry: () => void }
 function Shell({ onLogout }: { onLogout: () => void }) {
   const { t } = useTranslation()
   const { username, admin, version } = useSession()
-  const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const update = useUpdate(admin)
+  // si se cerro el aviso, desde el menu se vuelve a ver
+  const [updateAsked, setUpdateAsked] = useState(false)
   // solo cuenta en pantallas angostas: en las demas el menu esta siempre a la vista
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
   // las instancias y el asistente cuelgan de Servidores, aunque su ruta no
   const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
-
-  useEffect(() => {
-    if (admin) api.updateInfo().then(setUpdate, () => undefined)
-  }, [admin])
 
   async function logout() {
     await api.logout().catch(() => undefined)
@@ -146,10 +145,18 @@ function Shell({ onLogout }: { onLogout: () => void }) {
               {t('nav.logout')}
             </button>
             <span className="muted small">{version}</span>
-            {update?.newer && (
-              <a className="small" style={{ color: 'var(--yellow)' }} href={update.url} target="_blank" rel="noreferrer">
-                {t('update.available', { latest: update.latest })} · {t('update.download')}
-              </a>
+            {update.info?.newer && (
+              <button
+                type="button"
+                className="link small"
+                style={{ color: 'var(--yellow)' }}
+                onClick={() => {
+                  setUpdateAsked(true)
+                  setMenuOpen(false)
+                }}
+              >
+                {t('update.available', { latest: update.info.latest })}
+              </button>
             )}
           </div>
         </div>
@@ -165,7 +172,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <Notices />
+      <Notices update={update} updateAsked={updateAsked} onUpdateAnswered={() => setUpdateAsked(false)} />
     </div>
   )
 }

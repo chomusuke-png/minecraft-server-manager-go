@@ -50,6 +50,20 @@ Se recuperan el loader, las versiones y el comando de arranque. Si hay más de u
 
 ## Actualizaciones del programa
 
-Al arrancar se busca una versión nueva en los [Releases](https://github.com/chomusuke-png/BlockMachineSM/releases). El menú pregunta antes de instalarla: descarga el binario, comprueba su checksum y reemplaza el actual, que queda al lado como `.old`. Después hay que reiniciar el programa. El panel solo avisa.
+Al abrirse, y cada hora en el panel, busca si hay una versión nueva en GitHub. Nunca se instala sola: siempre pregunta.
+
+En el panel sale una notificación a los administradores, con un botón para actualizar. Entonces:
+
+1. Descarga la versión nueva y comprueba su checksum. Si algo falla aquí, todo sigue como estaba.
+2. Si hay una instalación o una copia en curso, espera a que termine.
+3. Si hay jugadores conectados, les avisa en el chat un minuto antes.
+4. Detiene los servidores guardando los mundos, cambia el programa y lo vuelve a abrir con las mismas opciones.
+5. Enciende los servidores que estaban encendidos, y la página se recarga sola.
+
+Si la versión nueva no llega a abrir, vuelve sola a la anterior y lo dice. La versión reemplazada queda al lado como `.old`.
+
+Si el panel no puede escribir en su carpeta, el botón no aparece y hay que bajarla de GitHub.
+
+En el menú de consola pregunta al empezar, y después hay que volver a abrirlo.
 
 Se apaga con `disable_update_check`. Una build compilada a mano sin versión nunca busca actualizaciones.

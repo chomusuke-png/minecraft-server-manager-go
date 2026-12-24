@@ -4,13 +4,12 @@
 
 El menú de consola se quedó atrás: no tiene backups, tareas, buscador de plugins, jugadores ni roles, y tiene su propia forma de ejecutar los servidores. Para poder quitarlo:
 
-1. Un botón **Actualizar** en el panel. Hoy solo avisa que hay una versión nueva, y se instala desde el menú.
-2. Que el programa sin argumentos, o con doble clic, abra el panel y el navegador. El menú queda en `msm menu`, con un aviso de que se va.
-3. Quitar el menú y dejar los comandos sueltos: `msm serve` y `msm passwd`. Rompe lo que alguien puede estar usando, así que va en una versión 4.0.0.
+1. Que el programa sin argumentos, o con doble clic, abra el panel y el navegador. El menú queda en `msm menu`, con un aviso de que se va.
+2. Quitar el menú y dejar los comandos sueltos: `msm serve` y `msm passwd`. Rompe lo que alguien puede estar usando, así que va en una versión 4.0.0.
 
 ## Prender con la máquina
 
-Conviene hacerlo después de los dos primeros pasos de [arriba](#dejar-el-panel-como-lo-principal). Son dos opciones:
+Conviene hacerlo después del primer paso de [arriba](#dejar-el-panel-como-lo-principal). Son dos opciones:
 
 - En los ajustes generales, abrir el panel al encender el equipo. En Windows, al iniciar sesión, sin permisos de administrador ni una ventana abierta. En Linux, un servicio de systemd.
 - En los ajustes de cada servidor, encenderlo junto con el panel.

@@ -16,6 +16,7 @@ import (
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/playit"
+	"minecraft-manager/internal/relaunch"
 	"minecraft-manager/internal/supervisor"
 )
 
@@ -68,6 +69,9 @@ func Run(cfg *config.Config, version string, args []string) error {
 		logx.Info("Todavía no hay administrador. Ábrelo en el navegador y usa este código para crearlo: %s", token)
 	}
 
+	if state, updated := relaunch.Opened(); updated {
+		panel.resume(state)
+	}
 	tasks, stopTasks := context.WithCancel(context.Background())
 	defer stopTasks()
 	go panel.RunTasks(tasks)
@@ -90,7 +94,11 @@ func Run(cfg *config.Config, version string, args []string) error {
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(signals)
 
+	restarting := false
 	select {
+	case <-panel.restart:
+		restarting = true
+	case <-relaunch.ParentGone():
 	case err := <-serveErr:
 		if !errors.Is(err, http.ErrServerClosed) {
 			sup.StopAll(shutdownTimeout)
@@ -109,6 +117,9 @@ func Run(cfg *config.Config, version string, args []string) error {
 	defer cancel()
 	// los streams abiertos no terminan solos: se cortan al vencer el contexto
 	_ = httpServer.Shutdown(ctx)
+	if restarting {
+		return relaunch.Err
+	}
 	logx.Success("Panel cerrado.")
 	return nil
 }

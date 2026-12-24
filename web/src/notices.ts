@@ -3,6 +3,7 @@ import { integrations } from './integrations'
 export const noticeKinds: { kind: string; label: string }[] = [
   ...['started', 'crashed', 'install', 'backup', 'tasks'].map((kind) => ({ kind, label: `notices.kind.${kind}` })),
   ...Object.entries(integrations).flatMap(([id, item]) => (item?.notice ? [{ kind: id, label: `${id}.notice.setting` }] : [])),
+  { kind: 'update', label: 'notices.kind.update' },
   { kind: 'disk', label: 'notices.kind.disk' },
 ]
 

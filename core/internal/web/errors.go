@@ -46,6 +46,10 @@ const (
 	codeIconInvalid            = "icon.invalid"
 	codeAddonBulkFailed        = "addon.bulk_failed"
 	codeTaskNotFound           = "task.not_found"
+	codeUpdateRunning          = "update.running"
+	codeUpdateUnavailable      = "update.unavailable"
+	codeUpdateFailed           = "update.failed"
+	codeUpdateBusy             = "update.busy"
 )
 
 var webCodes = []string{
@@ -63,6 +67,7 @@ var webCodes = []string{
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	codeTaskNotFound, schedule.CodeInvalid,
+	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
 	codeDomainFailed, codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 	codeModsUnsupported, codeModSearchFailed, codeModNoVersion, codeModInstalled, codeModExternal, codeModDependency,
 	codeModInstallFailed, codeModStopFirst, codeModClientOnly, codeModTooMany,
@@ -84,6 +89,8 @@ var statusFor = map[string]int{
 	codeInstanceBusy:                 http.StatusConflict,
 	codeJobNotFound:                  http.StatusNotFound,
 	codeTaskNotFound:                 http.StatusNotFound,
+	codeUpdateRunning:                http.StatusConflict,
+	codeUpdateUnavailable:            http.StatusConflict,
 	codeForbidden:                    http.StatusForbidden,
 	codePasswordChangeRequired:       http.StatusForbidden,
 	codeUserExists:                   http.StatusConflict,

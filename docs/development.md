@@ -83,6 +83,14 @@ npm run build
 
 `check:locales` revisa que el español y el inglés tengan los mismos textos, también los de cada integración.
 
+### Probar una actualización
+
+La dirección donde se buscan las versiones se puede cambiar al compilar, para probar contra un servidor propio que conteste como la API de GitHub:
+
+```bash
+go build -ldflags "-X main.version=v0.0.1 -X minecraft-manager/internal/selfupdate.releasesAPI=http://127.0.0.1:9100/latest" -o msm ./cmd
+```
+
 ## Publicar una versión
 
 Al subir un tag `v*`, GitHub Actions compila los binarios de Windows y Linux y los deja en un release en borrador, para escribirle las notas a mano.

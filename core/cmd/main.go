@@ -1,12 +1,14 @@
 package main
 
 import (
+	"errors"
 	"log"
 	"os"
 
 	"minecraft-manager/internal/app"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/relaunch"
 	"minecraft-manager/internal/web"
 )
 
@@ -21,7 +23,11 @@ func main() {
 	i18n.SetLanguage(cfg.Language)
 
 	if len(os.Args) > 1 && os.Args[1] == "serve" {
-		if err := web.Run(cfg, version, os.Args[2:]); err != nil {
+		err := web.Run(cfg, version, os.Args[2:])
+		if errors.Is(err, relaunch.Err) {
+			os.Exit(relaunch.Again())
+		}
+		if err != nil {
 			log.Fatalf("[-] %v", err)
 		}
 		return

@@ -49,11 +49,16 @@ type Server struct {
 	texturesDir  string
 	rules        map[string]access
 	updates      updateCache
-	sizes        sizeCache
-	machine      machineCPU
-	searches     pluginCache
-	tasks        *taskRunner
-	saveTimeout  time.Duration
+	restart      chan struct{}
+	resumed      *updateResult
+	// cambia en cada arranque: el navegador sabe asi que ya atiende el nuevo
+	boot        string
+	updateWarn  time.Duration
+	sizes       sizeCache
+	machine     machineCPU
+	searches    pluginCache
+	tasks       *taskRunner
+	saveTimeout time.Duration
 }
 
 func NewServer(store *config.Store, version string, servers Servers, authPath string) (*Server, error) {
@@ -67,6 +72,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	s.hub = newHub(servers, s.watchLine)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.tasks = newTaskRunner(s)
+	s.restart, s.boot, s.updateWarn = make(chan struct{}, 1), randomToken(8), time.Minute
 	s.routes()
 	go s.hub.run()
 	go s.hub.pushStatuses()
@@ -156,6 +162,7 @@ func (s *Server) routes() {
 	handle("GET /api/textures/{block}", public, s.handleGetTexture)
 	handle("GET /api/stream", member, s.handleStream)
 	handle("GET /api/update", admin, s.handleUpdateCheck)
+	handle("POST /api/update", admin, s.handleUpdate)
 	handle("GET /api/instances/{name}/addons", on(permAddons), s.handleListAddons)
 	handle("POST /api/instances/{name}/addons/{kind}", on(permAddons), s.handleUploadAddon)
 	handle("GET /api/instances/{name}/plugins/search", on(permAddons), s.handleSearchPlugins)

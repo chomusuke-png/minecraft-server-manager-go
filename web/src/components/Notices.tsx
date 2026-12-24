@@ -11,6 +11,8 @@ import { Flames } from './Flames'
 import { duration, formatBytes } from './helpers'
 import { PixelIcon } from './PixelIcon'
 import { TextureToast } from './TextureToast'
+import { UpdateToast } from './UpdateToast'
+import type { UpdateState } from './useUpdate'
 
 interface Notice {
   id: string
@@ -29,7 +31,7 @@ const diskClosedKey = 'msm.diskNotice'
 
 const instancePage = (name: string) => `/instances/${encodeURIComponent(name)}`
 
-export function Notices() {
+export function Notices({ update, updateAsked, onUpdateAnswered }: { update: UpdateState; updateAsked: boolean; onUpdateAnswered: () => void }) {
   const { t, i18n } = useTranslation()
   const { admin } = useSession()
   const { pathname } = useLocation()
@@ -181,6 +183,7 @@ export function Notices() {
             )}
           </Toast>
         ))}
+        <UpdateToast update={update} asked={updateAsked} onAnswered={onUpdateAnswered} />
         <TextureToast />
       </div>
       {log && <CrashLog instance={log} onClose={closeLog} />}

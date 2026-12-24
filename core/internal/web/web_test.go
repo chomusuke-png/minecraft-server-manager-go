@@ -109,7 +109,7 @@ func (f *fakeServers) Statuses() []supervisor.Status {
 	defer f.mu.Unlock()
 	statuses := []supervisor.Status{}
 	for name, state := range f.states {
-		statuses = append(statuses, supervisor.Status{Name: name, State: state})
+		statuses = append(statuses, supervisor.Status{Name: name, State: state, Players: f.players[name]})
 	}
 	return statuses
 }
@@ -159,6 +159,9 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		playitStatus: func(*config.Config) playit.Status {
 			return playit.Status{Installed: true, Running: true, ClaimURL: "https://playit.gg/claim/abc", Tunnels: -1}
 		},
+		canUpdate:         func(*selfupdate.Release) bool { return true },
+		downloadUpdate:    func(*selfupdate.Release) (string, error) { return "nuevo", nil },
+		installUpdate:     func(string) (string, error) { return "viejo", nil },
 		downloadPlayit:    func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
 		downloadNgrok:     func(string) error { return errors.New("sin internet") },
 		installBackupTool: func(string) error { return nil },

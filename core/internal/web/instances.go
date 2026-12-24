@@ -35,6 +35,9 @@ type operations struct {
 	downloadNgrok     func(path string) error
 	downloadTextures  func(dir string) error
 	latestRelease     func() (*selfupdate.Release, error)
+	canUpdate         func(*selfupdate.Release) bool
+	downloadUpdate    func(*selfupdate.Release) (string, error)
+	installUpdate     func(path string) (string, error)
 	installBackupTool func(path string) error
 	playerHead        func(dir, name string) ([]byte, error)
 	playerName        func(id string) (string, error)
@@ -57,6 +60,9 @@ func defaultOperations() operations {
 		downloadNgrok:     ngrok.Download,
 		downloadTextures:  downloader.DownloadBlockTextures,
 		latestRelease:     selfupdate.FetchLatest,
+		canUpdate:         selfupdate.CanApply,
+		downloadUpdate:    selfupdate.Download,
+		installUpdate:     selfupdate.Install,
 		installBackupTool: backup.Install,
 		playerHead:        accounts.Head,
 		playerName:        accounts.Name,

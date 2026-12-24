@@ -100,3 +100,40 @@ func assertContent(t *testing.T, path, want string) {
 		t.Errorf("%s = %q, want %q", path, got, want)
 	}
 }
+
+func TestRestoreBringsTheOldVersionBack(t *testing.T) {
+	dir := t.TempDir()
+	current, old := filepath.Join(dir, "msm.exe"), filepath.Join(dir, "msm.exe.old")
+	writeFile(t, current, "rota")
+	writeFile(t, old, "version vieja")
+	if err := Restore(current, old); err != nil {
+		t.Fatal(err)
+	}
+	assertContent(t, current, "version vieja")
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("quedaron %d archivos", len(entries))
+	}
+}
+
+func TestOnlyWhatCanBeVerifiedIsInstalled(t *testing.T) {
+	name, err := assetName()
+	if err != nil {
+		t.Skip(err)
+	}
+	release := &Release{Tag: "v9.0.0"}
+	if _, _, err := asset(release); err == nil {
+		t.Error("no trae el binario")
+	}
+	release.Assets = append(release.Assets, struct {
+		Name            string `json:"name"`
+		BrowserDownload string `json:"browser_download_url"`
+		Digest          string `json:"digest"`
+	}{Name: name})
+	if _, _, err := asset(release); err == nil {
+		t.Error("no trae el checksum")
+	}
+	release.Assets[0].Digest = "sha256:abc"
+	if _, hex, err := asset(release); err != nil || hex != "abc" {
+		t.Errorf("got %q %v", hex, err)
+	}
+}

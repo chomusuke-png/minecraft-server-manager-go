@@ -6,15 +6,12 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
-	"sync"
-	"time"
 
 	"minecraft-manager/internal/httpx"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/properties"
-	"minecraft-manager/internal/selfupdate"
 )
 
 func watchDownloads(report func(JobProgress), dirs ...string) func() {
@@ -312,39 +309,4 @@ func (s *Server) handleUpdateProperties(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	s.handleGetProperties(w, r)
-}
-
-// updateCache guarda la consulta a GitHub una hora, para no preguntar en cada
-// carga del panel
-type updateCache struct {
-	mu      sync.Mutex
-	checked time.Time
-	latest  *selfupdate.Release
-}
-
-const updateCheckEvery = time.Hour
-
-func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
-	result := map[string]any{"current": s.version, "newer": false}
-	if s.store.Get().DisableUpdateCheck || s.version == "" || s.version == "dev" {
-		writeJSON(w, http.StatusOK, result)
-		return
-	}
-
-	s.updates.mu.Lock()
-	if time.Since(s.updates.checked) > updateCheckEvery {
-		if latest, err := s.ops.latestRelease(); err == nil {
-			s.updates.latest = latest
-		}
-		s.updates.checked = time.Now()
-	}
-	latest := s.updates.latest
-	s.updates.mu.Unlock()
-
-	if latest != nil && selfupdate.IsNewer(latest.Tag, s.version) {
-		result["newer"] = true
-		result["latest"] = latest.Tag
-		result["url"] = latest.URL
-	}
-	writeJSON(w, http.StatusOK, result)
 }

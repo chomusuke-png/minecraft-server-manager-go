@@ -7,11 +7,13 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 
 	"minecraft-manager/internal/httpx"
 )
 
-const releasesAPI = "https://api.github.com/repos/chomusuke-png/BlockMachineSM/releases/latest"
+// es var para probar una actualizacion contra otro servidor, con -ldflags -X
+var releasesAPI = "https://api.github.com/repos/chomusuke-png/BlockMachineSM/releases/latest"
 
 type Release struct {
 	Tag    string `json:"tag_name"`
@@ -84,53 +86,117 @@ func assetName() (string, error) {
 	}
 }
 
+// CanApply dice si este programa se puede cambiar por el del release
+func CanApply(rel *Release) bool {
+	if _, _, err := asset(rel); err != nil {
+		return false
+	}
+	current, err := Executable()
+	if err != nil {
+		return false
+	}
+	// en /usr/local/bin, por ejemplo, hace falta ser root
+	probe, err := os.CreateTemp(filepath.Dir(current), ".msm-update-*")
+	if err != nil {
+		return false
+	}
+	probe.Close()
+	return os.Remove(probe.Name()) == nil
+}
+
 func Apply(rel *Release) error {
+	path, err := Download(rel)
+	if err != nil {
+		return err
+	}
+	_, err = Install(path)
+	return err
+}
+
+func Executable() (string, error) {
+	current, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(current)
+}
+
+func asset(rel *Release) (url, sha256 string, err error) {
 	name, err := assetName()
 	if err != nil {
-		return err
+		return "", "", err
 	}
-
-	var downloadURL, digest string
-	for _, asset := range rel.Assets {
-		if asset.Name == name {
-			downloadURL, digest = asset.BrowserDownload, asset.Digest
-			break
+	for _, each := range rel.Assets {
+		if each.Name != name {
+			continue
 		}
+		hex, ok := strings.CutPrefix(each.Digest, "sha256:")
+		if !ok {
+			return "", "", i18n.Errorf("el release %s no trae el checksum de '%s'", rel.Tag, name)
+		}
+		return each.BrowserDownload, hex, nil
 	}
-	if downloadURL == "" {
-		return i18n.Errorf("el release %s no tiene un binario '%s'", rel.Tag, name)
-	}
+	return "", "", i18n.Errorf("el release %s no tiene un binario '%s'", rel.Tag, name)
+}
 
-	currentExe, err := os.Executable()
+func Download(rel *Release) (path string, err error) {
+	url, hex, err := asset(rel)
 	if err != nil {
-		return err
+		return "", err
 	}
-	currentExe, err = filepath.EvalSymlinks(currentExe)
+	current, err := Executable()
 	if err != nil {
-		return err
+		return "", err
 	}
-
-	dir := filepath.Dir(currentExe)
-	newPath := filepath.Join(dir, name+".new")
-	oldPath := currentExe + ".old"
-
-	algo, hex := "", ""
-	if trimmed, ok := strings.CutPrefix(digest, "sha256:"); ok {
-		algo, hex = "sha256", trimmed
+	path = current + ".new"
+	if err := httpx.DownloadVerified(url, path, "sha256", hex); err != nil {
+		os.Remove(path)
+		return "", err
 	}
-
-	if err := httpx.DownloadVerified(downloadURL, newPath, algo, hex); err != nil {
-		return err
-	}
-
 	if runtime.GOOS != "windows" {
-		if err := os.Chmod(newPath, 0755); err != nil {
-			os.Remove(newPath)
-			return i18n.Errorf("no se pudo marcar el binario nuevo como ejecutable: %w", err)
+		if err := os.Chmod(path, 0755); err != nil {
+			os.Remove(path)
+			return "", i18n.Errorf("no se pudo marcar el binario nuevo como ejecutable: %w", err)
 		}
 	}
+	return path, nil
+}
 
-	return swap(currentExe, newPath, oldPath)
+// Install pone el binario bajado en lugar de este, y dice donde quedo el viejo
+func Install(path string) (old string, err error) {
+	current, err := Executable()
+	if err != nil {
+		return "", err
+	}
+	old = freeName(current + ".old")
+	return old, swap(current, path, old)
+}
+
+// freeName evita el de una version que sigue abierta: Windows no deja borrarla
+func freeName(path string) string {
+	name := path
+	for i := 2; i < 10; i++ {
+		if err := os.Remove(name); err == nil || os.IsNotExist(err) {
+			return name
+		}
+		name = path + strconv.Itoa(i)
+	}
+	return name
+}
+
+// Restore vuelve a la version vieja
+func Restore(current, old string) error {
+	broken := freeName(current + ".bad")
+	var err error
+	// Windows puede tardar un momento en soltar un programa que recien se cerro
+	for range 20 {
+		if err = swap(current, old, broken); err == nil {
+			os.Remove(broken)
+			return nil
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return err
 }
 
 func swap(currentExe, newPath, oldPath string) error {

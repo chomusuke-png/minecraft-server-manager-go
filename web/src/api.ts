@@ -98,10 +98,10 @@ export interface Alert {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete'
+  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete' | 'update'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
-  progress?: { file: string; read: number; total: number }
+  progress?: { step?: 'download' | 'waiting' | 'warning' | 'restarting'; file: string; read: number; total: number }
   started_at: string
   finished_at?: string
 }
@@ -424,6 +424,12 @@ export interface UpdateInfo {
   newer: boolean
   latest?: string
   url?: string
+  // falso si hay que bajarla a mano
+  canInstall: boolean
+  job?: Job
+  // cambia en cada arranque del panel
+  boot: string
+  result?: { version: string; failed: boolean }
 }
 
 export class ApiError extends Error {
@@ -553,6 +559,7 @@ export const api = {
   updateGlobalSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
   playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
   updateInfo: () => request<UpdateInfo>('GET', '/api/update'),
+  startUpdate: (version: string) => request<Job>('POST', '/api/update', { version }),
 
   addons: (name: string) => request<Addons>('GET', `/api/instances/${encode(name)}/addons`),
   uploadAddons: (name: string, kind: AddonKind, files: File[]) => {

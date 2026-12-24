@@ -107,6 +107,7 @@ Salen en la esquina, en cualquier página del panel, y también cambian el títu
 - Falló una tarea programada. De las copias programadas solo se avisa si fallan.
 - Chunky terminó de generar un mundo.
 - spark terminó de medir un servidor.
+- Hay una versión nueva del panel, con un botón para [actualizarlo](automation.md#actualizaciones-del-programa). También lo ven solo los administradores.
 - Queda poco disco donde están los servidores: menos de 5 GB, o del 10 % en discos chicos. Este lo ven solo los administradores.
 
 Las de problemas se quedan hasta que las cierres. En Ajustes se elige cuáles salen, y se guarda en cada navegador. Tiene que haber una pestaña del panel abierta.
