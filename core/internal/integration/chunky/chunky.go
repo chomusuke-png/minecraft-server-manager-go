@@ -412,7 +412,16 @@ func worlds(instanceDir string, plugin bool) []string {
 	var found []string
 	if plugin {
 		base := filepath.Base(main)
-		found = []string{base, base + "_nether", base + "_the_end"}
+		found = []string{base}
+		// Arclight los deja adentro del mundo principal, como Vanilla, y los
+		// nombra por esa carpeta
+		for _, dimension := range [][2]string{{"_nether", "DIM-1"}, {"_the_end", "DIM1"}} {
+			name := base + dimension[0]
+			if !isDir(filepath.Join(instanceDir, name)) && isDir(filepath.Join(main, dimension[1])) {
+				name = base + "/" + dimension[1]
+			}
+			found = append(found, name)
+		}
 		// los que crean otros plugins, como Multiverse
 		levels, _ := filepath.Glob(filepath.Join(instanceDir, "*", "level.dat"))
 		for _, level := range levels {
@@ -433,4 +442,9 @@ func worlds(instanceDir string, plugin bool) []string {
 		}
 	}
 	return unique
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }

@@ -259,3 +259,22 @@ func TestRun(t *testing.T) {
 		t.Errorf("no deberia haber mandado nada: %v", server.commands)
 	}
 }
+
+// Arclight guarda el Nether y el End adentro del mundo principal
+func TestArclightWorlds(t *testing.T) {
+	chunky, server, target := setup(t)
+	os.MkdirAll(filepath.Join(target.Dir, "world", "DIM-1"), 0755)
+	os.MkdirAll(filepath.Join(target.Dir, "world", "DIM1"), 0755)
+	if got := stateOf(t, chunky, target).Worlds; !slices.Equal(got, []string{"world", "world/DIM-1", "world/DIM1"}) {
+		t.Errorf("got %v", got)
+	}
+	server.say(time.Now(), "[Chunky] Task running for world/DIM-1. Processed: 47 chunks (58,02%), ETA: 0:00:01, Rate: 28,2 cps, Current: -4, -3")
+	if tasks := stateOf(t, chunky, target).Tasks; len(tasks) != 1 || tasks[0].World != "world/DIM-1" || tasks[0].Chunks != 47 {
+		t.Errorf("got %+v", tasks)
+	}
+
+	os.MkdirAll(filepath.Join(target.Dir, "world_nether"), 0755)
+	if got := stateOf(t, chunky, target).Worlds; got[1] != "world_nether" {
+		t.Errorf("got %v", got)
+	}
+}
