@@ -90,22 +90,7 @@ func InstalledPlugins(serverDir string) map[string]Plugin {
 // ReplacePlugin guarda otra version de un plugin en lugar de la que habia. si
 // estaba desactivado, sigue desactivado
 func ReplacePlugin(serverDir string, old Plugin, name string, content io.Reader) error {
-	// si solo cambian las mayusculas, en Windows es el mismo archivo
-	if strings.EqualFold(old.Jar, name) {
-		name = old.Jar
-	}
-	if err := Save(serverDir, KindPlugins, name, content); err != nil {
-		return err
-	}
-	if old.Jar != name {
-		if err := Remove(serverDir, KindPlugins, old.Jar); err != nil {
-			return err
-		}
-	}
-	if !old.Enabled {
-		return SetEnabled(serverDir, KindPlugins, name, false)
-	}
-	return nil
+	return Replace(serverDir, KindPlugins, old.Jar, old.Enabled, name, content)
 }
 
 // SiteID es el ID de un plugin o de una version en su sitio. los de Hangar y

@@ -1,5 +1,6 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import { api, type Job, type Settings } from '../api'
 import { AppearanceSettings } from '../components/Appearance'
 import { ChangePasswordForm } from '../components/ChangePassword'
@@ -111,6 +112,8 @@ function ProgramSettings() {
           <DownloadResult job={downloads.playit} />
         </div>
       </section>
+
+      <CurseForgeSettings settings={settings} onSaved={setSettings} />
 
       <NgrokSettings settings={settings} onSaved={setSettings} download={() => void download('ngrok')} job={downloads.ngrok} />
     </>
@@ -337,6 +340,81 @@ function NgrokSettings({
           {settings.ngrokTokenSet && (
             <button type="button" className="btn btn-red" onClick={() => void saveToken('')}>
               {t('ngrok.tokenClear')}
+            </button>
+          )}
+        </div>
+      </form>
+    </section>
+  )
+}
+
+function CurseForgeSettings({ settings, onSaved }: { settings: Settings; onSaved: (settings: Settings) => void }) {
+  const { t } = useTranslation()
+  const { hash } = useLocation()
+  const [key, setKey] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  const section = useRef<HTMLElement>(null)
+
+  // el buscador de mods manda directo aqui
+  useEffect(() => {
+    if (hash === '#curseforge') section.current?.scrollIntoView()
+  }, [hash])
+
+  async function save(value: string) {
+    setError(null)
+    try {
+      onSaved(await api.updateGlobalSettings({ curseForgeKey: value }))
+      setKey('')
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  return (
+    <section className="panel" ref={section} id="curseforge">
+      <div className="grass-edge" />
+      <form
+        className="section form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (key.trim()) void save(key)
+        }}
+      >
+        <h2>{t('curseforge.title')}</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          {t('curseforge.intro')}
+        </p>
+        <ErrorAlert error={error} />
+        <div className="grid-2">
+          <div className="kv">
+            <span className="muted">{t('curseforge.key')}</span>
+            <span style={{ color: settings.curseForgeKeySet ? 'var(--green)' : 'var(--gold)' }}>
+              {settings.curseForgeKeySet ? t('curseforge.keySet') : t('curseforge.keyMissing')}
+            </span>
+          </div>
+        </div>
+        <div className="form-row">
+          <label htmlFor="curseforge-key">{t('curseforge.key')}</label>
+          <input
+            id="curseforge-key"
+            type="password"
+            className="field"
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            placeholder={t('curseforge.keyPlaceholder')}
+            autoComplete="off"
+          />
+          <a className="small" style={{ color: 'var(--aqua)' }} href="https://console.curseforge.com/" target="_blank" rel="noreferrer">
+            {t('curseforge.keyHelp')}
+          </a>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <button type="submit" className="btn btn-green" disabled={!key.trim()}>
+            {t('curseforge.keySave')}
+          </button>
+          {settings.curseForgeKeySet && (
+            <button type="button" className="btn btn-red" onClick={() => void save('')}>
+              {t('curseforge.keyClear')}
             </button>
           )}
         </div>

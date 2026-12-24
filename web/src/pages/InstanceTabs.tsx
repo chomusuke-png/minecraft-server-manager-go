@@ -18,9 +18,9 @@ export function AddonsTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [addons, setAddons] = useState<Addons | null>(null)
   const [error, setError] = useState<unknown>(null)
-  // lo que se busca, o null si el buscador esta cerrado
-  const [searching, setSearching] = useState<string | null>(null)
-  const [changing, setChanging] = useState<PluginAddon | null>(null)
+  // que se busca y donde, o null si el buscador esta cerrado
+  const [searching, setSearching] = useState<{ kind: AddonKind; text: string } | null>(null)
+  const [changing, setChanging] = useState<{ kind: AddonKind; addon: PluginAddon } | null>(null)
   // el ID de la integracion que tiene la ventana abierta
   const [integration, setIntegration] = useState<string | null>(null)
   const closeSearch = useCallback(() => setSearching(null), [])
@@ -48,31 +48,34 @@ export function AddonsTab({ instance }: { instance: Instance }) {
     <>
       <ErrorAlert error={error} />
       {locked && <div className="alert alert-warn">{t('addons.stopToChange')}</div>}
-      {addons.kinds.map((kind) => (
-        <AddonList
-          key={kind}
-          instance={instance}
-          kind={kind}
-          addons={kind === 'plugins' ? addons.plugins : addons.mods}
-          locked={locked}
-          onChange={setAddons}
-          onError={setError}
-          onReload={load}
-          // usarlas equivale a mandar comandos
-          integrations={can(instance, 'console.send') ? addons.integrations : {}}
-          onIntegration={setIntegration}
-          onSearch={kind === 'plugins' && addons.pluginSearch ? () => setSearching('') : undefined}
-          // sin saber de donde salio, se busca por su nombre
-          onVersion={kind === 'plugins' && addons.pluginSearch ? (plugin) => (plugin.origin ? setChanging(plugin) : setSearching(plugin.title ?? '')) : undefined}
-        />
-      ))}
+      {addons.kinds.map((kind) => {
+        const canSearch = kind === 'plugins' ? addons.pluginSearch : addons.modSearch
+        return (
+          <AddonList
+            key={kind}
+            instance={instance}
+            kind={kind}
+            addons={kind === 'plugins' ? addons.plugins : addons.mods}
+            locked={locked}
+            onChange={setAddons}
+            onError={setError}
+            onReload={load}
+            // usarlas equivale a mandar comandos
+            integrations={can(instance, 'console.send') ? addons.integrations : {}}
+            onIntegration={setIntegration}
+            onSearch={canSearch ? () => setSearching({ kind, text: '' }) : undefined}
+            // sin saber de donde salio, se busca por su nombre
+            onVersion={canSearch ? (addon) => (addon.origin ? setChanging({ kind, addon }) : setSearching({ kind, text: addon.title ?? '' })) : undefined}
+          />
+        )
+      })}
       {IntegrationWindow && <IntegrationWindow instance={instance} onClose={closeIntegration} />}
-      {searching !== null && <PluginSearch instance={instance} initial={searching} onInstalled={load} onClose={closeSearch} />}
-      {changing?.origin && (
+      {searching && <PluginSearch instance={instance} kind={searching.kind} initial={searching.text} onInstalled={load} onClose={closeSearch} />}
+      {changing?.addon.origin && (
         <PluginVersions
           instance={instance}
-          plugin={{ ...changing.origin, title: changing.title ?? changing.name }}
-          current={changing.version ?? ''}
+          plugin={{ ...changing.addon.origin, kind: changing.kind, title: changing.addon.title ?? changing.addon.name }}
+          current={changing.addon.version ?? ''}
           onInstalled={load}
           onClose={closeVersions}
         />
@@ -96,7 +99,7 @@ function AddonList({
 }: {
   instance: Instance
   kind: AddonKind
-  addons: Addons['plugins']
+  addons: PluginAddon[]
   locked: boolean
   onChange: (addons: Addons) => void
   onError: (error: unknown) => void
@@ -162,7 +165,7 @@ function AddonList({
             {onSearch && (
               <button type="button" className="btn btn-small" onClick={onSearch}>
                 <PixelIcon name="search" />
-                {t('plugins.search')}
+                {t(`${kind}.search`)}
               </button>
             )}
             <input

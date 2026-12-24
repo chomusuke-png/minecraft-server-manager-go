@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Instance, type Job, type PluginOrigin } from '../api'
+import { type AddonKind, api, type Instance, type Job, type PluginOrigin } from '../api'
 
 const jobEveryMs = 700
 
 export interface PluginTarget extends PluginOrigin {
+  // Modrinth tiene de los dos
+  kind: AddonKind
   title: string
   // su pagina, si se sabe
   url?: string
 }
 
-// usePluginInstall instala un plugin y sigue la descarga hasta que termina.
+// usePluginInstall instala un plugin o mod y sigue la descarga hasta que termina.
 // onDone se llama cuando quedo instalado
 export function usePluginInstall(instance: Instance, onDone: (target: PluginTarget) => void) {
   const [job, setJob] = useState<Job | null>(null)
@@ -40,7 +42,7 @@ export function usePluginInstall(instance: Instance, onDone: (target: PluginTarg
     setJob(null)
     setTarget(plugin)
     try {
-      setJob(await api.installPlugin(instance.name, plugin.source, plugin.id, version))
+      setJob(await api.installAddon(instance.name, plugin.kind, plugin.source, plugin.id, version))
     } catch (failure) {
       setError(failure)
     }

@@ -13,6 +13,7 @@ Se genera al lado del ejecutable la primera vez. Casi todo se puede cambiar tamb
 | `ngrok_path` | Dónde está, o se va a descargar, ngrok. |
 | `ngrok_authtoken` | Token de tu cuenta de ngrok. Sin él, ninguna instancia puede usar ngrok. |
 | `backups_path` | Carpeta de los backups. Vacío usa `backups/`, al lado del programa. |
+| `curseforge_api_key` | Tu clave de la API de CurseForge, para buscar mods ahí. Es personal: no la compartas. |
 | `disable_update_check` | `true` para no buscar versiones nuevas del programa. |
 | `language` | Idioma del programa: `es` o `en`. Vacío sigue el del sistema, o inglés si no es ninguno de los dos. |
 
@@ -41,6 +42,7 @@ Dentro de cada instancia, además de los archivos de Minecraft:
 | `instance.lock` | Quién está usando la instancia. |
 | `mods_whitelist.txt`, `mods_blacklist.txt` | Mods que nunca, o siempre, se desactivan. Ver [Mods de cliente](automation.md#mods-de-cliente). |
 | `msm_mods.json` | Mods con los que el servidor llegó a encender. |
+| `msm_mod_origins.json` | De dónde salió cada mod instalado desde el buscador, y qué versión. |
 | `msm_plugins.json` | De dónde salió cada plugin instalado desde el buscador. |
 | `msm_crash.json` | La última caída, para el aviso del panel. |
 | `ngrok.log` | Registro de ngrok, con la URL pública. |

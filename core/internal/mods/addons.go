@@ -91,6 +91,9 @@ func List(serverDir string, kind Kind) ([]Addon, error) {
 	return addons, nil
 }
 
+// CheckName revisa el nombre de un .jar que viene de afuera
+func CheckName(name string) error { return validName(name) }
+
 // validName acepta solo un nombre de .jar suelto: sin carpetas ni "..", que
 // llega del navegador
 func validName(name string) error {

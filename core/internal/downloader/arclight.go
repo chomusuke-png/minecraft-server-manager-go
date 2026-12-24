@@ -45,6 +45,13 @@ func arclightVersionValue(base, build string) string {
 	return base + "-" + build
 }
 
+// ArclightBase es el loader sobre el que corre una version de Arclight, vacio si
+// no lo dice
+func ArclightBase(version string) string {
+	base, _, _ := splitArclightVersion(version)
+	return base
+}
+
 func splitArclightVersion(value string) (base, build string, ok bool) {
 	base, build, ok = strings.Cut(value, "-")
 	if !ok || build == "" {

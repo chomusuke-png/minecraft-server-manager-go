@@ -16,6 +16,7 @@ export function JobBanner({ job }: { job: Job }) {
     'backup-pin': t('backups.pinning'),
     restore: t('backups.restoring'),
     'backup-delete': t('backups.deleting'),
+    mod: t('mods.installing'),
   }
   const progress = job.progress
   const percent = progress && progress.total > 0 ? Math.min(100, (progress.read / progress.total) * 100) : null

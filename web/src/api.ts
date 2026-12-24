@@ -110,7 +110,7 @@ export interface Alert {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'plugin' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete'
+  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   progress?: { file: string; read: number; total: number }
@@ -274,11 +274,15 @@ export interface Settings {
   // vacia usa la de siempre
   backupsPath: string
   defaultBackupsPath: string
+  curseForgeKeySet: boolean
   playit: PlayitStatus
   ngrok: { installed: boolean }
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'defaultBackupsPath' | 'playit' | 'ngrok'>> & { ngrokAuthToken?: string }
+export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'defaultBackupsPath' | 'playit' | 'ngrok'>> & {
+  ngrokAuthToken?: string
+  curseForgeKey?: string
+}
 
 export interface Addon {
   name: string
@@ -287,9 +291,9 @@ export interface Addon {
   modified: string
 }
 
-export type PluginSource = 'hangar' | 'modrinth' | 'spigot'
+export type PluginSource = 'hangar' | 'modrinth' | 'spigot' | 'curseforge'
 
-// de donde se instalo un plugin
+// de donde se instalo un plugin o mod
 export interface PluginOrigin {
   source: PluginSource
   id: string
@@ -308,9 +312,10 @@ export type AddonAction = 'enable' | 'disable' | 'delete'
 export interface Addons {
   kinds: AddonKind[]
   plugins: PluginAddon[]
-  mods: Addon[]
-  // si se pueden buscar plugins para esta instancia
+  mods: PluginAddon[]
+  // si se pueden buscar plugins para esta instancia, y mods
   pluginSearch: boolean
+  modSearch: boolean
   // que integracion usa cada .jar
   integrations: Record<string, string>
 }
@@ -338,6 +343,8 @@ export interface PluginVersion {
   date: string
   channel?: string
   compatible: boolean
+  // solo se sabe en los mods bajados del buscador
+  installed?: boolean
   // donde bajarla con el navegador, si el panel no puede
   url?: string
 }
@@ -345,6 +352,8 @@ export interface PluginVersion {
 export interface PluginResults {
   hits: PluginHit[]
   more: boolean
+  // solo en CurseForge, si no se pudo buscar por la clave
+  curseforge?: 'no_key' | 'bad_key'
 }
 
 export interface FileEntry {
@@ -598,15 +607,15 @@ export const api = {
     for (const file of files) form.append('file', file, file.name)
     return request<Addons>('POST', `/api/instances/${encode(name)}/addons/${kind}`, form)
   },
-  searchPlugins: (name: string, source: PluginSource, text: string, page: number) =>
-    request<PluginResults>('GET', `/api/instances/${encode(name)}/plugins/search?${new URLSearchParams({ source, q: text, page: String(page) })}`),
-  pluginVersions: (name: string, source: PluginSource, id: string, all: boolean, page: number) =>
+  searchAddons: (name: string, kind: AddonKind, source: PluginSource, text: string, page: number) =>
+    request<PluginResults>('GET', `/api/instances/${encode(name)}/${kind}/search?${new URLSearchParams({ source, q: text, page: String(page) })}`),
+  addonVersions: (name: string, kind: AddonKind, source: PluginSource, id: string, all: boolean, page: number) =>
     request<{ versions: PluginVersion[]; more: boolean }>(
       'GET',
-      `/api/instances/${encode(name)}/plugins/${source}/${id}/versions?page=${page}${all ? '&all=1' : ''}`,
+      `/api/instances/${encode(name)}/${kind}/${source}/${id}/versions?page=${page}${all ? '&all=1' : ''}`,
     ),
-  installPlugin: (name: string, source: PluginSource, id: string, version?: string) =>
-    request<Job>('POST', `/api/instances/${encode(name)}/plugins/${source}/${id}/install${version ? `?version=${version}` : ''}`),
+  installAddon: (name: string, kind: AddonKind, source: PluginSource, id: string, version?: string) =>
+    request<Job>('POST', `/api/instances/${encode(name)}/${kind}/${source}/${id}/install${version ? `?version=${version}` : ''}`),
   toggleAddon: (name: string, kind: AddonKind, file: string, enabled: boolean) =>
     request<Addons>('PATCH', `/api/instances/${encode(name)}/addons/${kind}/${encode(file)}`, { enabled }),
   bulkAddons: (name: string, kind: AddonKind, action: AddonAction, files: string[]) =>

@@ -13,8 +13,8 @@ import (
 	"minecraft-manager/internal/playit"
 )
 
-// settingsView es config.json como lo ve el panel. el token de ngrok nunca se
-// devuelve, solo si esta puesto
+// settingsView es config.json como lo ve el panel. el token de ngrok y la
+// clave de CurseForge nunca se devuelven, solo si estan puestos
 type settingsView struct {
 	JavaPath string `json:"javaPath"`
 	RAMGB    int    `json:"ramGB"`
@@ -26,6 +26,7 @@ type settingsView struct {
 	// vacia es la de siempre, que va en DefaultBackupsPath
 	BackupsPath        string `json:"backupsPath"`
 	DefaultBackupsPath string `json:"defaultBackupsPath"`
+	CurseForgeKeySet   bool   `json:"curseForgeKeySet"`
 
 	Playit playit.Status `json:"playit"`
 	Ngrok  struct {
@@ -44,6 +45,7 @@ func (s *Server) settingsView() settingsView {
 		NgrokTokenSet:      cfg.NgrokAuthToken != "",
 		BackupsPath:        cfg.BackupsPath,
 		DefaultBackupsPath: approot.Path(defaultBackupsFolder),
+		CurseForgeKeySet:   cfg.CurseForgeAPIKey != "",
 		Playit:             s.ops.playitStatus(cfg),
 	}
 	view.Ngrok.Installed = fileExists(cfg.NgrokPath)
@@ -69,6 +71,8 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		NgrokAuthToken *string `json:"ngrokAuthToken"`
 		// vacio vuelve a la de siempre
 		BackupsPath *string `json:"backupsPath"`
+		// vacia la borra
+		CurseForgeKey *string `json:"curseForgeKey"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -112,6 +116,9 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		}
 		if body.NgrokAuthToken != nil {
 			cfg.NgrokAuthToken = strings.TrimSpace(*body.NgrokAuthToken)
+		}
+		if body.CurseForgeKey != nil {
+			cfg.CurseForgeAPIKey = strings.TrimSpace(*body.CurseForgeKey)
 		}
 		return nil
 	})

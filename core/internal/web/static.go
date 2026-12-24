@@ -15,9 +15,9 @@ import (
 var distFS embed.FS
 
 // contentSecurityPolicy solo deja cargar lo propio del panel, y los iconos
-// de los plugins, que estan en Hangar. los estilos
+// de los plugins y mods, que estan en sus sitios. los estilos
 // inline los usa React en los atributos style
-const contentSecurityPolicy = "default-src 'self'; img-src 'self' data: https://hangarcdn.papermc.io/avatars/ https://cdn.modrinth.com/data/; style-src 'self' 'unsafe-inline'; " +
+const contentSecurityPolicy = "default-src 'self'; img-src 'self' data: https://hangarcdn.papermc.io/avatars/ https://cdn.modrinth.com/data/ https://media.forgecdn.net/; style-src 'self' 'unsafe-inline'; " +
 	"font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 
 // loadFrontend se reemplaza en los tests por un sistema de archivos en memoria

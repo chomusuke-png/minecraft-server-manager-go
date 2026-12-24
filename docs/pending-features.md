@@ -49,13 +49,6 @@ Ya se puede [usar un dominio propio](own-domain.md) creando los registros a mano
 2. Dominio sobre Playit o ngrok, con el SRV apuntando a la dirección del túnel. La de ngrok puede cambiar al reiniciar, así que habría que actualizarlo en cada arranque.
 3. Abrir el puerto solo (UPnP), opcional porque muchos routers lo traen apagado.
 
-## Buscador de mods
-
-La pestaña Complementos ya busca plugins en Hangar, Modrinth y SpigotMC. Falta lo mismo para mods, que se puede hacer sobre lo que ya hay para Modrinth.
-
-- Mostrar solo lo compatible con la versión y el loader de la instancia.
-- Instalar en un clic, junto con las dependencias obligatorias.
-
 ## Importar un modpack
 
 Crear una instancia a partir de un modpack, desde el primer paso del asistente: "Desde cero" o "Desde un modpack".

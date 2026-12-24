@@ -15,6 +15,7 @@ import (
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/modrinth"
+	"minecraft-manager/internal/modsites"
 	"minecraft-manager/internal/spiget"
 	"minecraft-manager/internal/supervisor"
 )
@@ -42,9 +43,11 @@ type Server struct {
 	hub     *hub
 	ops     operations
 	// donde se buscan los plugins
-	spiget       *spiget.Client
-	hangar       *hangar.Client
-	modrinth     *modrinth.Client
+	spiget   *spiget.Client
+	hangar   *hangar.Client
+	modrinth *modrinth.Client
+	// y los mods, por nombre del sitio
+	modSites     map[string]modsites.Site
 	domains      *domain.Client
 	integrations []integration.Integration
 	mux          *http.ServeMux
@@ -69,6 +72,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	}
 
 	s := &Server{store: store, version: version, servers: servers, auth: a, ops: defaultOperations(), hangar: hangar.New(), modrinth: modrinth.New(), domains: domain.New(), integrations: newIntegrations(), spiget: spiget.New(), mux: http.NewServeMux(), rules: map[string]access{}, texturesDir: approot.Path("textures"), saveTimeout: defaultSaveTimeout}
+	s.modSites = map[string]modsites.Site{siteModrinth: modsites.NewModrinth(), siteCurseForge: modsites.NewCurseForge(s.curseForgeKey)}
 	s.hub = newHub(servers, s.watchLine)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.tasks = newTaskRunner(s)
@@ -162,6 +166,9 @@ func (s *Server) routes() {
 	handle("GET /api/instances/{name}/plugins/search", on(permAddons), s.handleSearchPlugins)
 	handle("GET /api/instances/{name}/plugins/{source}/{project}/versions", on(permAddons), s.handlePluginVersions)
 	handle("POST /api/instances/{name}/plugins/{source}/{project}/install", on(permAddons), s.handleInstallPlugin)
+	handle("GET /api/instances/{name}/mods/search", on(permAddons), s.handleSearchMods)
+	handle("GET /api/instances/{name}/mods/{source}/{project}/versions", on(permAddons), s.handleModVersions)
+	handle("POST /api/instances/{name}/mods/{source}/{project}/install", on(permAddons), s.handleInstallMod)
 	handle("POST /api/instances/{name}/addons/{kind}/bulk", on(permAddons), s.handleBulkAddons)
 	handle("PATCH /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleToggleAddon)
 	handle("DELETE /api/instances/{name}/addons/{kind}/{file}", on(permAddons), s.handleDeleteAddon)

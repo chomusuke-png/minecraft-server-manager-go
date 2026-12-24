@@ -46,12 +46,13 @@ func watchDownloads(report func(JobProgress), dirs ...string) func() {
 	})
 }
 
-// addonView suma a un plugin su version y de donde se instalo
+// addonView suma a un plugin o mod su version y de donde se instalo
 type addonView struct {
 	mods.Addon
-	Title   string       `json:"title,omitempty"`
-	Version string       `json:"version,omitempty"`
-	Origin  *mods.Origin `json:"origin,omitempty"`
+	Title   string `json:"title,omitempty"`
+	Version string `json:"version,omitempty"`
+	// mods.Origin o mods.ModOrigin
+	Origin any `json:"origin,omitempty"`
 }
 
 func pluginViews(dir string, list []mods.Addon) []addonView {
@@ -65,20 +66,22 @@ func pluginViews(dir string, list []mods.Addon) []addonView {
 		plugin := byJar[addon.Name]
 		views[i] = addonView{Addon: addon, Title: plugin.Name, Version: plugin.Version}
 		if origin, known := origins[strings.ToLower(plugin.Name)]; known {
-			views[i].Origin = &origin
+			views[i].Origin = origin
 		}
 	}
 	return views
 }
 
 type addonsView struct {
-	Kinds   []mods.Kind  `json:"kinds"`
-	Plugins []addonView  `json:"plugins"`
-	Mods    []mods.Addon `json:"mods"`
+	Kinds   []mods.Kind `json:"kinds"`
+	Plugins []addonView `json:"plugins"`
+	Mods    []addonView `json:"mods"`
 	// si se pueden buscar plugins para esta instancia
 	PluginSearch bool `json:"pluginSearch"`
 	// que integracion usa cada .jar
 	Integrations map[string]string `json:"integrations"`
+	// y mods
+	ModSearch bool `json:"modSearch"`
 }
 
 func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
@@ -91,9 +94,10 @@ func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
 	if summary.Meta != nil {
 		loader = summary.Meta.LoaderType
 	}
-	view := addonsView{Kinds: mods.KindsFor(loader), Plugins: []addonView{}, Mods: []mods.Addon{}}
+	view := addonsView{Kinds: mods.KindsFor(loader), Plugins: []addonView{}, Mods: []addonView{}}
 	view.PluginSearch = canSearchPlugins(summary.Meta)
 	view.Integrations = s.integrationJars(summary.Dir)
+	_, view.ModSearch = modTarget(summary.Meta)
 	if view.Kinds == nil {
 		view.Kinds = []mods.Kind{}
 	}
@@ -106,7 +110,7 @@ func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
 		if kind == mods.KindPlugins {
 			view.Plugins = pluginViews(summary.Dir, list)
 		} else {
-			view.Mods = list
+			view.Mods = modViews(summary.Dir, list)
 		}
 	}
 	writeJSON(w, http.StatusOK, view)
@@ -160,6 +164,10 @@ func (s *Server) handleUploadAddon(w http.ResponseWriter, r *http.Request) {
 		if err := mods.Save(summary.Dir, kind, part.FileName(), part); err != nil {
 			writeError(w, r, uploadError(err))
 			return
+		}
+		if kind == mods.KindMods {
+			// este ya no es el que se bajo del buscador
+			_ = mods.ForgetModOrigin(summary.Dir, part.FileName())
 		}
 		saved++
 	}

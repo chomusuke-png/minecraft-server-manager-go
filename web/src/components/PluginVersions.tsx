@@ -38,19 +38,22 @@ export function PluginVersions({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [installed, setInstalled] = useState(current)
-  const [choice, setChoice] = useState('')
+  const [choice, setChoice] = useState<PluginVersion | null>(null)
+  // la que se acaba de instalar, que manda sobre lo que decia la lista
+  const [installedID, setInstalledID] = useState<PluginVersion['id'] | null>(null)
   const { job, target, error: installError, running, install } = usePluginInstall(instance, () => {
-    setInstalled(choice)
+    setInstalled(choice?.name)
+    setInstalledID(choice?.id ?? null)
     onInstalled()
   })
-  const { source, id } = plugin
+  const { kind, source, id } = plugin
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   // cambiar un archivo en uso no se puede; instalar uno nuevo, si
   const stopFirst = installed !== undefined && isActive(instance.status.state)
 
   useEffect(() => {
     let active = true
-    api.pluginVersions(instance.name, source, id, all, 0).then(
+    api.addonVersions(instance.name, kind, source, id, all, 0).then(
       (found) => {
         if (!active) return
         setError(null)
@@ -63,12 +66,14 @@ export function PluginVersions({
     return () => {
       active = false
     }
-  }, [instance.name, source, id, all])
+  }, [instance.name, kind, source, id, all])
+
+  const isInstalled = (version: PluginVersion) => (installedID === null ? version.installed || sameVersion(version.name, installed) : version.id === installedID)
 
   async function more() {
     setLoading(true)
     try {
-      const found = await api.pluginVersions(instance.name, source, id, all, pages)
+      const found = await api.addonVersions(instance.name, kind, source, id, all, pages)
       setVersions((known) => [...(known ?? []), ...found.versions.filter((version) => !known?.some((item) => item.id === version.id))])
       setHasMore(found.more)
       setPages(pages + 1)
@@ -82,7 +87,7 @@ export function PluginVersions({
     <Modal title={t('versions.title', { name: plugin.title })} onClose={onClose} wide>
       {installed && (
         <p className="muted small" style={{ margin: 0 }}>
-          {t('versions.current', { version: installed })} {t('versions.backWarning')}
+          {t('versions.current', { version: installed })} {t(kind === 'mods' ? 'versions.backWarningMods' : 'versions.backWarning')}
         </p>
       )}
       {source === 'spigot' && (
@@ -112,7 +117,7 @@ export function PluginVersions({
                 <span className="muted small">{date.format(new Date(version.date))}</span>
                 {!version.compatible && <span className="small plugin-warning">{t('plugins.untested', { version: instance.mcVersion })}</span>}
               </div>
-              {sameVersion(version.name, installed) ? (
+              {isInstalled(version) ? (
                 <span className="small" style={{ color: 'var(--green)' }}>
                   {t('plugins.installed')}
                 </span>
@@ -126,7 +131,7 @@ export function PluginVersions({
                   className="btn btn-green btn-small"
                   disabled={running || stopFirst || instance.job?.state === 'running'}
                   onClick={() => {
-                    setChoice(version.name)
+                    setChoice(version)
                     void install(plugin, version.id)
                   }}
                 >

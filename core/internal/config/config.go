@@ -15,7 +15,9 @@ type Config struct {
 	NgrokPath      string `json:"ngrok_path"`
 	NgrokAuthToken string `json:"ngrok_authtoken,omitempty"`
 	// donde se guardan los backups. vacio = backups/, al lado del programa
-	BackupsPath        string `json:"backups_path,omitempty"`
+	BackupsPath string `json:"backups_path,omitempty"`
+	// la clave para buscar mods en CurseForge, propia de cada uno
+	CurseForgeAPIKey   string `json:"curseforge_api_key,omitempty"`
 	DisableUpdateCheck bool   `json:"disable_update_check,omitempty"`
 	// "es" o "en". vacio = el idioma del sistema (ingles si no esta traducido)
 	Language string `json:"language,omitempty"`

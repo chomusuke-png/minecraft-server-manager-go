@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Instance, type PluginHit, type PluginSource } from '../api'
+import { Link } from 'react-router-dom'
+import { type AddonKind, api, type Instance, type PluginHit, type PluginResults, type PluginSource } from '../api'
+import { useSession } from '../session'
 import { PixelIcon } from './PixelIcon'
 import { PluginStatus } from './PluginStatus'
 import { PluginVersions } from './PluginVersions'
@@ -10,26 +12,35 @@ import { usePluginInstall } from './usePluginInstall'
 const searchDelayMs = 350
 
 // cada sitio va en su pestaña. Hangar es el de Paper
-const sources: [PluginSource, string][] = [
-  ['modrinth', 'Modrinth'],
-  ['hangar', 'Paper'],
-  ['spigot', 'Spigot'],
-]
+const sources: Record<AddonKind, [PluginSource, string][]> = {
+  plugins: [
+    ['modrinth', 'Modrinth'],
+    ['hangar', 'Paper'],
+    ['spigot', 'Spigot'],
+  ],
+  mods: [
+    ['modrinth', 'Modrinth'],
+    ['curseforge', 'CurseForge'],
+  ],
+}
 
-// PluginSearch busca plugins, un sitio a la vez, y los instala. initial es lo
+// PluginSearch busca plugins o mods, un sitio a la vez, y los instala. initial es lo
 // que se busca al abrirlo
 export function PluginSearch({
   instance,
+  kind,
   initial,
   onInstalled,
   onClose,
 }: {
   instance: Instance
+  kind: AddonKind
   initial: string
   onInstalled: () => void
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const { admin } = useSession()
   const [text, setText] = useState(initial)
   const [source, setSource] = useState<PluginSource>('modrinth')
   const [choosing, setChoosing] = useState<PluginHit | null>(null)
@@ -37,6 +48,8 @@ export function PluginSearch({
   const [hits, setHits] = useState<PluginHit[] | null>(null)
   const [pages, setPages] = useState(1)
   const [hasMore, setHasMore] = useState(false)
+  // por que no se pudo buscar en CurseForge
+  const [keyProblem, setKeyProblem] = useState<PluginResults['curseforge']>()
   const [loadingMore, setLoadingMore] = useState(false)
   const [searchError, setSearchError] = useState<unknown>(null)
   const query = text.trim()
@@ -48,16 +61,17 @@ export function PluginSearch({
     let active = true
     const timer = setTimeout(
       () => {
-        api.searchPlugins(instance.name, source, query, 0).then(
+        api.searchAddons(instance.name, kind, source, query, 0).then(
           (results) => {
             if (!active) return
             setSearchError(null)
             setHits(results.hits)
             setPages(1)
             setHasMore(results.more)
+            setKeyProblem(results.curseforge)
             // Hangar es lento: se pide mientras se miran los otros, y el panel lo
             // guarda unos minutos
-            if (source !== 'hangar') api.searchPlugins(instance.name, 'hangar', query, 0).catch(() => undefined)
+            if (kind === 'plugins' && source !== 'hangar') api.searchAddons(instance.name, 'plugins', 'hangar', query, 0).catch(() => undefined)
           },
           (error) => active && setSearchError(error),
         )
@@ -68,20 +82,20 @@ export function PluginSearch({
       active = false
       clearTimeout(timer)
     }
-  }, [instance.name, source, query])
+  }, [instance.name, kind, source, query])
 
   // vuelve a pedir lo que ya se ve, para marcar lo instalado: pudo traer otros
   // de la lista, que necesitaba
   const refresh = useCallback(() => {
     onInstalled()
-    Promise.all(Array.from({ length: pages }, (_, page) => api.searchPlugins(instance.name, source, query, page))).then(
+    Promise.all(Array.from({ length: pages }, (_, page) => api.searchAddons(instance.name, kind, source, query, page))).then(
       (results) => {
         const fresh = new Map(results.flatMap((result) => result.hits).map((hit) => [hit.id, hit]))
         setHits((current) => current?.map((hit) => (hit.source === source && fresh.get(hit.id)) || hit) ?? null)
       },
       () => undefined,
     )
-  }, [instance.name, source, query, pages, onInstalled])
+  }, [instance.name, kind, source, query, pages, onInstalled])
 
   const { job, target, error: installError, running, install } = usePluginInstall(instance, (done) => {
     // la pagina puede llamarse distinto que el plugin: se marca igual
@@ -96,6 +110,7 @@ export function PluginSearch({
     // los de la otra pestaña no se quedan mientras carga
     setHits(null)
     setHasMore(false)
+    setKeyProblem(undefined)
     setSearchError(null)
   }
 
@@ -103,7 +118,7 @@ export function PluginSearch({
     const asked = showing.current
     setLoadingMore(true)
     try {
-      const results = await api.searchPlugins(instance.name, source, query, pages)
+      const results = await api.searchAddons(instance.name, kind, source, query, pages)
       if (showing.current !== asked) {
         setLoadingMore(false)
         return
@@ -121,12 +136,12 @@ export function PluginSearch({
   return (
     <>
     <Modal
-      title={t('plugins.title')}
+      title={t(`${kind}.title`)}
       onClose={onClose}
       wide
       actions={
-        <div className="tabs" role="tablist" aria-label={t('plugins.sources')}>
-          {sources.map(([id, name]) => (
+        <div className="tabs" role="tablist" aria-label={t(`${kind}.sources`)}>
+          {sources[kind].map(([id, name]) => (
             <button key={id} type="button" role="tab" className="btn btn-small" aria-selected={source === id} onClick={() => choose(id)}>
               {name}
             </button>
@@ -140,12 +155,18 @@ export function PluginSearch({
           type="search"
           className="field"
           value={text}
-          placeholder={t('plugins.placeholder')}
-          aria-label={t('plugins.placeholder')}
+          placeholder={t(`${kind}.placeholder`)}
+          aria-label={t(`${kind}.placeholder`)}
           onChange={(event) => setText(event.target.value)}
         />
       </span>
-      {(source === 'spigot' || instance.loaderType === 'arclight') && (
+      {kind === 'mods' && <p className="muted small" style={{ margin: 0 }}>{t('mods.hint')}</p>}
+      {keyProblem && (
+        <div className="alert alert-info">
+          {t(`mods.curseforge.${keyProblem}`)} {admin ? <Link to="/settings#curseforge">{t('mods.curseforge.settings')}</Link> : t('mods.curseforge.askAdmin')}
+        </div>
+      )}
+      {kind === 'plugins' && (source === 'spigot' || instance.loaderType === 'arclight') && (
         <p className="muted small" style={{ margin: 0 }}>
           {source === 'spigot' && t('plugins.spigotHint')} {instance.loaderType === 'arclight' && t('plugins.arclight')}
         </p>
@@ -153,7 +174,7 @@ export function PluginSearch({
       <ErrorAlert error={searchError} />
       <PluginStatus job={job} target={target} error={installError} />
       {!hits && !searchError && <p className="muted" style={{ margin: 0 }}>{t('common.loading')}</p>}
-      {hits?.length === 0 && <p className="muted" style={{ margin: 0 }}>{t(hasMore ? 'plugins.emptyPage' : 'plugins.empty')}</p>}
+      {hits?.length === 0 && !keyProblem && <p className="muted" style={{ margin: 0 }}>{t(hasMore ? 'plugins.emptyPage' : `${kind}.empty`)}</p>}
       {hits && (hits.length > 0 || hasMore) && (
         <div className="plugin-list">
           {hits.map((hit) => (
@@ -181,7 +202,7 @@ export function PluginSearch({
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {!hit.installed && (
-                    <button type="button" className="btn btn-green btn-small" disabled={busy} onClick={() => void install(hit)}>
+                    <button type="button" className="btn btn-green btn-small" disabled={busy} onClick={() => void install({ ...hit, kind })}>
                       {t('plugins.install')}
                     </button>
                   )}
@@ -209,7 +230,7 @@ export function PluginSearch({
     {choosing && (
       <PluginVersions
         instance={instance}
-        plugin={choosing}
+        plugin={{ ...choosing, kind }}
         current={choosing.installed ? (choosing.installedVersion ?? '') : undefined}
         onInstalled={refresh}
         onClose={closeVersions}
