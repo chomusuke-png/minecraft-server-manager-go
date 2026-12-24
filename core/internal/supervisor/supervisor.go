@@ -67,7 +67,18 @@ type Notice struct {
 type TunnelStatus struct {
 	Provider string `json:"provider"`
 	Address  string `json:"address,omitempty"`
+	// como quedo el puerto en el router, solo si se pidio abrirlo
+	Router RouterState `json:"router,omitempty"`
 }
+
+type RouterState string
+
+const (
+	RouterOpen   RouterState = "open"
+	RouterFailed RouterState = "failed"
+	// el router tampoco tiene una IP publica: abrir el puerto no alcanza
+	RouterShared RouterState = "shared"
+)
 
 type Status struct {
 	Name        string       `json:"name"`
@@ -316,7 +327,7 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 
 	s.prepare(s, srv.name, srv.dir, p.meta)
 	clientModRounds := 0
-	stopTunnel := s.startTunnel(srv, p.tunnel, p.meta.Domain)
+	stopTunnel := s.startTunnel(srv, p.tunnel, p.meta)
 	defer stopTunnel()
 
 	for {
@@ -839,6 +850,11 @@ func (s *Supervisor) Subscribe() (notices <-chan Notice, cancel func()) {
 }
 
 // emit no se puede llamar con s.mu tomado
+// Note deja en la actividad del servidor algo que hizo el panel por su cuenta
+func (s *Supervisor) Note(name, code string, params i18n.Params) {
+	s.emit(name, code, params)
+}
+
 func (s *Supervisor) emit(name, code string, params i18n.Params) {
 	event := Event{Time: time.Now(), Instance: name, Code: code, Params: params}
 

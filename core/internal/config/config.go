@@ -16,6 +16,7 @@ type Config struct {
 	NgrokAuthToken     string `json:"ngrok_authtoken,omitempty"`
 	BackupsPath        string `json:"backups_path,omitempty"`
 	CurseForgeAPIKey   string `json:"curseforge_api_key,omitempty"`
+	CloudflareToken    string `json:"cloudflare_token,omitempty"`
 	DisableUpdateCheck bool   `json:"disable_update_check,omitempty"`
 	Language           string `json:"language,omitempty"`
 }

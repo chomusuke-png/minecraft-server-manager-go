@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"minecraft-manager/internal/approot"
+	"minecraft-manager/internal/cloudflare"
 	"minecraft-manager/internal/config"
 	"minecraft-manager/internal/domain"
 	"minecraft-manager/internal/hangar"
@@ -28,6 +29,7 @@ type Servers interface {
 	Events(name string) []supervisor.Event
 	Statuses() []supervisor.Status
 	Subscribe() (<-chan supervisor.Notice, func())
+	Note(name, code string, params i18n.Params)
 }
 
 type Server struct {
@@ -43,6 +45,8 @@ type Server struct {
 	modrinth     *modrinth.Client
 	modSites     map[string]modsites.Site
 	domains      *domain.Client
+	cloudflare   *cloudflare.Client
+	dns          *dnsKeeper
 	integrations []integration.Integration
 	embeds       embeds
 	mux          *http.ServeMux
@@ -72,6 +76,8 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	s.hub = newHub(servers, s.watchLine)
 	s.jobs = newJobs(s.hub.publishJob)
 	s.tasks = newTaskRunner(s)
+	s.cloudflare = cloudflare.New(s.cloudflareToken)
+	s.dns = &dnsKeeper{s: s, states: map[string]dnsState{}}
 	s.restart, s.boot, s.updateWarn = make(chan struct{}, 1), randomToken(8), time.Minute
 	s.routes()
 	go s.hub.run()
@@ -156,6 +162,7 @@ func (s *Server) routes() {
 	handle("GET /api/jobs/{id}", member, s.handleJob)
 	handle("GET /api/settings", admin, s.handleGetSettings)
 	handle("PATCH /api/settings", admin, s.handleUpdateSettingsGlobal)
+	handle("GET /api/cloudflare/zones", admin, s.handleCloudflareZones)
 	handle("GET /api/tunnels/playit", admin, s.handlePlayitStatus)
 	handle("POST /api/tools/{tool}/download", admin, s.handleDownloadTool)
 	handle("GET /api/textures", member, s.handleListTextures)
@@ -183,6 +190,7 @@ func (s *Server) routes() {
 	handle("PUT /api/instances/{name}/files/content", on(permEditFiles), s.handleWriteFile)
 	handle("GET /api/instances/{name}/files/download", on(permFiles), s.handleDownloadFile)
 	handle("GET /api/instances/{name}/domain", on(permTunnel), s.handleDomainRecords)
+	handle("POST /api/instances/{name}/domain/records", on(permTunnel), s.handleApplyDomain)
 	handle("POST /api/instances/{name}/domain/check", on(permTunnel), s.handleCheckDomain)
 	handle("GET /api/instances/{name}/backups", on(permBackups), s.handleListBackups)
 	handle("POST /api/instances/{name}/backups", on(permBackups), s.handleCreateBackup)

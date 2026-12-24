@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -119,5 +120,36 @@ func TestPublicIPFails(t *testing.T) {
 	client.IPServices = client.IPServices[:1]
 	if _, err := client.Check("mc.ejemplo.com", 25565, true); err == nil {
 		t.Error("deberia fallar")
+	}
+}
+
+func TestTunnel(t *testing.T) {
+	ctx := context.Background()
+	client, asked := fakeInternet(t, fakeDNS{services: []*net.SRV{{Target: "algo.gl.at.ply.gg.", Port: 32230}}}, `{"online": true}`)
+	for address, want := range map[string]string{"algo.gl.joinmc.link": "algo.gl.at.ply.gg:32230", "0.tcp.ngrok.io:12345": "0.tcp.ngrok.io:12345"} {
+		if host, port, err := client.Endpoint(ctx, address); err != nil || net.JoinHostPort(host, strconv.Itoa(port)) != want {
+			t.Errorf("%s: got %s %d %v", address, host, port, err)
+		}
+	}
+	wanted := Tunnel("mc.ejemplo.com", "algo.gl.at.ply.gg", 32230)
+	if got := client.CheckTunnel("mc.ejemplo.com", wanted, true); got.Service.State != OK || got.Reach.State != OK {
+		t.Errorf("got %+v", got)
+	}
+	// sin el puerto, para probar tambien que el SRV sirva
+	if last := (*asked)[len(*asked)-1]; last != "/status/mc.ejemplo.com" {
+		t.Errorf("got %s", last)
+	}
+	wanted.Value = "otro.ply.gg"
+	if got := client.CheckTunnel("mc.ejemplo.com", wanted, true); got.Service.State != Wrong || got.Reach.State != Unknown {
+		t.Errorf("got %+v", got)
+	}
+
+	client, _ = fakeInternet(t, fakeDNS{}, "")
+	if host, port, err := client.Endpoint(ctx, "algo.ejemplo.com"); err != nil || host != "algo.ejemplo.com" || port != defaultPort {
+		t.Errorf("got %s %d %v", host, port, err)
+	}
+	wanted.Port = defaultPort
+	if got := client.CheckTunnel("mc.ejemplo.com", wanted, false); got.Service.State != Missing || got.Reach.State != Stopped {
+		t.Errorf("got %+v", got)
 	}
 }

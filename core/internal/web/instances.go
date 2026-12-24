@@ -81,8 +81,12 @@ type instanceView struct {
 	EffectiveRAMGB int    `json:"effectiveRamGB"`
 	Tunnel         string `json:"tunnel"`
 	Domain         string `json:"domain,omitempty"`
-	Port           int    `json:"port,omitempty"`
-	JavaPath       string `json:"javaPath,omitempty"`
+	// si el dominio ya lleva al servidor, para mostrarlo en vez del tunel
+	DomainReady   bool   `json:"domainReady"`
+	TunnelAddress string `json:"tunnelAddress,omitempty"`
+	OpenPort      bool   `json:"openPort"`
+	Port          int    `json:"port,omitempty"`
+	JavaPath      string `json:"javaPath,omitempty"`
 
 	Installed       bool `json:"installed"`
 	PropertiesReady bool `json:"propertiesReady"`
@@ -130,6 +134,9 @@ func (s *Server) view(summary instance.Summary, id identity, language string) in
 		EffectiveRAMGB:  launch.RAM(cfg, meta),
 		Tunnel:          summary.Tunnel(),
 		Domain:          meta.Domain,
+		DomainReady:     summary.OwnDomain() != "" && (summary.Tunnel() != "ngrok" || s.dns.ready(summary.Name)),
+		TunnelAddress:   meta.TunnelAddress,
+		OpenPort:        meta.OpenPort,
 		Port:            summary.Port,
 		JavaPath:        launch.JavaPath(cfg, meta),
 		Installed:       launch.VerifyTarget(summary.Dir, cfg.JarName, meta) == nil,
@@ -179,10 +186,11 @@ func (s *Server) handleGetInstance(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name   string `json:"name"`
-		RAMGB  int    `json:"ramGB"`
-		Tunnel string `json:"tunnel"`
-		Domain string `json:"domain"`
+		Name     string `json:"name"`
+		RAMGB    int    `json:"ramGB"`
+		Tunnel   string `json:"tunnel"`
+		Domain   string `json:"domain"`
+		OpenPort bool   `json:"openPort"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -220,7 +228,7 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if _, err := instance.Create(body.Name, instance.InstanceMeta{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Domain: body.Domain}); err != nil {
+	if _, err := instance.Create(body.Name, instance.InstanceMeta{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Domain: body.Domain, OpenPort: body.OpenPort}); err != nil {
 		writeError(w, r, err)
 		return
 	}
@@ -289,7 +297,8 @@ func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, i18n.NewError(codeConfirmMismatch, nil))
 		return
 	}
-	if _, err := s.idle(name); err != nil {
+	summary, err := s.idle(name)
+	if err != nil {
 		writeError(w, r, err)
 		return
 	}
@@ -298,6 +307,7 @@ func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.sizes.forget(name)
+	s.dns.forget(summary)
 	if err := s.auth.forgetInstance(name); err != nil {
 		writeError(w, r, err)
 		return
@@ -307,10 +317,12 @@ func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		RAMGB  *int    `json:"ramGB"`
-		Tunnel *string `json:"tunnel"`
-		Domain *string `json:"domain"`
-		Port   *int    `json:"port"`
+		RAMGB         *int    `json:"ramGB"`
+		Tunnel        *string `json:"tunnel"`
+		Domain        *string `json:"domain"`
+		TunnelAddress *string `json:"tunnelAddress"`
+		OpenPort      *bool   `json:"openPort"`
+		Port          *int    `json:"port"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -323,15 +335,19 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	id := who(r)
 	if ((body.RAMGB != nil || body.Port != nil) && !id.can(summary.Name, permSettings)) ||
-		((body.Tunnel != nil || body.Domain != nil) && !id.can(summary.Name, permTunnel)) {
+		((body.Tunnel != nil || body.Domain != nil || body.TunnelAddress != nil || body.OpenPort != nil) && !id.can(summary.Name, permTunnel)) {
 		writeError(w, r, i18n.NewError(codeForbidden, nil))
 		return
 	}
 
-	settings := service.Settings{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Domain: body.Domain, Port: body.Port}
-	if _, err := service.UpdateSettings(summary.Dir, settings); err != nil {
+	settings := service.Settings{RAMGB: body.RAMGB, TunnelProvider: body.Tunnel, Domain: body.Domain, TunnelAddress: body.TunnelAddress, OpenPort: body.OpenPort, Port: body.Port}
+	meta, err := service.UpdateSettings(summary.Dir, settings)
+	if err != nil {
 		writeError(w, r, err)
 		return
+	}
+	if summary.Meta != nil && (summary.Tunnel() != meta.TunnelProvider || summary.Meta.Domain != meta.Domain) {
+		s.dns.forget(summary)
 	}
 	s.respondInstance(w, r, summary.Name)
 }

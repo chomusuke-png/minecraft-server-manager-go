@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Job, type PropertiesForm } from '../api'
-import { DomainGuide } from '../components/DomainPanel'
+import { DomainGuide, OpenPortCheck } from '../components/DomainPanel'
 import { JobBanner } from '../components/JobBanner'
 import { BannerEditor, type NewIcon } from '../components/ServerBanner'
 import { ServerFields } from '../components/ServerFields'
@@ -48,6 +48,7 @@ export function SetupWizard() {
   const [ram, setRam] = useState(0)
   const [tunnel, setTunnel] = useState('playit')
   const [domain, setDomain] = useState('')
+  const [openPort, setOpenPort] = useState(false)
   const server = useServerChoice()
   const [world, setWorld] = useState<PropertiesForm | null>(null)
   const setMotd = useCallback((motd: string) => setWorld((current) => current && { ...current, motd }), [])
@@ -215,7 +216,7 @@ export function SetupWizard() {
     let current = instance
     try {
       if (!current) {
-        current = await api.createInstance(name.trim(), ram, tunnel, tunnel === 'domain' ? domain.trim() : '')
+        current = await api.createInstance(name.trim(), ram, tunnel, tunnel === 'domain' ? domain.trim() : '', tunnel === 'domain' && openPort)
         setInstance(current)
         createdHere.current = current.name
       }
@@ -340,7 +341,7 @@ export function SetupWizard() {
               </>
             )}
 
-            {step === 'domain' && world && <DomainStep domain={domain} port={world.port} onChange={setDomain} />}
+            {step === 'domain' && world && <DomainStep domain={domain} port={world.port} openPort={openPort} onChange={setDomain} onOpenPort={setOpenPort} />}
 
             {step === 'review' && <Review domain={domain} instance={instance} name={name} ram={ram} tunnel={tunnel} steps={steps} server={server.choice} effectiveMc={server.effectiveMc} world={world} />}
             {step === 'review' && !instance?.eulaAccepted && (
@@ -397,7 +398,19 @@ export function SetupWizard() {
   )
 }
 
-function DomainStep({ domain, port, onChange }: { domain: string; port: number; onChange: (domain: string) => void }) {
+function DomainStep({
+  domain,
+  port,
+  openPort,
+  onChange,
+  onOpenPort,
+}: {
+  domain: string
+  port: number
+  openPort: boolean
+  onChange: (domain: string) => void
+  onOpenPort: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const typed = domain.trim().toLowerCase()
   // se espera a que termine de escribir, para no pedir los de cada letra
@@ -426,8 +439,9 @@ function DomainStep({ domain, port, onChange }: { domain: string; port: number; 
           {t('settings.domainHint')}
         </span>
       </div>
+      <OpenPortCheck checked={openPort} onChange={onOpenPort} />
       {domainPattern.test(settled) && (
-        <DomainGuide key={`${settled}:${port}`} load={() => api.newDomainRecords(settled, port)} onCheck={() => api.checkNewDomain(settled, port)} />
+        <DomainGuide openPort={openPort} key={`${settled}:${port}`} load={() => api.newDomainRecords(settled, port)} onCheck={() => api.checkNewDomain(settled, port)} />
       )}
     </>
   )

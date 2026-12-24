@@ -40,14 +40,6 @@ A tener en cuenta:
 
 Las [copias](backups.md) quedan en el mismo equipo, o en otro disco. Falta poder subirlas a otro lado, por si se pierde la máquina entera. Ahí sí van a necesitar una clave.
 
-## Dominio propio, lo que falta
-
-Ya se puede [usar un dominio propio](own-domain.md) creando los registros a mano. Quedan:
-
-1. Cloudflare automático: con un token limitado al dominio, el panel crea los registros y actualiza la IP cuando cambia. El proxy de Cloudflare debe quedar apagado.
-2. Dominio sobre Playit o ngrok, con el SRV apuntando a la dirección del túnel. La de ngrok puede cambiar al reiniciar, así que habría que actualizarlo en cada arranque.
-3. Abrir el puerto solo (UPnP), opcional porque muchos routers lo traen apagado.
-
 ## Importar un modpack
 
 Crear una instancia a partir de un modpack, desde el primer paso del asistente: "Desde cero" o "Desde un modpack".

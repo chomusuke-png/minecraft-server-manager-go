@@ -75,6 +75,7 @@ func Run(cfg *config.Config, version string, args []string) error {
 	tasks, stopTasks := context.WithCancel(context.Background())
 	defer stopTasks()
 	go panel.RunTasks(tasks)
+	go panel.RunDNS(tasks)
 
 	httpServer := &http.Server{
 		Handler:           panel,

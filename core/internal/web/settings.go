@@ -13,8 +13,7 @@ import (
 	"minecraft-manager/internal/playit"
 )
 
-// el token de ngrok y la clave de CurseForge nunca se devuelven, solo si estan
-// puestos
+// los tokens y claves nunca se devuelven, solo si estan puestos
 type settingsView struct {
 	JavaPath           string `json:"javaPath"`
 	RAMGB              int    `json:"ramGB"`
@@ -25,6 +24,7 @@ type settingsView struct {
 	BackupsPath        string `json:"backupsPath"`
 	DefaultBackupsPath string `json:"defaultBackupsPath"`
 	CurseForgeKeySet   bool   `json:"curseForgeKeySet"`
+	CloudflareTokenSet bool   `json:"cloudflareTokenSet"`
 
 	Playit playit.Status `json:"playit"`
 	Ngrok  struct {
@@ -44,6 +44,7 @@ func (s *Server) settingsView() settingsView {
 		BackupsPath:        cfg.BackupsPath,
 		DefaultBackupsPath: approot.Path(defaultBackupsFolder),
 		CurseForgeKeySet:   cfg.CurseForgeAPIKey != "",
+		CloudflareTokenSet: cfg.CloudflareToken != "",
 		Playit:             s.ops.playitStatus(cfg),
 	}
 	view.Ngrok.Installed = fileExists(cfg.NgrokPath)
@@ -68,6 +69,7 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		NgrokAuthToken     *string `json:"ngrokAuthToken"`
 		BackupsPath        *string `json:"backupsPath"`
 		CurseForgeKey      *string `json:"curseForgeKey"`
+		CloudflareToken    *string `json:"cloudflareToken"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -79,6 +81,16 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		if err := checkBackupsPath(*body.BackupsPath); err != nil {
 			writeError(w, r, err)
 			return
+		}
+	}
+
+	if body.CloudflareToken != nil {
+		*body.CloudflareToken = strings.TrimSpace(*body.CloudflareToken)
+		if token := *body.CloudflareToken; token != "" {
+			if _, err := s.cloudflare.WithToken(token).Zones(r.Context()); err != nil {
+				writeError(w, r, err)
+				return
+			}
 		}
 	}
 
@@ -114,6 +126,9 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		}
 		if body.CurseForgeKey != nil {
 			cfg.CurseForgeAPIKey = strings.TrimSpace(*body.CurseForgeKey)
+		}
+		if body.CloudflareToken != nil {
+			cfg.CloudflareToken = *body.CloudflareToken
 		}
 		return nil
 	})

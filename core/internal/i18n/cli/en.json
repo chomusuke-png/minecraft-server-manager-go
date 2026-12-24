@@ -390,5 +390,8 @@
     "[?] Dominio del servidor (ej. survival.midominio.com)": "[?] Server domain (e.g. survival.mydomain.com)",
     "Dirección del servidor: %s": "Server address: %s",
     "no se pudo saber la IP pública": "could not find out the public IP",
-    "zip vacío": "empty zip"
+    "zip vacío": "empty zip",
+    "el router ya usa el puerto %d para otro equipo": "the router already uses port %d for another machine",
+    "el router respondió con el error %d %s": "the router answered with error %d %s",
+    "ningún router respondió: puede tener UPnP apagado": "no router answered: it may have UPnP turned off"
 }

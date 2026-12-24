@@ -83,6 +83,16 @@ func (s Summary) Tunnel() string {
 	return DefaultTunnel
 }
 
+// OwnDomain es el dominio en uso. el de Playit no cuenta hasta saber a que
+// direccion apuntarlo: el programa no puede averiguarla
+func (s Summary) OwnDomain() string {
+	switch {
+	case s.Meta == nil, s.Tunnel() == "none", s.Tunnel() == "playit" && s.Meta.TunnelAddress == "":
+		return ""
+	}
+	return s.Meta.Domain
+}
+
 func Get(name string) (Summary, error) {
 	if err := ValidateName(name); err != nil {
 		return Summary{}, err

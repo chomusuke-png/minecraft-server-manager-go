@@ -13,6 +13,7 @@ Se genera al lado del ejecutable la primera vez. Casi todo se puede cambiar tamb
 | `ngrok_path` | Dónde está, o se va a descargar, ngrok. |
 | `ngrok_authtoken` | Token de tu cuenta de ngrok. Sin él, ninguna instancia puede usar ngrok. |
 | `backups_path` | Carpeta de los backups. Vacío usa `backups/`, al lado del programa. |
+| `cloudflare_token` | Token de Cloudflare, para que el panel mantenga los registros de tu [dominio](own-domain.md). |
 | `curseforge_api_key` | Tu clave de la API de CurseForge, para buscar mods ahí. Es personal: no la compartas. |
 | `disable_update_check` | `true` para no buscar versiones nuevas del programa. |
 | `language` | Idioma del programa: `es` o `en`. Vacío sigue el del sistema, o inglés si no es ninguno de los dos. |

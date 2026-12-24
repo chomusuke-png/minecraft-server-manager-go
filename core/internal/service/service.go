@@ -207,6 +207,8 @@ type Settings struct {
 	RAMGB          *int
 	TunnelProvider *string
 	Domain         *string
+	TunnelAddress  *string
+	OpenPort       *bool
 	Port           *int
 }
 
@@ -240,6 +242,19 @@ func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, erro
 				return nil, err
 			}
 		}
+	}
+	if settings.TunnelAddress != nil {
+		meta.TunnelAddress = *settings.TunnelAddress
+		if meta.TunnelAddress != "" {
+			if meta.TunnelAddress, err = instance.CleanTunnelAddress(meta.TunnelAddress); err != nil {
+				return nil, err
+			}
+		} else if meta.TunnelProvider == "playit" && meta.Domain != "" {
+			return nil, i18n.NewError("settings.tunnel_address_missing", nil)
+		}
+	}
+	if settings.OpenPort != nil {
+		meta.OpenPort = *settings.OpenPort
 	}
 	if meta.TunnelProvider == instance.DomainTunnel && meta.Domain == "" {
 		return nil, i18n.NewError("settings.domain_missing", nil)

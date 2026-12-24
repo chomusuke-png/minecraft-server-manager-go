@@ -75,7 +75,7 @@ export interface Status {
   started_at?: string
   restarts: number
   port?: number
-  tunnel: { provider: string; address?: string }
+  tunnel: { provider: string; address?: string; router?: 'open' | 'failed' | 'shared' }
   players: string[]
   max_players?: number
   memory_bytes?: number
@@ -140,6 +140,9 @@ export interface Instance {
   effectiveRamGB: number
   tunnel: 'playit' | 'ngrok' | 'domain' | 'none'
   domain?: string
+  domainReady: boolean
+  tunnelAddress?: string
+  openPort: boolean
   port?: number
   javaPath?: string
   installed: boolean
@@ -215,6 +218,12 @@ export interface PortUse {
 export interface DomainRecords {
   port: number
   records: DomainRecord[]
+  automatic?: boolean
+  cloudflare?: {
+    state?: 'current' | 'missing' | 'outdated' | 'conflict'
+    found?: { type: string; name: string; value: string }[]
+    error?: string
+  }
 }
 
 export interface DomainStep {
@@ -223,8 +232,8 @@ export interface DomainStep {
 }
 
 export interface DomainCheck {
-  publicIP: string
-  address: DomainStep
+  publicIP?: string
+  address?: DomainStep
   service: DomainStep
   reach: DomainStep
 }
@@ -253,13 +262,15 @@ export interface Settings {
   backupsPath: string
   defaultBackupsPath: string
   curseForgeKeySet: boolean
+  cloudflareTokenSet: boolean
   playit: PlayitStatus
   ngrok: { installed: boolean }
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'defaultBackupsPath' | 'playit' | 'ngrok'>> & {
+export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'cloudflareTokenSet' | 'defaultBackupsPath' | 'playit' | 'ngrok'>> & {
   ngrokAuthToken?: string
   curseForgeKey?: string
+  cloudflareToken?: string
 }
 
 export interface Addon {
@@ -523,15 +534,15 @@ export const api = {
 
   instances: () => request<Instance[]>('GET', '/api/instances'),
   instance: (name: string) => request<Instance>('GET', `/api/instances/${encode(name)}`),
-  createInstance: (name: string, ramGB: number, tunnel: string, domain = '') =>
-    request<Instance>('POST', '/api/instances', { name, ramGB, tunnel, domain }),
+  createInstance: (name: string, ramGB: number, tunnel: string, domain = '', openPort = false) =>
+    request<Instance>('POST', '/api/instances', { name, ramGB, tunnel, domain, openPort }),
   port: (name: string, port?: number) => request<PortUse>('GET', `/api/instances/${encode(name)}/port${port ? `?port=${port}` : ''}`),
   newPort: (port?: number) => request<PortUse>('GET', `/api/catalog/port${port ? `?port=${port}` : ''}`),
   newDomainRecords: (domain: string, port: number) => request<DomainRecords>('GET', `/api/catalog/domain?domain=${encode(domain)}&port=${port}`),
   checkNewDomain: (domain: string, port: number) => request<DomainCheck>('POST', `/api/catalog/domain/check?domain=${encode(domain)}&port=${port}`),
   deleteInstance: (name: string, confirm: string) =>
     request<void>('DELETE', `/api/instances/${encode(name)}`, { confirm }),
-  updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; domain?: string; port?: number }) =>
+  updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; domain?: string; tunnelAddress?: string; openPort?: boolean; port?: number }) =>
     request<Instance>('PATCH', `/api/instances/${encode(name)}/settings`, settings),
   install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean; skipBackup?: boolean }) =>
     request<Job>('POST', `/api/instances/${encode(name)}/install`, body),
@@ -557,6 +568,7 @@ export const api = {
 
   settings: () => request<Settings>('GET', '/api/settings'),
   updateGlobalSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
+  cloudflareZones: () => request<{ zones: string[] }>('GET', '/api/cloudflare/zones'),
   playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
   updateInfo: () => request<UpdateInfo>('GET', '/api/update'),
   startUpdate: (version: string) => request<Job>('POST', '/api/update', { version }),
@@ -596,6 +608,7 @@ export const api = {
   fileURL: (name: string, path: string) => filesPath(name, '/download', path),
 
   domainRecords: (name: string) => request<DomainRecords>('GET', `/api/instances/${encode(name)}/domain`),
+  applyDomain: (name: string, replace: boolean) => request<DomainRecords>('POST', `/api/instances/${encode(name)}/domain/records`, { replace }),
   checkDomain: (name: string) => request<DomainCheck>('POST', `/api/instances/${encode(name)}/domain/check`),
   backups: (name: string) => request<Backups>('GET', `/api/instances/${encode(name)}/backups`),
   backup: (name: string, id: string) => request<BackupManifest>('GET', `/api/instances/${encode(name)}/backups/${encode(id)}`),

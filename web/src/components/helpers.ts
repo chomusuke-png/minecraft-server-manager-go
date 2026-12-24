@@ -39,7 +39,7 @@ export function duration(seconds: number): string {
 
 export function tunnelAddress(instance: Instance, t: (key: string) => string): string {
   if (instance.tunnel === 'none') return t('tunnel.lan')
-  if (instance.tunnel === 'domain' && instance.domain) return instance.domain
+  if (instance.domainReady && instance.domain) return instance.domain
   if (instance.status.tunnel.address) return instance.status.tunnel.address
   if (instance.tunnel === 'playit' && instance.status.tunnel.provider === 'playit') return t('tunnel.playitAddress')
   return t('tunnel.inactive')

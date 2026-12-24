@@ -595,6 +595,48 @@ func TestOwnDomainLaunchesNothing(t *testing.T) {
 	}
 }
 
+func TestOpensThePortAndClosesIt(t *testing.T) {
+	cases := []struct {
+		shared bool
+		err    error
+		code   string
+		router RouterState
+	}{
+		{false, nil, CodePortOpened, RouterOpen},
+		{true, nil, CodePortShared, RouterShared},
+		{false, errors.New("sin router"), CodePortFailed, RouterFailed},
+	}
+	for _, test := range cases {
+		h := newHarness(t)
+		opened, closed := 0, false
+		h.sup.tunnels.openPort = func(port int) (bool, func(), error) {
+			opened = port
+			return test.shared, func() { closed = true }, test.err
+		}
+		h.ready("mi_server", 25570, "")
+		meta, _ := instance.LoadMeta(instance.Dir("mi_server"))
+		meta.TunnelProvider, meta.Domain, meta.OpenPort = instance.DomainTunnel, "mc.ejemplo.com", true
+		if err := instance.SaveMeta(instance.Dir("mi_server"), *meta); err != nil {
+			t.Fatal(err)
+		}
+		if err := h.sup.Start("mi_server", StartOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		h.waitFor("mi_server", test.code)
+		h.waitFor("mi_server", CodeRunning)
+		if got := h.sup.Status("mi_server").Tunnel; got.Address != "mc.ejemplo.com" || got.Router != test.router {
+			t.Errorf("got %+v", got)
+		}
+		if err := h.sup.Stop("mi_server"); err != nil {
+			t.Fatal(err)
+		}
+		waitClosed(t, h.sup.Wait("mi_server"))
+		if opened != 25570 || closed != (test.err == nil) {
+			t.Errorf("%s: opened=%d closed=%v", test.code, opened, closed)
+		}
+	}
+}
+
 func TestEventsAreKeptPerServer(t *testing.T) {
 	h := newHarness(t)
 	h.ready("mi_server", 25565, "selfstop")

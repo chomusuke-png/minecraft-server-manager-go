@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"minecraft-manager/internal/backup"
+	"minecraft-manager/internal/cloudflare"
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/schedule"
@@ -68,7 +69,9 @@ var webCodes = []string{
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	codeTaskNotFound, schedule.CodeInvalid,
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
-	codeDomainFailed, codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
+	codeDomainFailed, codeDomainConflict, codeDomainNotReady, codeDomainUpdated, codeDomainUpdateFailed, codeCloudflareMissing,
+	cloudflare.CodeFailed, cloudflare.CodeBadToken, cloudflare.CodeNoZones, cloudflare.CodeZoneMissing,
+	codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 	codeModsUnsupported, codeModSearchFailed, codeModNoVersion, codeModInstalled, codeModExternal, codeModDependency,
 	codeModInstallFailed, codeModStopFirst, codeModClientOnly, codeModTooMany,
 }
@@ -122,6 +125,10 @@ var statusFor = map[string]int{
 	codeIntegrationMissing:           http.StatusConflict,
 	codeIntegrationNoPage:            http.StatusConflict,
 	codeDomainFailed:                 http.StatusBadGateway,
+	codeDomainConflict:               http.StatusConflict,
+	codeDomainNotReady:               http.StatusConflict,
+	codeCloudflareMissing:            http.StatusConflict,
+	cloudflare.CodeFailed:            http.StatusBadGateway,
 	codeModSearchFailed:              http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,

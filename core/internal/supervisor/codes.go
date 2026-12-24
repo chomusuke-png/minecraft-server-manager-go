@@ -25,6 +25,9 @@ const (
 	CodeTunnelStarted     = "tunnel.started"
 	CodeTunnelPlayit      = "tunnel.playit_started"
 	CodeTunnelDomain      = "tunnel.domain"
+	CodePortOpened        = "tunnel.port_opened"
+	CodePortFailed        = "tunnel.port_failed"
+	CodePortShared        = "tunnel.port_shared"
 	CodeTunnelMissing     = "tunnel.missing"
 	CodeTunnelFailed      = "tunnel.failed"
 	CodeTunnelNoPort      = "tunnel.no_port"
@@ -41,6 +44,6 @@ var allCodes = []string{
 	CodeJavaMissing, CodeJavaIncompatible, CodeStarting, CodeRunning, CodeStopping,
 	CodeStopped, CodeKilled, CodeCrashed, CodeClosedLoading, CodeRestarting, CodeRestartGaveUp,
 	CodeStartFailed, CodeJavaMismatch, CodeTunnelStarted,
-	CodeTunnelPlayit, CodeTunnelDomain, CodeTunnelMissing, CodeTunnelFailed, CodeTunnelNoPort,
+	CodeTunnelPlayit, CodeTunnelDomain, CodePortOpened, CodePortFailed, CodePortShared, CodeTunnelMissing, CodeTunnelFailed, CodeTunnelNoPort,
 	CodePlayerJoined, CodePlayerLeft, CodeModsDisabled, CodeClientModDisabled, CodeClientModSuspect,
 }

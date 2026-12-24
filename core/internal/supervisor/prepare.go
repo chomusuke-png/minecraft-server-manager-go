@@ -9,6 +9,7 @@ import (
 	"minecraft-manager/internal/ngrok"
 	"minecraft-manager/internal/playit"
 	"minecraft-manager/internal/properties"
+	"minecraft-manager/internal/upnp"
 )
 
 func defaultPrepare(s *Supervisor, name, dir string, _ *instance.InstanceMeta) {
@@ -22,6 +23,7 @@ type tunnelOps struct {
 	exists        func(path string) bool
 	acquirePlayit func() error
 	releasePlayit func()
+	openPort      func(port int) (shared bool, stop func(), err error)
 	startNgrok    func(dir string, port int) (address string, stop func(), err error)
 }
 
@@ -33,6 +35,13 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 		},
 		acquirePlayit: func() error { return playit.Acquire(s.store.Get()) },
 		releasePlayit: playit.Release,
+		openPort: func(port int) (bool, func(), error) {
+			mapping, err := upnp.Open(port)
+			if err != nil {
+				return false, nil, err
+			}
+			return mapping.Shared, mapping.Close, nil
+		},
 		startNgrok: func(dir string, port int) (string, func(), error) {
 			cfg := s.store.Get()
 			tunnel, err := ngrok.Start(dir, cfg.NgrokPath, cfg.NgrokAuthToken, port)
@@ -46,7 +55,7 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 
 // si no se puede, avisa con un evento y el servidor sigue solo en la red local,
 // igual que en el CLI
-func (s *Supervisor) startTunnel(srv *server, provider, domain string) func() {
+func (s *Supervisor) startTunnel(srv *server, provider string, meta *instance.InstanceMeta) func() {
 	noop := func() {}
 	cfg := s.store.Get()
 
@@ -56,9 +65,16 @@ func (s *Supervisor) startTunnel(srv *server, provider, domain string) func() {
 
 	case instance.DomainTunnel:
 		// no hay nada que lanzar: se entra por el puerto abierto en el router
-		s.setTunnel(srv, TunnelStatus{Provider: provider, Address: domain})
-		s.emit(srv.name, CodeTunnelDomain, i18n.Params{"address": domain})
-		return func() { s.setTunnel(srv, TunnelStatus{}) }
+		s.setTunnel(srv, TunnelStatus{Provider: provider, Address: meta.Domain})
+		s.emit(srv.name, CodeTunnelDomain, i18n.Params{"address": meta.Domain})
+		closePort := noop
+		if meta.OpenPort {
+			closePort = s.openPort(srv, meta.Domain)
+		}
+		return func() {
+			closePort()
+			s.setTunnel(srv, TunnelStatus{})
+		}
 
 	case "ngrok":
 		port, ok := properties.ReadPort(srv.dir)
@@ -97,6 +113,38 @@ func (s *Supervisor) startTunnel(srv *server, provider, domain string) func() {
 			s.releasePlayit()
 			s.setTunnel(srv, TunnelStatus{})
 		}
+	}
+}
+
+// buscar el router tarda unos segundos: se hace mientras el servidor arranca
+func (s *Supervisor) openPort(srv *server, address string) (stop func()) {
+	port, ok := properties.ReadPort(srv.dir)
+	if !ok {
+		port = properties.DefaultPort
+	}
+	closePort := func() {}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		shared, stop, err := s.tunnels.openPort(port)
+		status := TunnelStatus{Provider: instance.DomainTunnel, Address: address, Router: RouterOpen}
+		if err != nil {
+			status.Router = RouterFailed
+			s.setTunnel(srv, status)
+			s.emit(srv.name, CodePortFailed, i18n.Params{"port": port, "error": err})
+			return
+		}
+		closePort = stop
+		code := CodePortOpened
+		if shared {
+			status.Router, code = RouterShared, CodePortShared
+		}
+		s.setTunnel(srv, status)
+		s.emit(srv.name, code, i18n.Params{"port": port})
+	}()
+	return func() {
+		<-done
+		closePort()
 	}
 }
 

@@ -3,6 +3,7 @@ package instance
 import (
 	"bufio"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"minecraft-manager/internal/i18n"
@@ -19,6 +20,29 @@ func CleanDomain(name string) (string, error) {
 		return "", i18n.NewError("settings.domain_invalid", i18n.Params{"domain": name})
 	}
 	return cleaned, nil
+}
+
+// CleanTunnelAddress deja el nombre, con su puerto si lo trae
+func CleanTunnelAddress(address string) (string, error) {
+	invalid := i18n.NewError("settings.tunnel_address_invalid", i18n.Params{"address": address})
+	cleaned := strings.ToLower(strings.TrimSpace(address))
+	if _, rest, found := strings.Cut(cleaned, "://"); found {
+		cleaned = rest
+	}
+	host, port, hasPort := strings.Cut(strings.TrimSuffix(cleaned, "/"), ":")
+	// un SRV no puede apuntar a una IP
+	host, err := CleanDomain(host)
+	if err != nil {
+		return "", invalid
+	}
+	if !hasPort {
+		return host, nil
+	}
+	number, err := strconv.Atoi(port)
+	if err != nil || number <= 0 || number > 65535 {
+		return "", invalid
+	}
+	return host + ":" + strconv.Itoa(number), nil
 }
 
 func PromptDomain(reader *bufio.Reader, current string) string {

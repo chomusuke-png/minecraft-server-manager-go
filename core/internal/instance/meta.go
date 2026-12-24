@@ -17,6 +17,8 @@ type InstanceMeta struct {
 	JavaMajor      int      `json:"java_major,omitempty"`
 	TunnelProvider string   `json:"tunnel_provider,omitempty"`
 	Domain         string   `json:"domain,omitempty"`
+	TunnelAddress  string   `json:"tunnel_address,omitempty"`
+	OpenPort       bool     `json:"open_port,omitempty"`
 }
 
 func SaveMeta(instanceDir string, meta InstanceMeta) error {

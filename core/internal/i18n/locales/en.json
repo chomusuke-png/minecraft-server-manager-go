@@ -170,5 +170,19 @@
     "tunnel.domain": "Server address: {address}",
     "player.name_invalid": "Invalid player name: {name}.",
     "player.action_invalid": "Unknown action: {action}.",
-    "player.reason_invalid": "The reason can't contain line breaks or be longer than {max} characters."
+    "player.reason_invalid": "The reason can't contain line breaks or be longer than {max} characters.",
+    "settings.tunnel_address_invalid": "Invalid address: {address}. Copy the one shown on playit.gg, for example something.joinmc.link.",
+    "settings.tunnel_address_missing": "The Playit address is missing: it is needed to know where to point the domain.",
+    "tunnel.port_opened": "The router opened port {port}.",
+    "tunnel.port_failed": "The router did not open port {port}: {error}",
+    "tunnel.port_shared": "The router opened port {port}, but it has no public IP: there is another router in front or your provider uses CGNAT, so nobody will be able to join from outside.",
+    "domain.conflict": "{domain} already has records that this server did not create. Review them in its settings before replacing them.",
+    "domain.not_ready": "The tunnel address is only known while the server is on.",
+    "domain.updated": "DNS records of {domain} updated.",
+    "domain.update_failed": "The DNS records of {domain} could not be updated: {error}",
+    "cloudflare.token_missing": "The Cloudflare token is missing in the panel Settings.",
+    "cloudflare.failed": "Cloudflare could not do it: {error}",
+    "cloudflare.bad_token": "Cloudflare did not accept the token. Check that it is complete and has the Zone: Read and DNS: Edit permissions.",
+    "cloudflare.no_zones": "The token cannot see any domain. It needs the Zone: Read and DNS: Edit permissions on yours.",
+    "cloudflare.zone_missing": "The Cloudflare token has no access to the domain of {domain}."
 }

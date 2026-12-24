@@ -170,5 +170,19 @@
     "tunnel.domain": "Dirección del servidor: {address}",
     "player.name_invalid": "Nombre de jugador inválido: {name}.",
     "player.action_invalid": "Acción desconocida: {action}.",
-    "player.reason_invalid": "El motivo no puede tener saltos de línea ni más de {max} caracteres."
+    "player.reason_invalid": "El motivo no puede tener saltos de línea ni más de {max} caracteres.",
+    "settings.tunnel_address_invalid": "Dirección inválida: {address}. Copia la que aparece en playit.gg, por ejemplo algo.joinmc.link.",
+    "settings.tunnel_address_missing": "Falta la dirección de Playit: hace falta para saber a dónde apuntar el dominio.",
+    "tunnel.port_opened": "El router abrió el puerto {port}.",
+    "tunnel.port_failed": "El router no abrió el puerto {port}: {error}",
+    "tunnel.port_shared": "El router abrió el puerto {port}, pero no tiene una IP pública: hay otro router delante o tu proveedor usa CGNAT, y desde fuera no se va a poder entrar.",
+    "domain.conflict": "{domain} ya tiene registros que no creó este servidor. Revísalos en sus ajustes antes de reemplazarlos.",
+    "domain.not_ready": "La dirección del túnel se sabe cuando el servidor está encendido.",
+    "domain.updated": "Registros DNS de {domain} actualizados.",
+    "domain.update_failed": "No se pudieron actualizar los registros DNS de {domain}: {error}",
+    "cloudflare.token_missing": "Falta el token de Cloudflare en los Ajustes del panel.",
+    "cloudflare.failed": "Cloudflare no pudo hacerlo: {error}",
+    "cloudflare.bad_token": "Cloudflare no aceptó el token. Revisa que esté completo y que tenga los permisos Zone: Read y DNS: Edit.",
+    "cloudflare.no_zones": "El token no ve ningún dominio. Tiene que tener los permisos Zone: Read y DNS: Edit sobre el tuyo.",
+    "cloudflare.zone_missing": "El token de Cloudflare no tiene acceso al dominio de {domain}."
 }

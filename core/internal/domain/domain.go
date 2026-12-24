@@ -35,12 +35,20 @@ type Record struct {
 
 const srvWeight = 5
 
+const ServicePrefix = "_minecraft._tcp."
+
 func Records(name string, port int, publicIP netip.Addr) []Record {
 	records := []Record{{Type: "A", Name: name, Value: publicIP.String()}}
 	if port != defaultPort {
-		records = append(records, Record{Type: "SRV", Name: "_minecraft._tcp." + name, Value: name, Weight: srvWeight, Port: port})
+		records = append(records, Record{Type: "SRV", Name: ServicePrefix + name, Value: name, Weight: srvWeight, Port: port})
 	}
 	return records
+}
+
+// Tunnel es el unico registro que hace falta sobre un tunel: la direccion y el
+// puerto los pone el servicio
+func Tunnel(name, host string, port int) Record {
+	return Record{Type: "SRV", Name: ServicePrefix + name, Value: host, Weight: srvWeight, Port: port}
 }
 
 type State string
@@ -61,8 +69,8 @@ type Step struct {
 }
 
 type Result struct {
-	PublicIP string `json:"publicIP"`
-	Address  Step   `json:"address"`
+	PublicIP string `json:"publicIP,omitempty"`
+	Address  Step   `json:"address,omitzero"`
 	Service  Step   `json:"service"`
 	Reach    Step   `json:"reach"`
 }
@@ -166,9 +174,47 @@ func (c *Client) Check(name string, port int, running bool) (Result, error) {
 	case result.Address.State != OK:
 		result.Reach.State = Unknown
 	default:
-		result.Reach = c.checkReach(name, port)
+		result.Reach = c.checkReach(name + ":" + strconv.Itoa(port))
 	}
 	return result, nil
+}
+
+// Endpoint dice a donde lleva la direccion de un tunel. la de Playit viene sin
+// puerto y es a su vez un SRV: uno no puede apuntar a otro, asi que se copia su
+// destino
+func (c *Client) Endpoint(ctx context.Context, address string) (host string, port int, err error) {
+	if host, text, err := net.SplitHostPort(address); err == nil {
+		port, err := strconv.Atoi(text)
+		return host, port, err
+	}
+	_, found, err := c.Resolver.LookupSRV(ctx, "minecraft", "tcp", address)
+	if len(found) == 0 {
+		if missingOr(err) == Missing {
+			return address, defaultPort, nil
+		}
+		return "", 0, err
+	}
+	return strings.TrimSuffix(found[0].Target, "."), int(found[0].Port), nil
+}
+
+func (c *Client) CheckTunnel(name string, wanted Record, running bool) Result {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	result := Result{Service: c.checkService(ctx, name, wanted.Port)}
+	if found := result.Service.Found; result.Service.State == OK && found == "" {
+		result.Service.State = Missing
+	} else if result.Service.State == OK && !strings.EqualFold(found, wanted.Value+":"+strconv.Itoa(wanted.Port)) {
+		result.Service.State = Wrong
+	}
+	switch {
+	case !running:
+		result.Reach.State = Stopped
+	case result.Service.State != OK:
+		result.Reach.State = Unknown
+	default:
+		result.Reach = c.checkReach(name)
+	}
+	return result
 }
 
 func (c *Client) checkAddress(ctx context.Context, name string, publicIP netip.Addr) Step {
@@ -218,8 +264,8 @@ func missingOr(err error) State {
 	return Unknown
 }
 
-func (c *Client) checkReach(name string, port int) Step {
-	data, err := c.get(c.StatusAPI+url.PathEscape(name+":"+strconv.Itoa(port)), 1<<20)
+func (c *Client) checkReach(address string) Step {
+	data, err := c.get(c.StatusAPI+url.PathEscape(address), 1<<20)
 	if err != nil {
 		return Step{State: Unknown}
 	}

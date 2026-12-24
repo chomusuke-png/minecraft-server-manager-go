@@ -8,7 +8,7 @@ Crea y administra servidores de Minecraft desde un panel web o desde la consola,
 - **Panel web**: consola en vivo, jugadores, archivos, ajustes y consumo de todos tus servidores en un solo lugar.
 - **Plugins y mods en un clic**, desde Hangar, Modrinth, SpigotMC y CurseForge.
 - **Chunky, LuckPerms, spark y BlueMap** se manejan desde el panel, sin escribir comandos.
-- **Juega con amigos sin abrir puertos**, con Playit o ngrok. O con tu propio dominio, si puedes abrirlos.
+- **Juega con amigos sin abrir puertos**, con Playit o ngrok. También con tu propio dominio.
 - **Se recupera solo**: si el servidor se cae, lo reinicia y te muestra qué pasó.
 - **Backups** a mano o automáticos, que solo ocupan lo que cambió y se restauran en un clic.
 - **Tareas programadas**: reiniciar, encender, apagar, copiar o mandar comandos a la hora que quieras.

@@ -35,6 +35,8 @@ type fakeServers struct {
 	commands []string
 	players  map[string][]string
 	startErr error
+	tunnels  map[string]string
+	notes    []string
 	crash    *supervisor.Crash
 	notices  chan supervisor.Notice
 }
@@ -81,7 +83,7 @@ func (f *fakeServers) Status(name string) supervisor.Status {
 	if state == "" {
 		state = supervisor.StateStopped
 	}
-	return supervisor.Status{Name: name, State: state, Players: f.players[name], Crash: f.crash}
+	return supervisor.Status{Name: name, State: state, Players: f.players[name], Crash: f.crash, Tunnel: supervisor.TunnelStatus{Address: f.tunnels[name]}}
 }
 
 func (f *fakeServers) Logs(name string, after uint64) []supervisor.Line {
@@ -109,7 +111,7 @@ func (f *fakeServers) Statuses() []supervisor.Status {
 	defer f.mu.Unlock()
 	statuses := []supervisor.Status{}
 	for name, state := range f.states {
-		statuses = append(statuses, supervisor.Status{Name: name, State: state, Players: f.players[name]})
+		statuses = append(statuses, supervisor.Status{Name: name, State: state, Players: f.players[name], Tunnel: supervisor.TunnelStatus{Address: f.tunnels[name]}})
 	}
 	return statuses
 }
@@ -705,4 +707,16 @@ func (c *client) list(path string) []map[string]any {
 		c.t.Fatalf("%s: %v", path, err)
 	}
 	return items
+}
+
+func (f *fakeServers) Note(name, code string, _ i18n.Params) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.notes = append(f.notes, name+" "+code)
+}
+
+func (f *fakeServers) setTunnel(name, address string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.tunnels = map[string]string{name: address}
 }
