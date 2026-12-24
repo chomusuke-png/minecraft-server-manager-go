@@ -10,6 +10,7 @@ import (
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/integration/chunky"
+	"minecraft-manager/internal/integration/luckperms"
 	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/supervisor"
 )
@@ -119,6 +120,10 @@ var statusFor = map[string]int{
 	codeIntegrationNotFound:          http.StatusNotFound,
 	codeIntegrationMissing:           http.StatusConflict,
 	chunky.CodeNoAnswer:              http.StatusBadGateway,
+	luckperms.CodeNoAnswer:           http.StatusBadGateway,
+	luckperms.CodeEditorFailed:       http.StatusBadGateway,
+	luckperms.CodeNotApplied:         http.StatusConflict,
+	luckperms.CodePlayerUnknown:      http.StatusNotFound,
 	codeDomainFailed:                 http.StatusBadGateway,
 	codeModSearchFailed:              http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,

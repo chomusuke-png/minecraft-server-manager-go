@@ -60,6 +60,16 @@ En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en
 
 Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. En la consola, al lado de Enviar, hay un botón con una pieza que lleva a lo mismo. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.
 
+### LuckPerms
+
+Si un servidor tiene LuckPerms, como plugin o como mod, se abre igual que Chunky. Necesita el servidor encendido.
+
+- **Grupos**: crearlos, borrarlos, y agregarles o quitarles permisos. Un permiso negado queda prohibido aunque otro grupo de menos peso lo permita.
+- **Jugadores**: meterlos o sacarlos de un grupo, para siempre, por 7 días o por 30. Si alguien no sale en la lista, se escribe su nombre: tiene que haber entrado al menos una vez. En la pestaña **Jugadores** del servidor también se ven los grupos de cada uno, con un botón que lleva aquí.
+- **Editor web**: abre el editor oficial de LuckPerms, para lo demás: permisos por mundo, prefijos, herencia y rangos. Sube los grupos, los permisos y los nombres de los jugadores a los servidores de LuckPerms. La primera vez en cada navegador, el panel pregunta si eres tú y muestra un código, que tiene que ser el mismo que sale en el editor. Sin confirmarlo, los cambios no llegan.
+
+El panel lee los datos con `lp export` y borra el archivo enseguida, así que en la consola quedan unas líneas cada vez.
+
 ## Tareas programadas
 
 Cada servidor puede hacer un backup, reiniciarse, encenderse, apagarse o mandar un comando, a una hora (todos los días o los que elijas) o cada cierto tiempo. Al reiniciar o apagar se puede avisar antes en el chat: con la anticipación que elijas, un minuto antes y diez segundos antes. El mensaje se puede cambiar, y `{tiempo}` se reemplaza por lo que falta.
@@ -94,7 +104,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Iniciar, Detener, Reiniciar | Van por separado. |
 | Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
-| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky). |
+| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky) y [LuckPerms](#luckperms). |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |

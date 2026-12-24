@@ -66,7 +66,7 @@ func playerDirs(instanceDir, before, after string) []string {
 
 // Players son todos los que entraron alguna vez al mundo principal
 func Players(instanceDir string) ([]Player, error) {
-	names := knownNames(instanceDir)
+	names := KnownNames(instanceDir)
 	players := []Player{}
 	seen := map[string]bool{}
 	for _, dir := range playerDirs(instanceDir, "stats", "stats") {
@@ -108,7 +108,7 @@ func StatsOf(instanceDir, id string) (PlayerStats, error) {
 		if err != nil {
 			return PlayerStats{}, err
 		}
-		stats.ID, stats.Name = id, nameOf(instanceDir, id, knownNames(instanceDir))
+		stats.ID, stats.Name = id, nameOf(instanceDir, id, KnownNames(instanceDir))
 		return stats, nil
 	}
 	return PlayerStats{}, ErrUnknownPlayer
@@ -178,9 +178,9 @@ func top(counts map[string]int64) []Count {
 	return out[:min(len(out), topCounts)]
 }
 
-// knownNames son los nombres que el servidor tiene anotados para cada UUID. el
+// KnownNames son los nombres que el servidor tiene anotados para cada UUID. el
 // primero manda: usercache.json es el que se actualiza al entrar
-func knownNames(instanceDir string) map[string]string {
+func KnownNames(instanceDir string) map[string]string {
 	names := map[string]string{}
 	for _, file := range []string{"usercache.json", "whitelist.json", "ops.json", "banned-players.json"} {
 		data, err := os.ReadFile(filepath.Join(instanceDir, file))

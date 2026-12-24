@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type Instance, type ListedPlayer, type PlayerAction, type Players } from '../api'
 import { PlayerHead } from '../components/PlayerHead'
 import { PlayerStats } from '../components/PlayerStats'
+import { LuckPermsWindow } from '../integrations/luckperms/LuckPermsWindow'
+import { usePlayerGroups } from '../integrations/luckperms/usePlayerGroups'
 import { ErrorAlert, Modal } from '../components/ui'
 import { can } from '../session'
 
@@ -25,6 +27,9 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<{ player: string; action: ReasonAction } | null>(null)
+  const { groups, reload: reloadGroups } = usePlayerGroups(instance)
+  // de quien se estan viendo los grupos de LuckPerms
+  const [grouping, setGrouping] = useState<string | null>(null)
   const running = instance.status.state === 'running'
   const online = instance.status.players
 
@@ -50,6 +55,10 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   }
 
   const closeAsking = useCallback(() => setAsking(null), [])
+  const closeGrouping = useCallback(() => {
+    setGrouping(null)
+    reloadGroups()
+  }, [reloadGroups])
 
   if (!players) return error ? <ErrorAlert error={error} /> : <p className="shadow">{t('common.loading')}</p>
 
@@ -59,6 +68,13 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   const manage = can(instance, 'players.manage')
   // dar op equivale a mandar comandos
   const giveOp = can(instance, 'console.send')
+  const groupsOf = (name: string) => groups?.get(name.toLowerCase()) ?? []
+  const groupsButton = (name: string) =>
+    groups && (
+      <button type="button" className="btn btn-small" aria-label={t('luckperms.groupsOf', { player: name })} onClick={() => setGrouping(name)}>
+        {t('luckperms.tab.groups')}
+      </button>
+    )
 
   return (
     <>
@@ -78,7 +94,8 @@ export function PlayersTab({ instance }: { instance: Instance }) {
           {online.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('side.noPlayers')}</p>}
           <div className="file-list">
             {online.map((player) => (
-              <PlayerRow key={player} instance={instance} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist')]}>
+              <PlayerRow key={player} instance={instance} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist'), ...groupsOf(player)]}>
+                {groupsButton(player)}
                 {manage && (
                   <>
                     <button type="button" className="btn btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'kick' })}>
@@ -117,11 +134,16 @@ export function PlayersTab({ instance }: { instance: Instance }) {
 
       {manage && <AddPlayer giveOp={giveOp} disabled={disabled} onAction={(player, action) => (action === 'ban' ? setAsking({ player, action }) : void run(player, action))} />}
 
-      <PlayerList instance={instance} title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
-        {(op) => giveOp && (
-          <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(op.name, 'deop')}>
-            {t('players.deop')}
-          </button>
+      <PlayerList instance={instance} title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} badges={groupsOf} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
+        {(op) => (
+          <>
+            {groupsButton(op.name)}
+            {giveOp && (
+              <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(op.name, 'deop')}>
+                {t('players.deop')}
+              </button>
+            )}
+          </>
         )}
       </PlayerList>
 
@@ -139,14 +161,21 @@ export function PlayersTab({ instance }: { instance: Instance }) {
         empty={t('players.whitelistEmpty')}
         hint={players.whitelistEnabled ? t('players.whitelistOn') : t('players.whitelistOff')}
         players={players.whitelist}
+        badges={groupsOf}
       >
-        {(entry) => manage && (
-          <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(entry.name, 'whitelist-remove')}>
-            {t('players.whitelistRemove')}
-          </button>
+        {(entry) => (
+          <>
+            {groupsButton(entry.name)}
+            {manage && (
+              <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(entry.name, 'whitelist-remove')}>
+                {t('players.whitelistRemove')}
+              </button>
+            )}
+          </>
         )}
       </PlayerList>
 
+      {grouping && <LuckPermsWindow instance={instance} player={grouping} onClose={closeGrouping} />}
       {asking && (
         <ReasonModal
           player={asking.player}
@@ -194,6 +223,7 @@ function PlayerList({
   empty,
   hint,
   players,
+  badges,
   detail,
   children,
 }: {
@@ -202,6 +232,7 @@ function PlayerList({
   empty: string
   hint?: string
   players: ListedPlayer[]
+  badges?: (name: string) => string[]
   detail?: (player: ListedPlayer) => string
   children: (player: ListedPlayer) => ReactNode
 }) {
@@ -216,7 +247,7 @@ function PlayerList({
         {players.length === 0 && <p className="muted" style={{ margin: 0 }}>{empty}</p>}
         <div className="file-list">
           {players.map((player) => (
-            <PlayerRow key={player.name} instance={instance} name={player.name} detail={detail?.(player)}>
+            <PlayerRow key={player.name} instance={instance} name={player.name} badges={badges?.(player.name)} detail={detail?.(player)}>
               {children(player)}
             </PlayerRow>
           ))}

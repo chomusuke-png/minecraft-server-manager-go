@@ -8,6 +8,7 @@ import (
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/integration/chunky"
+	"minecraft-manager/internal/integration/luckperms"
 )
 
 const (
@@ -17,7 +18,7 @@ const (
 
 // newIntegrations son las que trae el programa, en el orden del panel
 func newIntegrations() []integration.Integration {
-	return []integration.Integration{chunky.New()}
+	return []integration.Integration{chunky.New(), luckperms.New()}
 }
 
 func (s *Server) findIntegration(id string) (integration.Integration, error) {
