@@ -18,6 +18,8 @@ export default defineConfig({
           proxy.on('proxyReq', (request) => request.removeHeader('origin'))
         },
       },
+      // las paginas de las integraciones, como el mapa de BlueMap
+      '/embed': 'http://127.0.0.1:8080',
     },
   },
 })
