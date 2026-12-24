@@ -67,7 +67,7 @@ var webCodes = []string{
 	codePluginStopFirst, codePluginOldVersion,
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
-	codeTaskNotFound, schedule.CodeInvalid,
+	codeTaskNotFound, schedule.CodeInvalid, codeAppearanceInvalid,
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
 	codeDomainFailed, codeDomainConflict, codeDomainNotReady, codeDomainUpdated, codeDomainUpdateFailed, codeCloudflareMissing,
 	cloudflare.CodeFailed, cloudflare.CodeBadToken, cloudflare.CodeNoZones, cloudflare.CodeZoneMissing,

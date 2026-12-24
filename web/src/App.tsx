@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Me } from './api'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { flushAppearance, syncAppearance } from './accountAppearance'
 import { api, setUnauthorizedHandler } from './api'
 import { MobileMenu } from './components/MobileMenu'
 import { Notices } from './components/Notices'
@@ -104,6 +105,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const slots = useMemo(() => ({ sections: menuSections, title: menuTitle, close: closeMenu }), [menuSections, menuTitle, closeMenu])
   const { pathname } = useLocation()
+  useEffect(() => syncAppearance(username), [username])
+
   const [editor, setEditor] = useState<{ id?: string } | null>(null)
   const closeEditor = useCallback(() => setEditor(null), [])
 
@@ -118,6 +121,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
 
   async function logout() {
+    await flushAppearance()
     await api.logout().catch(() => undefined)
     onLogout()
   }

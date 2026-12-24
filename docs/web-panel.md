@@ -153,7 +153,7 @@ msm passwd admin
 
 ## Apariencia
 
-El idioma y el tema se eligen en Ajustes → Apariencia y se guardan en el navegador. Los temas son Tierra, Pizarra, Cerezo, Océano, Crimson y Amatista.
+Se elige en Ajustes → Apariencia. El tema, la fuente y el fondo quedan en tu cuenta y te siguen a cualquier dispositivo, salvo que ahí marques que use otra apariencia. El idioma se guarda en cada navegador. Los temas son Tierra, Pizarra, Cerezo, Océano, Crimson y Amatista.
 
 **Aleatorio**, el que viene puesto, va pasando de un tema a otro con un fundido, cada el tiempo que elijas. Rota entre los que marques con la estrella o, si no hay ninguno, entre todos.
 

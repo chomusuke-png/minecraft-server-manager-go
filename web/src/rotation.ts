@@ -1,3 +1,4 @@
+import { keep } from './appearanceStore'
 import { applyBackdrop } from './backdrop'
 import {
   allThemes,
@@ -29,7 +30,7 @@ export function rotationSeconds(): number {
 }
 
 export function setRotationSeconds(seconds: number) {
-  localStorage.setItem(storageKeys.every, String(seconds))
+  keep(storageKeys.every, String(seconds))
   rememberShown(currentThemeId())
   schedule()
 }
@@ -44,7 +45,7 @@ export function chooseTheme(id: string) {
   if (id === randomTheme) {
     // el que se esta viendo, antes de que currentThemeId pase a mirar el guardado
     const seen = currentThemeId()
-    localStorage.setItem(storageKeys.current, randomTheme)
+    keep(storageKeys.current, randomTheme)
     rotate(seen)
   } else {
     applyTheme(id)
@@ -91,6 +92,18 @@ export function holdTheme(hold: boolean) {
     applyBackdrop()
   }
   schedule()
+}
+
+export function editingTheme(): boolean {
+  return held
+}
+
+// lo guardado cambio por fuera: llego lo de la cuenta
+export function repaint() {
+  paintTheme(currentThemeId())
+  applyBackdrop()
+  schedule()
+  window.dispatchEvent(new Event(themeChanged))
 }
 
 let timer = 0

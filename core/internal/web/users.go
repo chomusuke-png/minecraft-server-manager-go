@@ -28,6 +28,8 @@ type user struct {
 	Admin      bool              `json:"admin,omitempty"`
 	MustChange bool              `json:"must_change,omitempty"`
 	Instances  map[string]string `json:"instances,omitempty"`
+	// nil si nunca guardo ninguna
+	Appearance map[string]string `json:"appearance,omitzero"`
 }
 
 // lo que ya esta en uso no se modifica: los cambios se hacen en copias

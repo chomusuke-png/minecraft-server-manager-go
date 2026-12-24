@@ -184,5 +184,6 @@
     "cloudflare.failed": "Cloudflare no pudo hacerlo: {error}",
     "cloudflare.bad_token": "Cloudflare no aceptó el token. Revisa que esté completo y que tenga los permisos Zone: Read y DNS: Edit.",
     "cloudflare.no_zones": "El token no ve ningún dominio. Tiene que tener los permisos Zone: Read y DNS: Edit sobre el tuyo.",
-    "cloudflare.zone_missing": "El token de Cloudflare no tiene acceso al dominio de {domain}."
+    "cloudflare.zone_missing": "El token de Cloudflare no tiene acceso al dominio de {domain}.",
+    "appearance.invalid": "No se pudo guardar la apariencia: hay algo que el panel no conoce, o es demasiado."
 }

@@ -1,3 +1,4 @@
+import { keep } from './appearanceStore'
 export const themeKeys = [
   'bg',
   'sidebar',
@@ -247,7 +248,7 @@ export const randomTheme = 'random'
 
 const currentKey = storageKeys.current
 const customKey = 'msm.customThemes'
-const maxCustomThemes = 20
+export const maxCustomThemes = 20
 export const maxNameLength = 40
 export const maxThemeFileBytes = 64 * 1024
 
@@ -319,7 +320,7 @@ export function favoriteThemes(): string[] {
 export function toggleFavorite(id: string) {
   const favorites = favoriteThemes()
   const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id]
-  localStorage.setItem(storageKeys.favorites, JSON.stringify(next))
+  keep(storageKeys.favorites, JSON.stringify(next))
 }
 
 export function findTheme(id: string): Theme {
@@ -328,7 +329,7 @@ export function findTheme(id: string): Theme {
 
 export function applyTheme(id: string) {
   paintTheme(id)
-  localStorage.setItem(currentKey, findTheme(id).id)
+  keep(currentKey, findTheme(id).id)
 }
 
 export function paintTheme(id: string) {
@@ -396,7 +397,7 @@ export function saveTheme({ id, name, colors, block }: { id?: string; name: stri
     colors,
     ...(block ? { block } : {}),
   }
-  localStorage.setItem(customKey, JSON.stringify(replaced ? existing.map((theme) => (theme === replaced ? saved : theme)) : [...existing, saved]))
+  keep(customKey, JSON.stringify(replaced ? existing.map((theme) => (theme === replaced ? saved : theme)) : [...existing, saved]))
   return saved
 }
 
@@ -405,7 +406,7 @@ export function isCustom(id: string): boolean {
 }
 
 export function deleteTheme(id: string) {
-  localStorage.setItem(customKey, JSON.stringify(customThemes().filter((theme) => theme.id !== id)))
+  keep(customKey, JSON.stringify(customThemes().filter((theme) => theme.id !== id)))
 }
 
 export function exportTheme(theme: Theme, name: string): string {

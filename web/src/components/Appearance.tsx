@@ -16,6 +16,7 @@ import {
   ThemeError,
   toggleFavorite,
 } from '../theme'
+import { onlyHere, setOnlyHere } from '../accountAppearance'
 import { chooseTheme, maxSeconds, minSeconds, rotationPool, rotationSeconds, setRotationSeconds, themeChanged } from '../rotation'
 import { BackdropPicker } from './BackdropPicker'
 import { FontPicker } from './FontPicker'
@@ -31,6 +32,7 @@ export function AppearanceSettings() {
   const [chosen, setChosen] = useState(chosenThemeId)
   const [current, setCurrent] = useState(currentThemeId)
   const [favorites, setFavorites] = useState(favoriteThemes)
+  const [local, setLocal] = useState(onlyHere)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -202,6 +204,23 @@ export function AppearanceSettings() {
           {t('appearance.formatHint')}
         </p>
         <BackdropPicker />
+        <div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={local}
+              onChange={(e) => {
+                setLocal(e.target.checked)
+                setOnlyHere(e.target.checked)
+              }}
+              aria-describedby="appearance-local-hint"
+            />
+            {t('appearance.onlyHere')}
+          </label>
+          <span id="appearance-local-hint" className="muted small">
+            {t('appearance.onlyHereHint')}
+          </span>
+        </div>
       </div>
     </section>
   )

@@ -1,3 +1,4 @@
+import { keep } from './appearanceStore'
 import { currentThemeId, findTheme, type Theme } from './theme'
 
 export type Backdrop = 'auto' | 'none' | (string & {})
@@ -51,7 +52,7 @@ export function shade(): number {
 }
 
 export function setShade(percent: number) {
-  localStorage.setItem(shadeKey, String(percent))
+  keep(shadeKey, String(percent))
   applyShade(percent)
 }
 
@@ -103,7 +104,7 @@ export function applyBackdrop(fadeMs = 0) {
 }
 
 export function chooseBackdrop(backdrop: Backdrop) {
-  localStorage.setItem(backdropKey, backdrop)
+  keep(backdropKey, backdrop)
   applyBackdrop()
 }
 

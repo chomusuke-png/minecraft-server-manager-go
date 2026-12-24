@@ -466,13 +466,14 @@ function withLanguage(path: string): string {
   return `${path}${separator}lang=${currentLanguage()}`
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, keepalive = false): Promise<T> {
   let response: Response
   const isForm = body instanceof FormData || body instanceof Blob
   try {
     response = await fetch(withLanguage(path), {
       method,
       credentials: 'same-origin',
+      keepalive,
       headers: {
         // sin este header el panel rechaza todo lo que cambia algo (CSRF)
         'X-Requested-With': 'msm',
@@ -508,6 +509,11 @@ export const api = {
     request<{ username: string }>('POST', '/api/login', { username, password, remember }),
   logout: () => request<void>('POST', '/api/logout'),
   me: () => request<Me>('GET', '/api/me'),
+  appearance: () => request<{ values: Record<string, string> | null }>('GET', '/api/me/appearance'),
+  // con leaving termina aunque se cierre la pagina, que el navegador solo deja con
+  // cuerpos chicos
+  saveAppearance: (values: Record<string, string>, leaving: boolean) =>
+    request<void>('PUT', '/api/me/appearance', { values }, leaving && JSON.stringify(values).length < 30_000),
   changePassword: (current: string, next: string) => request<void>('POST', '/api/me/password', { current, next }),
 
   users: () => request<User[]>('GET', '/api/users'),

@@ -103,6 +103,9 @@ func (s *Server) routes() {
 	handle("GET /api/me", self, s.handleMe)
 	handle("POST /api/me/password", self, s.handleChangePassword)
 
+	handle("GET /api/me/appearance", self, s.handleGetAppearance)
+	handle("PUT /api/me/appearance", self, s.handleSetAppearance)
+
 	handle("GET /api/users", admin, s.handleListUsers)
 	handle("POST /api/users", admin, s.handleCreateUser)
 	handle("PATCH /api/users/{user}", admin, s.handleUpdateUser)
