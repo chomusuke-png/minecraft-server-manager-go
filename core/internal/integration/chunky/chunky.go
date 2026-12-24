@@ -16,7 +16,6 @@ import (
 
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/integration"
-	"minecraft-manager/internal/mods"
 	"minecraft-manager/internal/supervisor"
 	"minecraft-manager/internal/world"
 )
@@ -43,49 +42,16 @@ type Chunky struct {
 	mu            sync.Mutex
 	answerTimeout time.Duration
 
-	foundMu sync.Mutex
-	found   map[string]installed
+	finder integration.Finder
 }
 
 func New() *Chunky {
-	return &Chunky{answerTimeout: defaultAnswerTimeout, found: map[string]installed{}}
+	return &Chunky{answerTimeout: defaultAnswerTimeout, finder: integration.Finder{Plugin: "chunky", Mod: "chunky"}}
 }
 
 func (*Chunky) ID() string { return "chunky" }
 
-// installed es el .jar que hay en una instancia, vacio si no hay ninguno
-type installed struct {
-	jar    string
-	plugin bool
-	// de cuando eran las carpetas al buscarlo
-	seen [2]time.Time
-}
-
-// find lo busca abriendo los .jar. la ventana pregunta cada pocos segundos, asi
-// que solo se vuelve a buscar si cambiaron las carpetas
-func (c *Chunky) find(instanceDir string) installed {
-	var seen [2]time.Time
-	for i, folder := range []mods.Kind{mods.KindPlugins, mods.KindMods} {
-		if info, err := os.Stat(filepath.Join(instanceDir, string(folder))); err == nil {
-			seen[i] = info.ModTime()
-		}
-	}
-	c.foundMu.Lock()
-	defer c.foundMu.Unlock()
-	if found, ok := c.found[instanceDir]; ok && found.seen == seen {
-		return found
-	}
-	found := installed{seen: seen}
-	if plugin := mods.InstalledPlugins(instanceDir)["chunky"]; plugin.Enabled {
-		found.jar, found.plugin = plugin.Jar, true
-	} else {
-		found.jar = mods.EnabledMod(instanceDir, "chunky")
-	}
-	c.found[instanceDir] = found
-	return found
-}
-
-func (c *Chunky) Jar(instanceDir string) string { return c.find(instanceDir).jar }
+func (c *Chunky) Jar(instanceDir string) string { return c.finder.Find(instanceDir).Jar }
 
 // Estados de una tarea
 const (
@@ -131,7 +97,7 @@ func (c *Chunky) State(target integration.Target) (any, error) {
 	status := target.Servers.Status(target.Name)
 	settings := readSettings(target.Dir)
 	saved := savedTasks(target.Dir)
-	state := State{Running: status.State == supervisor.StateRunning, Worlds: worlds(target.Dir, c.find(target.Dir).plugin), Tasks: []Task{}, Silent: settings.silent}
+	state := State{Running: status.State == supervisor.StateRunning, Worlds: worlds(target.Dir, c.finder.Find(target.Dir).Plugin), Tasks: []Task{}, Silent: settings.silent}
 
 	names := slices.Clone(state.Worlds)
 	for name := range saved {
@@ -191,7 +157,7 @@ func (c *Chunky) Watch(instanceDir, line string) *integration.Alert {
 	if !ok || !progressLine.MatchString(text) {
 		return nil
 	}
-	names := worlds(instanceDir, c.find(instanceDir).plugin)
+	names := worlds(instanceDir, c.finder.Find(instanceDir).Plugin)
 	main := names[0]
 	for name := range savedTasks(instanceDir) {
 		if !slices.Contains(names, name) {
@@ -220,7 +186,7 @@ func (c *Chunky) Run(target integration.Target, action string, input json.RawMes
 			return nil, i18n.NewError(CodeInvalid, nil)
 		}
 	}
-	known := worlds(target.Dir, c.find(target.Dir).plugin)
+	known := worlds(target.Dir, c.finder.Find(target.Dir).Plugin)
 	for name := range savedTasks(target.Dir) {
 		known = append(known, name)
 	}
