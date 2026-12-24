@@ -8,36 +8,26 @@ import (
 	"minecraft-manager/internal/modrinth"
 )
 
-// pluginSource es un sitio que publica checksums y lo que necesita cada plugin,
-// asi que se puede instalar entero desde el panel. los ID van como texto porque
-// los de Modrinth lo son
+// los ID van como texto porque los de Modrinth lo son
 type pluginSource interface {
-	// title es el nombre de un proyecto
 	title(project string) (string, error)
-	// release trae una version elegida
 	release(project, version string) (pluginRelease, error)
-	// latest es la mas nueva para esa version de Minecraft. ok es falso si no hay
 	latest(project, mcVersion string) (release pluginRelease, ok bool, err error)
 	fetch(release pluginRelease, destination string) error
 }
 
-// pluginRelease es una version lista para bajar
 type pluginRelease struct {
-	id string
-	// vacio si se baja del sitio de su autor
-	file string
-	size int64
-	// lo que necesita para funcionar
+	id    string
+	file  string
+	size  int64
 	needs []pluginNeed
 
 	hangar   hangar.Download
 	modrinth modrinth.File
 }
 
-// pluginNeed es otro plugin. project queda vacio si no esta en el mismo sitio
 type pluginNeed struct{ project, name string }
 
-// pluginSource da el sitio, o nil si no es de los que se instalan enteros
 func (s *Server) pluginSource(name string) pluginSource {
 	switch name {
 	case sourceHangar:

@@ -19,8 +19,6 @@ function randomPassword(): string {
 
 type Dialog = { kind: 'create' } | { kind: 'edit'; user: User } | { kind: 'reset'; user: User } | { kind: 'role'; role?: Role }
 
-// UsersPage es donde un administrador maneja las cuentas y que puede hacer cada
-// una en cada instancia
 export function UsersPage() {
   const { t } = useTranslation()
   const { username } = useSession()
@@ -220,14 +218,12 @@ function Buttons({ busy, label, onClose }: { busy: boolean; label: string; onClo
   )
 }
 
-// RoleModal arma un rol marcando permisos
 function RoleModal({ role, permissions, onClose, onDone }: { role?: Role; permissions: PermissionInfo[]; onClose: () => void; onDone: () => void }) {
   const { t, i18n } = useTranslation()
   const [name, setName] = useState(role?.name ?? '')
   const [chosen, setChosen] = useState<Permission[]>(role?.permissions ?? [])
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
-  // lo que necesita otro que esta marcado viene incluido y no se puede sacar
   const included = permissions.filter((info) => chosen.includes(info.id)).map((info) => info.requires)
   const runsCode = permissions.some((info) => info.runsCode && chosen.includes(info.id))
 
@@ -273,7 +269,6 @@ function RoleModal({ role, permissions, onClose, onDone }: { role?: Role; permis
               />
               <span>
                 {t(`perm.${info.id}`)}
-                {/* no todos necesitan explicacion */}
                 {i18n.exists(`perm.${info.id}.hint`) && (
                   <span className="muted small" style={{ display: 'block' }}>
                     {t(`perm.${info.id}.hint`)}
@@ -297,7 +292,6 @@ function RoleModal({ role, permissions, onClose, onDone }: { role?: Role; permis
   )
 }
 
-// UserModal crea una cuenta, o cambia el tipo y los roles de una que existe
 function UserModal({
   user,
   roles,

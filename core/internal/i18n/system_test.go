@@ -55,7 +55,6 @@ func TestSetLanguageEmptyFollowsSystem(t *testing.T) {
 	if Language() != "en" {
 		t.Fatalf("vacio: got %q", Language())
 	}
-	// un idioma elegido gana sobre el del sistema
 	SetLanguage("es")
 	if Language() != "es" {
 		t.Fatalf("elegido: got %q", Language())

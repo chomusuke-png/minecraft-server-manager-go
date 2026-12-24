@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-// DetectedLoader es lo que se puede reconstruir de una instalacion de Forge o
-// NeoForge a partir de los archivos que deja el instalador
 type DetectedLoader struct {
 	// LoaderType y LoaderVersion quedan vacios si el args file esta fuera del
 	// layout conocido: el comando sirve igual para arrancar, pero no se sabe de
@@ -28,9 +26,6 @@ var forgeLikeSpecs = []forgeLikeSpec{forgeSpec, neoForgeSpec}
 // de minecraft para la que se instalo el loader
 var mcVersionFlagPattern = regexp.MustCompile(`--fml\.mcVersion\s+(\S+)`)
 
-// DetectInstalledLoader busca una instalacion de Forge o NeoForge en la carpeta
-// sin depender de instance.json. Devuelve false si no hay ninguna, o si hay
-// varias y no se puede saber cual es la actual
 func DetectInstalledLoader(serverDir string) (*DetectedLoader, bool) {
 	argsFile := argsFileFromRunScripts(serverDir)
 	if argsFile == "" {
@@ -60,8 +55,6 @@ func DetectInstalledLoader(serverDir string) (*DetectedLoader, bool) {
 	return detected, true
 }
 
-// argsFilesInLibraries lista los args files del SO actual que hay en el layout
-// canonico de cada loader, uno por version instalada
 func argsFilesInLibraries(serverDir string) []string {
 	var found []string
 	for _, spec := range forgeLikeSpecs {
@@ -85,8 +78,6 @@ func argsFilesInLibraries(serverDir string) []string {
 	return found
 }
 
-// identifyArgsFile deduce el loader y sus versiones de la ruta del args file,
-// que en el layout canonico es libraries/<grupo>/<version>/<args file>
 func identifyArgsFile(argsFile string) (loaderType, mcVersion, loaderVersion string) {
 	for _, spec := range forgeLikeSpecs {
 		prefix := "libraries/" + strings.Join(spec.libraryGroup, "/") + "/"
@@ -114,9 +105,9 @@ func identifyArgsFile(argsFile string) (loaderType, mcVersion, loaderVersion str
 	return "", "", ""
 }
 
-// neoForgeMCVersion es la inversa de neoForgeVersionPrefix. Con tres numeros es
-// el esquema viejo: 21.1.x es para Minecraft 1.21.1 y 21.0.x para 1.21. Con
-// cuatro es la numeracion por año: 26.3.0.x es para 26.3 y 26.1.2.x para 26.1.2
+// Con tres numeros es el esquema viejo: 21.1.x es para Minecraft 1.21.1 y 21.0.x
+// para 1.21. Con cuatro es la numeracion por año: 26.3.0.x es para 26.3 y
+// 26.1.2.x para 26.1.2
 func neoForgeMCVersion(neoForgeVersion string) string {
 	parts := strings.Split(neoForgeVersion, ".")
 	if len(parts) < 2 {

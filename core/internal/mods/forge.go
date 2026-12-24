@@ -24,9 +24,8 @@ type forgeMod struct {
 
 type forgeModsToml struct {
 	// la marca oficial de Forge desde 1.20.2: el mod no se carga en un servidor
-	ClientSideOnly bool `toml:"clientSideOnly"`
-	// "javafml", o el ID de otro mod que sabe cargar a este
-	ModLoader string `toml:"modLoader"`
+	ClientSideOnly bool   `toml:"clientSideOnly"`
+	ModLoader      string `toml:"modLoader"`
 
 	Mods         []forgeMod                   `toml:"mods"`
 	Dependencies map[string][]forgeDependency `toml:"dependencies"`

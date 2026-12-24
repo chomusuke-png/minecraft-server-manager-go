@@ -8,19 +8,16 @@ import (
 )
 
 type Config struct {
-	JavaPath       string `json:"java_path"`
-	JarName        string `json:"jar_name"`
-	RAMGB          int    `json:"ram_gb"`
-	PlayitPath     string `json:"playit_path"`
-	NgrokPath      string `json:"ngrok_path"`
-	NgrokAuthToken string `json:"ngrok_authtoken,omitempty"`
-	// donde se guardan los backups. vacio = backups/, al lado del programa
-	BackupsPath string `json:"backups_path,omitempty"`
-	// la clave para buscar mods en CurseForge, propia de cada uno
+	JavaPath           string `json:"java_path"`
+	JarName            string `json:"jar_name"`
+	RAMGB              int    `json:"ram_gb"`
+	PlayitPath         string `json:"playit_path"`
+	NgrokPath          string `json:"ngrok_path"`
+	NgrokAuthToken     string `json:"ngrok_authtoken,omitempty"`
+	BackupsPath        string `json:"backups_path,omitempty"`
 	CurseForgeAPIKey   string `json:"curseforge_api_key,omitempty"`
 	DisableUpdateCheck bool   `json:"disable_update_check,omitempty"`
-	// "es" o "en". vacio = el idioma del sistema (ingles si no esta traducido)
-	Language string `json:"language,omitempty"`
+	Language           string `json:"language,omitempty"`
 }
 
 func DefaultConfig() *Config {

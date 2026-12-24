@@ -16,7 +16,6 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// fakeServer contesta a cada comando con las lineas de answers
 type fakeServer struct {
 	state    supervisor.State
 	started  time.Time
@@ -103,7 +102,6 @@ func TestTasks(t *testing.T) {
 		return got.Tasks[0]
 	}
 
-	// recien empezada, sin archivo, y con otro idioma y los colores de Paper
 	server.say(now, "[13:44:16 INFO]: \x1b[32m[Chunky] Tarea en world. Chunks procesados: 21 (0,06%), tiempo estimado restante: 1:54:31, Promedio de: 5,2 cps, Chunk actual: 5, 2\x1b[0m")
 	if got := only(); got != (Task{World: "world", State: Running, Chunks: 21, Percent: 0.06, Left: 6871, Rate: 5.2}) {
 		t.Errorf("got %+v", got)
@@ -114,7 +112,6 @@ func TestTasks(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 
-	// el chat no cuenta, y otro mundo no se confunde con este
 	server.say(now, "[13:44:42 INFO]: <Steve> [Chunky] Task paused for world.")
 	server.say(now, "[13:44:42 INFO]: [Chunky] Task paused for world_nether.")
 	if got := only(); got.State != Running {
@@ -125,7 +122,6 @@ func TestTasks(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 
-	// lo de antes de reiniciar el servidor ya no vale, ni un aviso viejo
 	server.lines = nil
 	server.say(server.started.Add(-time.Second), "[Chunky] Task running for world. Processed: 324 chunks (0.91%), ETA: 0:43:56, Rate: 13.4 cps, Current: 2, 27")
 	if got := only(); got.State != Paused {
@@ -140,7 +136,6 @@ func TestTasks(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 
-	// al terminar y al cancelar queda como cancelada
 	put(t, strings.NewReplacer("false", "true", "=47", "=35721").Replace(saved), target.Dir, "plugins", "Chunky", "tasks", "world.properties")
 	if got := only(); got.State != Done || got.Percent != 100 {
 		t.Errorf("got %+v", got)
@@ -260,7 +255,6 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// Arclight guarda el Nether y el End adentro del mundo principal
 func TestArclightWorlds(t *testing.T) {
 	chunky, server, target := setup(t)
 	os.MkdirAll(filepath.Join(target.Dir, "world", "DIM-1"), 0755)

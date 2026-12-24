@@ -24,16 +24,13 @@ type user struct {
 	Username     string `json:"username"`
 	PasswordHash string `json:"password_hash"`
 	// cambia con la contraseña, y eso cierra las sesiones abiertas con la anterior
-	Epoch string `json:"epoch"`
-	Admin bool   `json:"admin,omitempty"`
-	// tiene una contraseña temporal: solo puede cambiarla
-	MustChange bool `json:"must_change,omitempty"`
-	// el ID del rol en cada instancia. los administradores no lo necesitan
-	Instances map[string]string `json:"instances,omitempty"`
+	Epoch      string            `json:"epoch"`
+	Admin      bool              `json:"admin,omitempty"`
+	MustChange bool              `json:"must_change,omitempty"`
+	Instances  map[string]string `json:"instances,omitempty"`
 }
 
-// accounts es el archivo de cuentas. lo que ya esta en uso no se modifica: los
-// cambios se hacen en copias
+// lo que ya esta en uso no se modifica: los cambios se hacen en copias
 type accounts struct {
 	Roles []*role `json:"roles"`
 	Users []*user `json:"users"`
@@ -69,7 +66,6 @@ func (u *user) setPassword(hash string, temporary bool) {
 	u.MustChange = temporary
 }
 
-// identity resuelve los roles de la cuenta en permisos
 func (f accounts) identity(u *user) identity {
 	id := identity{username: u.Username, admin: u.Admin, mustChange: u.MustChange, instances: map[string][]permission{}}
 	for name, assigned := range u.Instances {
@@ -86,8 +82,8 @@ func (u *user) clone() *user {
 	return &copied
 }
 
-// migrate convierte el panel_auth.json de un solo administrador. el original
-// queda con .bak: si siguiera igual, borrar las cuentas lo volveria a convertir
+// el original queda con .bak: si siguiera igual, borrar las cuentas lo volveria a
+// convertir
 func (a *auth) migrate() error {
 	if _, err := os.Stat(a.path); !missing(err) {
 		return err
@@ -134,8 +130,6 @@ func (a *auth) load() error {
 	return nil
 }
 
-// reload toma los cambios que hizo "msm passwd" con el panel abierto. si el
-// archivo falta o no se puede leer siguen las cuentas que ya estaban
 func (a *auth) reload(now bool) {
 	if !now && a.now().Sub(a.checked) < reloadEvery {
 		return
@@ -148,7 +142,6 @@ func (a *auth) reload(now bool) {
 	_ = a.load()
 }
 
-// save escribe las cuentas y recien despues las deja en uso
 func (a *auth) save(next accounts) error {
 	if err := writePrivate(a.path, next); err != nil {
 		return err
@@ -168,8 +161,6 @@ func (a *auth) find(username string) *user {
 	return nil
 }
 
-// update aplica change a una copia de la cuenta y guarda. siempre tiene que
-// quedar algun administrador
 func (a *auth) update(username string, change func(*user) error) (*user, error) {
 	a.reload(true)
 	next := a.data
@@ -232,8 +223,6 @@ func (a *auth) remove(username string) error {
 	return nil
 }
 
-// withoutGrants devuelve las cuentas sin los accesos que elige drop, y si
-// cambio alguna
 func withoutGrants(users []*user, drop func(instance, roleID string) bool) ([]*user, bool) {
 	users = slices.Clone(users)
 	changed := false
@@ -264,8 +253,6 @@ func (a *auth) forgetInstance(name string) error {
 	return a.save(next)
 }
 
-// ResetPassword le pone una contraseña temporal a una cuenta sin pasar por el
-// panel, para "msm passwd". sirve tambien con el panel abierto
 func ResetPassword(path, username string) (string, error) {
 	a, err := newAuth(path)
 	if err != nil {
@@ -300,8 +287,6 @@ func newUserView(account *user) userView {
 	return view
 }
 
-// validGrants revisa los roles que mando el panel para cada instancia. uno
-// vacio es sin acceso
 func (f accounts) validGrants(instances map[string]string) (map[string]string, error) {
 	valid := map[string]string{}
 	for name, id := range instances {
@@ -329,8 +314,6 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, views)
 }
 
-// handleCreateUser crea una cuenta con una contraseña temporal, que la persona
-// tiene que cambiar al entrar
 func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Username  string            `json:"username"`
@@ -359,8 +342,6 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, newUserView(account))
 }
 
-// handleUpdateUser cambia el tipo de cuenta y los roles, o pone una contraseña
-// temporal. los campos que no vienen quedan como estaban
 func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Admin     *bool             `json:"admin"`
@@ -375,7 +356,6 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 
 	hash := ""
 	if body.Password != nil {
-		// la propia se cambia sabiendo la actual, no desde aca
 		if strings.EqualFold(username, who(r).username) {
 			writeError(w, r, i18n.NewError(codeOwnPassword, nil))
 			return

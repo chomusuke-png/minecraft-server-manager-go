@@ -19,11 +19,8 @@ import (
 // fija para que un cambio de nombres en el jar no rompa la descarga
 const texturesMCVersion = "1.21.11"
 
-// una textura de bloque pesa unos cientos de bytes
 const maxTextureBytes = 256 * 1024
 
-// BlockTextures son los bloques que se pueden poner de fondo en el panel, en
-// el orden en que se ofrecen
 var BlockTextures = []string{
 	"dirt",
 	"stone",
@@ -63,22 +60,17 @@ var BlockTextures = []string{
 	"purpur_block",
 }
 
-// FireTexture son las llamas que muestra el panel cuando algo va mal. es una
-// tira con los cuadros de la animacion, uno debajo del otro
+// es una tira con los cuadros de la animacion, uno debajo del otro
 const FireTexture = "fire_0"
 
-// allTextures es todo lo que se saca del cliente
 func allTextures() []string {
 	return append(slices.Clone(BlockTextures), FireTexture)
 }
 
-// TexturePath es donde queda la textura de un bloque dentro de dir
 func TexturePath(dir, block string) string {
 	return filepath.Join(dir, block+".png")
 }
 
-// DownloadBlockTextures baja el cliente oficial, saca de ahi las texturas que
-// usa el panel y lo borra
 func DownloadBlockTextures(dir string) error {
 	details, err := mojangVersionDetails(texturesMCVersion)
 	if err != nil {

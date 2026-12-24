@@ -11,16 +11,12 @@ import (
 
 const maxRoleName = 32
 
-// role es un conjunto de permisos con nombre, que arma un administrador. se
-// asigna a un usuario en cada instancia
 type role struct {
 	ID          string       `json:"id"`
 	Name        string       `json:"name"`
 	Permissions []permission `json:"permissions"`
 }
 
-// newRole valida lo que mando el panel. los permisos quedan en el orden de
-// siempre y con los que hacen falta para usar los elegidos
 func newRole(id, name string, wanted []permission) (*role, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len([]rune(name)) > maxRoleName || strings.ContainsFunc(name, unicode.IsControl) {
@@ -55,7 +51,6 @@ func (f accounts) role(id string) *role {
 	return nil
 }
 
-// saveRole agrega el rol, o reemplaza el que tenga su mismo ID
 func (a *auth) saveRole(saved *role, isNew bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -81,7 +76,6 @@ func (a *auth) saveRole(saved *role, isNew bool) error {
 	return a.save(next)
 }
 
-// removeRole borra el rol. quienes lo tenian pierden el acceso que les daba
 func (a *auth) removeRole(id string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -96,8 +90,7 @@ func (a *auth) removeRole(id string) error {
 }
 
 type rolesView struct {
-	Roles []*role `json:"roles"`
-	// lo que se puede elegir para un rol
+	Roles       []*role          `json:"roles"`
 	Permissions []permissionInfo `json:"permissions"`
 }
 

@@ -22,7 +22,6 @@ const (
 	nameLookupWait = 3 * time.Second
 )
 
-// handleListStats lista a todos los que entraron alguna vez al mundo
 func (s *Server) handleListStats(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -34,7 +33,6 @@ func (s *Server) handleListStats(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	// los que mas jugaron primero, tambien para preguntar sus nombres
 	slices.SortFunc(players, func(a, b world.Player) int {
 		return cmp.Or(cmp.Compare(b.PlayTime, a.PlayTime), cmp.Compare(a.ID, b.ID))
 	})
@@ -77,7 +75,6 @@ func (s *Server) handleGetStats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, stats)
 }
 
-// nameUnknown le pregunta a Mojang los nombres que el servidor ya no recuerda.
 // solo sirve para cuentas de Java, que tienen un UUID de version 4
 func (s *Server) nameUnknown(players []world.Player) {
 	type answer struct {

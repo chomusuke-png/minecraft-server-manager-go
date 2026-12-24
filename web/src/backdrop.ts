@@ -1,14 +1,10 @@
 import { currentThemeId } from './theme'
 
-// el fondo del panel: un bloque de Minecraft repetido y oscurecido, como en los
-// menus del juego. la eleccion se guarda en el navegador, igual que el tema
-
 export type Backdrop = 'auto' | 'none' | (string & {})
 
 const backdropKey = 'msm.backdrop'
 
-// el bloque que combina con cada tema incluido. los importados no llevan
-// ninguno: su color de fondo lo eligio quien lo hizo
+// los importados no llevan ninguno: su color de fondo lo eligio quien lo hizo
 const themeBlocks: Record<string, string> = {
   dirt: 'dirt',
   slate: 'deepslate_tiles',
@@ -35,8 +31,6 @@ let latest = 0
 
 let settling = 0
 
-// show cambia el fondo. con fadeMs lo nuevo aparece de a poco en la capa de
-// arriba, y recien al final pasa a la de abajo
 function show(value: string, fadeMs: number) {
   const root = document.documentElement
   clearTimeout(settling)

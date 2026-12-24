@@ -8,15 +8,15 @@ import (
 )
 
 type InstanceMeta struct {
-	LoaderType     string   `json:"loader_type"`               // "paper", "fabric", "quilt", "forge", "neoforge", "arclight", "vanilla"
-	MCVersion      string   `json:"mc_version"`                //
-	LoaderVersion  string   `json:"loader_version,omitempty"`  // build de Paper, versión de loader de Fabric/Quilt/Forge/NeoForge, <base>-<versión> en Arclight; vacío en Vanilla
-	RAMGB          int      `json:"ram_gb,omitempty"`          // 0 = usar el valor global de config.json
-	LaunchArgs     []string `json:"launch_args,omitempty"`     // reemplaza el ejecutable de arranque si el loader no produce su .jar
-	JavaPath       string   `json:"java_path,omitempty"`       // pisa el path de java por si la instalacion requiere otra version
-	JavaMajor      int      `json:"java_major,omitempty"`      // el java que pide mojang para mc_version; 0 = usar la tabla interna
-	TunnelProvider string   `json:"tunnel_provider,omitempty"` // "playit", "ngrok", "domain", "none".
-	Domain         string   `json:"domain,omitempty"`          // con que se entra cuando TunnelProvider es "domain"
+	LoaderType     string   `json:"loader_type"`
+	MCVersion      string   `json:"mc_version"`
+	LoaderVersion  string   `json:"loader_version,omitempty"`
+	RAMGB          int      `json:"ram_gb,omitempty"`
+	LaunchArgs     []string `json:"launch_args,omitempty"`
+	JavaPath       string   `json:"java_path,omitempty"`
+	JavaMajor      int      `json:"java_major,omitempty"`
+	TunnelProvider string   `json:"tunnel_provider,omitempty"`
+	Domain         string   `json:"domain,omitempty"`
 }
 
 func SaveMeta(instanceDir string, meta InstanceMeta) error {
@@ -41,8 +41,6 @@ func LoadMeta(instanceDir string) (*InstanceMeta, error) {
 	return &meta, nil
 }
 
-// Installed son los datos que deja una instalacion de loader, los que hay que
-// guardar en instance.json para poder arrancarla despues
 type Installed struct {
 	LoaderType    string
 	MCVersion     string
@@ -52,8 +50,6 @@ type Installed struct {
 	JavaMajor     int
 }
 
-// ApplyInstall pisa los datos de la instalacion anterior y deja intacto lo
-// demas (RAM, tunel)
 func (m *InstanceMeta) ApplyInstall(installed Installed) {
 	m.LoaderType = installed.LoaderType
 	m.MCVersion = installed.MCVersion

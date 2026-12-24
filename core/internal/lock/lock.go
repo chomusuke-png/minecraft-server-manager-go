@@ -14,7 +14,6 @@ import (
 	"minecraft-manager/internal/i18n"
 )
 
-// Owner es quien tiene tomada la instancia
 type Owner string
 
 const (
@@ -30,17 +29,12 @@ type info struct {
 	Since time.Time `json:"since"`
 }
 
-// Lock es una instancia tomada. Release la libera
 type Lock struct {
 	path string
 }
 
-// isAlive se reemplaza en los tests
 var isAlive = processAlive
 
-// Acquire toma la instancia. si ya la tiene otro proceso que sigue vivo,
-// devuelve un error que dice quien. un bloqueo de un proceso que ya no existe
-// (se corto la luz, lo mataron) se descarta y se toma
 func Acquire(instanceDir, instanceName string, owner Owner) (*Lock, error) {
 	path := filepath.Join(instanceDir, fileName)
 	for attempt := 0; attempt < 2; attempt++ {
@@ -81,7 +75,6 @@ func heldError(instanceName string, held info) error {
 	return i18n.NewError(code, i18n.Params{"name": instanceName, "pid": held.PID})
 }
 
-// Release libera la instancia. se puede llamar mas de una vez
 func (l *Lock) Release() {
 	if l == nil || l.path == "" {
 		return
@@ -90,8 +83,7 @@ func (l *Lock) Release() {
 	l.path = ""
 }
 
-// HeldBy dice quien tiene tomada la instancia, si es otro proceso vivo. un
-// bloqueo de este mismo proceso no cuenta: el panel ya sabe lo que hace
+// un bloqueo de este mismo proceso no cuenta: el panel ya sabe lo que hace
 func HeldBy(instanceDir string) (Owner, bool) {
 	held, ok := read(filepath.Join(instanceDir, fileName))
 	if !ok || held.PID == os.Getpid() || !isAlive(held.PID) {

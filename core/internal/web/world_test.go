@@ -23,7 +23,6 @@ func TestTheSeedNeedsPermission(t *testing.T) {
 		t.Errorf("sin mundo: got %d %v", status, body)
 	}
 
-	// un level.dat con dos dias y la semilla 7
 	var level bytes.Buffer
 	zip := gzip.NewWriter(&level)
 	zip.Write([]byte("\x0a\x00\x00\x0a\x00\x04Data" +

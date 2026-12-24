@@ -14,8 +14,6 @@ import (
 	"minecraft-manager/internal/instance"
 )
 
-// la ruta del archivo va en ?path=, relativa a la carpeta de la instancia
-
 func (s *Server) handleListFiles(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -44,8 +42,7 @@ func (s *Server) handleReadFile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, text)
 }
 
-// handleWriteFile guarda un archivo de texto. se puede con el servidor andando:
-// casi todo se lee recien al arrancar
+// se puede con el servidor andando: casi todo se lee recien al arrancar
 func (s *Server) handleWriteFile(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Content  string    `json:"content"`
@@ -89,8 +86,6 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", info.ModTime(), file)
 }
 
-// handleUploadFile recibe archivos para la carpeta de ?path=. con ?overwrite=1
-// reemplaza los que ya existan
 func (s *Server) handleUploadFile(w http.ResponseWriter, r *http.Request) {
 	summary, err := s.notBusy(r.PathValue("name"))
 	if err != nil {
@@ -151,8 +146,6 @@ func (s *Server) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// notBusy devuelve la instancia si no tiene una tarea en curso, como una
-// instalacion que este escribiendo sus archivos
 func (s *Server) notBusy(name string) (instance.Summary, error) {
 	summary, err := instance.Get(name)
 	if err == nil && s.jobs.busy(summary.Name) {

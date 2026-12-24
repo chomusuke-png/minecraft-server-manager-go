@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { ServerEvent } from '../api'
 
-// ActivityTab es lo que fue pasando en la instancia, de lo mas nuevo a lo mas
-// viejo. el panel guarda los ultimos 200 mientras esta abierto
 export function ActivityTab({ events }: { events: ServerEvent[] }) {
   const { t, i18n } = useTranslation()
   const dateTime = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'medium' })

@@ -26,7 +26,6 @@ func TestCrashIsRememberedUntilStartedAgain(t *testing.T) {
 	h.waitFor("a", CodeRestartGaveUp)
 	waitClosed(t, h.sup.Wait("a"))
 
-	// otro supervisor es el panel despues de reiniciarlo
 	restarted := New(config.NewStore(&config.Config{}, ""))
 	for name, sup := range map[string]*Supervisor{"abierto": h.sup, "reiniciado": restarted} {
 		status := sup.Status("a")
@@ -38,7 +37,6 @@ func TestCrashIsRememberedUntilStartedAgain(t *testing.T) {
 	if !ok || source != "" || !strings.Contains(text, "Exception in server tick loop") {
 		t.Errorf("got %q %q", source, text)
 	}
-	// cada intento arranca de nuevo: solo cuenta el ultimo
 	if n := strings.Count(text, "Starting minecraft server"); n != 1 {
 		t.Errorf("el registro trae %d intentos", n)
 	}
@@ -75,7 +73,6 @@ func TestExitingCleanlyWithAReportIsACrash(t *testing.T) {
 	h := newHarness(t)
 	h.ready("a", 25565, "report")
 	h.sup.maxCrashes = 1
-	// un informe viejo no es de esta caida
 	old := filepath.Join(instance.Dir("a"), "crash-reports", "crash-viejo.txt")
 	os.MkdirAll(filepath.Dir(old), 0755)
 	os.WriteFile(old, []byte("Description: Vieja\n"), 0644)
@@ -93,7 +90,6 @@ func TestExitingCleanlyWithAReportIsACrash(t *testing.T) {
 	if source, text, _ := CrashLog(instance.Dir("a")); source != crash.Report || !strings.Contains(text, "Ticking entity") {
 		t.Errorf("got %q %q", source, text)
 	}
-	// sin el informe queda el final de la consola
 	os.RemoveAll(filepath.Dir(old))
 	if source, text, ok := CrashLog(instance.Dir("a")); !ok || source != "" || !strings.Contains(text, "Done (") {
 		t.Errorf("got %v %q %q", ok, source, text)

@@ -1,6 +1,5 @@
-// Package chunky maneja Chunky, que genera el mundo por adelantado. no tiene
-// una API para otros programas: se le mandan comandos por la consola, el avance
-// se lee de lo que escribe ahi y lo pausado, de sus archivos
+// no tiene una API para otros programas: se le mandan comandos por la consola, el
+// avance se lee de lo que escribe ahi y lo pausado, de sus archivos
 package chunky
 
 import (
@@ -36,16 +35,13 @@ const (
 
 const (
 	defaultAnswerTimeout = 5 * time.Second
-	// en bloques, los mismos topes que tiene el formulario del panel
-	minRadius = 16
-	maxRadius = 100000
-	maxCenter = 30000000
+	minRadius            = 16
+	maxRadius            = 100000
+	maxCenter            = 30000000
 )
 
-// shapes son las formas que ofrece el panel, de las que sabe hacer Chunky
 var shapes = []string{"circle", "square"}
 
-// Chunky implementa integration.Integration
 type Chunky struct {
 	// confirmar vale para lo ultimo que se pidio: de a una accion por vez
 	mu            sync.Mutex
@@ -69,27 +65,22 @@ func (*Chunky) Errors() map[string]int {
 
 func (c *Chunky) Jar(instanceDir string) string { return c.finder.Find(instanceDir).Jar }
 
-// Estados de una tarea
 const (
 	Running = "running"
 	Paused  = "paused"
 	Done    = "done"
 )
 
-// Task es la generacion de un mundo. cada mundo tiene a lo sumo una
 type Task struct {
-	World string `json:"world"`
-	State string `json:"state"`
-	// Shape, Radius y Total faltan en una recien empezada, que todavia no tiene
-	// archivo
+	World   string  `json:"world"`
+	State   string  `json:"state"`
 	Shape   string  `json:"shape,omitempty"`
 	Radius  int64   `json:"radius,omitempty"`
 	Chunks  int64   `json:"chunks"`
 	Total   int64   `json:"total,omitempty"`
 	Percent float64 `json:"percent"`
-	// solo mientras corre: segundos que faltan y chunks por segundo
-	Left int64   `json:"left,omitempty"`
-	Rate float64 `json:"rate,omitempty"`
+	Left    int64   `json:"left,omitempty"`
+	Rate    float64 `json:"rate,omitempty"`
 }
 
 type State struct {
@@ -98,15 +89,12 @@ type State struct {
 	Tasks   []Task   `json:"tasks"`
 	// Restart es que Chunky pidio reiniciar para que el servidor no se duerma
 	Restart bool `json:"restart"`
-	// Silent es que no avisa el avance, porque se lo configuro asi
-	Silent bool `json:"silent"`
+	Silent  bool `json:"silent"`
 }
 
-// Answer es lo que contesto Chunky, en el idioma que tenga puesto
 type Answer struct {
 	Message string `json:"message"`
-	// Confirm es que espera la accion confirm para seguir
-	Confirm bool `json:"confirm"`
+	Confirm bool   `json:"confirm"`
 }
 
 func (c *Chunky) State(target integration.Target) (any, error) {
@@ -133,8 +121,8 @@ func (c *Chunky) State(target integration.Target) (any, error) {
 	return state, nil
 }
 
-// merge junta lo que dice la consola con el archivo de la tarea. el archivo se
-// escribe al pausar y cada tanto, asi que mientras corre manda la consola
+// el archivo se escribe al pausar y cada tanto, asi que mientras corre manda la
+// consola
 func merge(name string, saved map[string]savedTask, live map[string]progress, stale time.Duration) (Task, bool) {
 	file, hasFile := saved[name]
 	now, isLive := live[name]
@@ -167,7 +155,6 @@ func merge(name string, saved map[string]savedTask, live map[string]progress, st
 	return task, true
 }
 
-// Watch avisa cuando termina de generar un mundo
 func (c *Chunky) Watch(instanceDir, line string) *integration.Alert {
 	text, ok := message(line)
 	if !ok || !progressLine.MatchString(text) {
@@ -234,7 +221,6 @@ func (c *Chunky) Run(target integration.Target, action string, input json.RawMes
 	return nil, i18n.NewError(CodeInvalid, nil)
 }
 
-// ask manda un comando y espera lo que conteste
 func (c *Chunky) ask(target integration.Target, command string) (Answer, error) {
 	last := integration.LastSeq(target)
 	if err := target.Servers.Send(target.Name, command); err != nil {
@@ -278,11 +264,9 @@ type progress struct {
 	left     int64
 	rate     float64
 	finished bool
-	// si despues dijo otra cosa de ese mundo, como que lo pauso
-	stopped bool
+	stopped  bool
 }
 
-// readConsole es lo ultimo que dijo de cada mundo desde que arranco el servidor
 func readConsole(lines []supervisor.Line, names []string, since time.Time) (found map[string]progress, restart bool) {
 	// primero los largos: "world" tambien esta en "world_nether"
 	names = slices.Clone(names)
@@ -313,7 +297,6 @@ func readConsole(lines []supervisor.Line, names []string, since time.Time) (foun
 				last.stopped = true
 				found[name] = last
 			} else {
-				// empezo otra despues de terminar
 				delete(found, name)
 			}
 			continue
@@ -336,7 +319,6 @@ func decimal(text string) float64 {
 	return value
 }
 
-// dataDirs son las carpetas de Chunky como plugin y como mod
 var dataDirs = []string{filepath.Join("plugins", "Chunky"), filepath.Join("config", "chunky")}
 
 type savedTask struct {
@@ -346,13 +328,12 @@ type savedTask struct {
 	cancelled       bool
 }
 
-// total son los chunks del cuadrado que recorre. en un circulo tambien cuenta
-// las esquinas, aunque se las salta
+// en un circulo tambien cuenta las esquinas, aunque se las salta
 func (t savedTask) total() int64 { return side(t.radius) * side(t.radiusZ) }
 
 func side(radius int64) int64 { return (radius+15)/16*2 + 1 }
 
-// done es que termino. Chunky la guarda como cancelada en los dos casos
+// Chunky la guarda como cancelada en los dos casos
 func (t savedTask) done() bool { return t.cancelled && t.chunks > 0 && t.chunks >= t.total() }
 
 func savedTasks(instanceDir string) map[string]savedTask {
@@ -388,12 +369,10 @@ func savedTasks(instanceDir string) map[string]savedTask {
 }
 
 type settings struct {
-	silent bool
-	// cada cuantos segundos avisa el avance
+	silent   bool
 	interval int64
 }
 
-// staleAfter es cuanto puede pasar sin avisos antes de darla por parada
 func (s settings) staleAfter() time.Duration {
 	return time.Duration(max(s.interval, 1)*2+10) * time.Second
 }
@@ -421,8 +400,6 @@ func readSettings(instanceDir string) settings {
 // un nombre que va dentro de un comando no puede llevar espacios
 var worldName = regexp.MustCompile(`^[A-Za-z0-9_.:/-]+$`)
 
-// worlds son los mundos que se pueden generar, con el nombre que les da Chunky:
-// el de su carpeta si es un plugin, y el de la dimension si es un mod
 func worlds(instanceDir string, plugin bool) []string {
 	main := world.Dir(instanceDir)
 	var found []string
@@ -438,14 +415,12 @@ func worlds(instanceDir string, plugin bool) []string {
 			}
 			found = append(found, name)
 		}
-		// los que crean otros plugins, como Multiverse
 		levels, _ := filepath.Glob(filepath.Join(instanceDir, "*", "level.dat"))
 		for _, level := range levels {
 			found = append(found, filepath.Base(filepath.Dir(level)))
 		}
 	} else {
 		found = []string{"minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"}
-		// las dimensiones que suman los mods
 		dimensions, _ := filepath.Glob(filepath.Join(main, "dimensions", "*", "*"))
 		for _, dir := range dimensions {
 			found = append(found, filepath.Base(filepath.Dir(dir))+":"+filepath.Base(dir))

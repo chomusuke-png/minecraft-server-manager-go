@@ -15,7 +15,6 @@ func TestRequire(t *testing.T) {
 		mcVersion string
 		want      Requirement
 	}{
-		// La era pre-1.17 tiene tope: no corre en Java 17+.
 		{"1.8.9", Requirement{Min: 8, Max: 11}},
 		{"1.12.2", Requirement{Min: 8, Max: 11}},
 		{"1.16.5", Requirement{Min: 8, Max: 11}},
@@ -24,15 +23,14 @@ func TestRequire(t *testing.T) {
 		{"1.19.1", Requirement{Min: 17}},
 		{"1.20", Requirement{Min: 17}},
 		{"1.20.4", Requirement{Min: 17}},
-		{"1.20.5", Requirement{Min: 21}}, // el corte de Java 21 cae en un patch, no en un minor
+		{"1.20.5", Requirement{Min: 21}},
 		{"1.20.6", Requirement{Min: 21}},
 		{"1.21", Requirement{Min: 21}},
 		{"1.21.4", Requirement{Min: 21}},
-		{"1.20.5-pre1", Requirement{Min: 21}}, // el sufijo no debe romper el parseo del patch
+		{"1.20.5-pre1", Requirement{Min: 21}},
 		{"", Requirement{}},
 		{"snapshot", Requirement{}},
 		{"23w31a", Requirement{}},
-		// numeracion por año, que reemplazo a la 1.X: todas piden Java 25
 		{"26.1", Requirement{Min: 25}},
 		{"26.1.2", Requirement{Min: 25}},
 		{"26.3", Requirement{Min: 25}},
@@ -60,7 +58,6 @@ func TestModernRequirementHasNoUpperBound(t *testing.T) {
 	}
 }
 
-// La era pre-1.17 sí tiene tope superior.
 func TestLegacyRequirementRejectsModernJava(t *testing.T) {
 	legacy := Require("1.16.5")
 	for _, major := range []int{8, 11} {
@@ -92,7 +89,6 @@ func TestRequirementString(t *testing.T) {
 	}
 }
 
-// Una versión no reconocida no debe bloquear el arranque.
 func TestUnknownRequirementSatisfiedByAnything(t *testing.T) {
 	unknown := Require("23w31a")
 	if unknown.Min != 0 {
@@ -105,7 +101,6 @@ func TestUnknownRequirementSatisfiedByAnything(t *testing.T) {
 	}
 }
 
-// DetectMajor tiene que entender el formato legacy 1.8.0_x y el moderno.
 func TestParseMajor(t *testing.T) {
 	cases := []struct {
 		output string
@@ -114,9 +109,7 @@ func TestParseMajor(t *testing.T) {
 		{`openjdk version "17.0.20" 2026-01-20`, 17},
 		{`openjdk version "1.8.0_502"`, 8},
 		{`java version "21.0.12" 2025-07-15 LTS`, 21},
-		// las versiones GA salen sin minor ni patch
 		{`openjdk version "21" 2023-09-19`, 21},
-		// java -version escribe varias lineas y la version va en la primera
 		{"openjdk version \"17.0.9\" 2023-10-17\nOpenJDK Runtime Environment Temurin-17.0.9+9", 17},
 	}
 
@@ -135,7 +128,6 @@ func TestParseMajor(t *testing.T) {
 func TestParseMajorRechazaSalidasIlegibles(t *testing.T) {
 	for _, output := range []string{
 		"'java' no se reconoce como un comando interno o externo",
-		// legacy sin el numero de despues del 1.
 		`java version "1"`,
 	} {
 		if got, err := parseMajor([]byte(output)); err == nil {
@@ -150,15 +142,11 @@ func TestRequireFor(t *testing.T) {
 		mcVersion  string
 		want       Requirement
 	}{
-		// sin tope propio queda igual que Require
 		{"neoforge", "1.21.1", Requirement{Min: 21}},
 		{"forge", "1.20.1", Requirement{Min: 17}},
-		// arclight no corre en Java mas nuevos que 22
 		{"arclight", "1.21.1", Requirement{Min: 21, Max: 22}},
 		{"arclight", "1.20.1", Requirement{Min: 17, Max: 22}},
-		// el tope de la era pre-1.17 ya es mas bajo y se respeta
 		{"arclight", "1.16.5", Requirement{Min: 8, Max: 11}},
-		// sin version reconocida no se valida nada
 		{"arclight", "snapshot", Requirement{}},
 	}
 
@@ -237,7 +225,6 @@ func TestMissing(t *testing.T) {
 }
 
 func TestPickRuntimeEligeElMajorMasBajoQueCumple(t *testing.T) {
-	// el orden en que llegan es el alfabetico de las carpetas
 	candidates := []runtimeCandidate{
 		{path: "runtimes/jdk-11/bin/java", major: 11},
 		{path: "runtimes/jdk-17/bin/java", major: 17},
@@ -251,7 +238,6 @@ func TestPickRuntimeEligeElMajorMasBajoQueCumple(t *testing.T) {
 	}{
 		{Requirement{Min: 17}, "runtimes/jdk-17/bin/java"},
 		{Requirement{Min: 21, Max: 22}, "runtimes/jdk-21/bin/java"},
-		// antes ganaba jdk-11 por venir primero
 		{Requirement{Min: 8, Max: 11}, "runtimes/jdk-8/bin/java"},
 		{Requirement{Min: 25}, ""},
 	}
@@ -288,7 +274,6 @@ func TestWithMojangMinimum(t *testing.T) {
 	}
 }
 
-// answers simula al usuario respondiendo en orden; sin mas respuestas es EOF
 func answers(lines ...string) AskLine {
 	return func(string) (string, bool) {
 		if len(lines) == 0 {

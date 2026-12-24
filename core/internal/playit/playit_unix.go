@@ -12,30 +12,18 @@ import (
 	"time"
 )
 
-// launch arranca playit como proceso independiente. Se le da su propio grupo
-// de sesión (Setsid) para que sobreviva si el manager se cierra sin pasar por
-// Release(), y así el registro de PID en disco lo pueda seguir encontrando
-// (o matando) en el próximo arranque.
-//
-// Windows abre una ventana de consola propia para playit; acá no hay un
-// equivalente portable sin asumir un emulador de terminal instalado. En vez
-// de eso, la salida se refleja en esta misma consola —importante en el
-// primer arranque, que es cuando playit imprime el link para vincular la
-// cuenta— y además se guarda en 'playit.log' por si hace falta revisarla
-// después de que la consola ya se llenó con la del servidor.
-//
-// Sin --stdout playit arranca su interfaz interactiva, que sin terminal no
-// dibuja nada: el link de vinculacion no aparecia en ningun lado.
+// sin --stdout playit abre su interfaz interactiva, que sin terminal no dibuja
+// nada y no muestra el link de vinculacion. Setsid lo deja en su propio grupo,
+// para que sobreviva si el manager se cierra sin pasar por Release
 func launch(absolutePlayitPath string) (int, error) {
 	logx.Info("Lanzando Playit (salida también en '%s')...", logPath)
 
 	cmd := exec.Command(absolutePlayitPath, "--stdout")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 
-	// a la consola llega solo lo importante (el link, la vinculacion, los
-	// errores) y el log guarda todo. Un solo writer para las dos salidas: exec
-	// usa entonces un unico pipe, y los filtros, que guardan estado entre
-	// llamadas, no se comparten entre dos goroutines
+	// Un solo writer para las dos salidas: exec usa entonces un unico pipe, y los
+	// filtros, que guardan estado entre llamadas, no se comparten entre dos
+	// goroutines
 	var output io.Writer = newConsoleFilter(os.Stdout)
 	logFile, logErr := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
 	if logErr != nil {

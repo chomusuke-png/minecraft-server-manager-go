@@ -8,19 +8,15 @@ import (
 	"strings"
 )
 
-// el build del frontend (npm run build en web/) queda en dist/app. el
-// .gitkeep deja compilar sin haberlo generado: ahi se muestra un aviso
+// el .gitkeep deja compilar sin haberlo generado: ahi se muestra un aviso
 //
 //go:embed all:dist
 var distFS embed.FS
 
-// contentSecurityPolicy solo deja cargar lo propio del panel, y los iconos
-// de los plugins y mods, que estan en sus sitios. los estilos
-// inline los usa React en los atributos style
+// los estilos inline los usa React en los atributos style
 const contentSecurityPolicy = "default-src 'self'; img-src 'self' data: https://hangarcdn.papermc.io/avatars/ https://cdn.modrinth.com/data/ https://media.forgecdn.net/; style-src 'self' 'unsafe-inline'; " +
 	"font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 
-// loadFrontend se reemplaza en los tests por un sistema de archivos en memoria
 var loadFrontend = frontend
 
 func frontend() (fs.FS, bool) {
@@ -34,8 +30,8 @@ func frontend() (fs.FS, bool) {
 	return app, true
 }
 
-// handleFrontend sirve el panel. una ruta que no es un archivo (como
-// /instances/mi_server) devuelve index.html para que la resuelva React
+// una ruta que no es un archivo (como /instances/mi_server) devuelve index.html
+// para que la resuelva React
 func (s *Server) handleFrontend(w http.ResponseWriter, r *http.Request) {
 	app, ok := loadFrontend()
 	if !ok {

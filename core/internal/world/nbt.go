@@ -9,7 +9,6 @@ import (
 	"strings"
 )
 
-// tipos de etiqueta de NBT, el formato en que guarda Minecraft
 const (
 	tagEnd = iota
 	tagByte
@@ -26,14 +25,10 @@ const (
 	tagLongArray
 )
 
-// el mismo limite de anidado que usa el juego
 const maxDepth = 512
 
 var errFormat = errors.New("NBT invalido")
 
-// readValues trae los valores pedidos y se salta el resto. cada uno se pide con
-// los nombres que llevan hasta el, separados por barras. los enteros vienen
-// como int64 y los textos como string
 func readValues(r io.Reader, wanted []string) (map[string]any, error) {
 	in := &nbtReader{r: bufio.NewReader(r)}
 	if kind := in.byte(); in.err == nil && kind != tagCompound {
@@ -48,7 +43,6 @@ func readValues(r io.Reader, wanted []string) (map[string]any, error) {
 	return found, nil
 }
 
-// nbtReader guarda el primer error y desde ahi no lee mas
 type nbtReader struct {
 	r   *bufio.Reader
 	buf [8]byte
@@ -88,8 +82,6 @@ func (n *nbtReader) discard(size int64) {
 	}
 }
 
-// collect recorre un objeto y guarda lo pedido que haya adentro. baja solo por
-// los nombres de wanted, asi que no pasa de su profundidad
 func (n *nbtReader) collect(prefix string, wanted []string, found map[string]any) {
 	for n.err == nil {
 		kind := n.byte()

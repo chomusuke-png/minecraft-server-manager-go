@@ -88,7 +88,6 @@ func TestEmbed(t *testing.T) {
 	if answer, _ := fetch("/embed/inventada/"); answer.Code != http.StatusNotFound {
 		t.Errorf("got %d", answer.Code)
 	}
-	// quien solo puede ver los jugadores ve el mapa, pero no lo maneja
 	role := c.role("mirar", permStats)
 	viewer := c.user("ana", map[string]any{"mia": role})
 	_, body = viewer.do("POST", "/api/instances/mia/tabs/bluemap/open", nil)
@@ -99,13 +98,11 @@ func TestEmbed(t *testing.T) {
 	if status, _ := viewer.do("POST", "/api/instances/mia/integrations/bluemap/pause", nil); status != http.StatusForbidden {
 		t.Errorf("got %d", status)
 	}
-	// y si le quitan el permiso, lo que tenia abierto deja de servir
 	c.do("PATCH", "/api/roles/"+role, map[string]any{"name": "mirar", "permissions": []string{string(permStart)}})
 	if answer, _ := fetch(seen); answer.Code != http.StatusNotFound {
 		t.Errorf("got %d", answer.Code)
 	}
 
-	// al cerrar la sesion deja de servir
 	c.do("POST", "/api/logout", nil)
 	if answer, _ := fetch(address); answer.Code != http.StatusNotFound {
 		t.Errorf("got %d", answer.Code)

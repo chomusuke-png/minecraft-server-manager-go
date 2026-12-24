@@ -14,8 +14,6 @@ const sameVersion = (published: string, installed = '') => {
   return own === name || own.startsWith(`${name}+`)
 }
 
-// PluginVersions deja elegir que version de un plugin instalar, o cambiar la
-// instalada por otra
 export function PluginVersions({
   instance,
   plugin,
@@ -25,7 +23,6 @@ export function PluginVersions({
 }: {
   instance: Instance
   plugin: PluginTarget
-  // la instalada, si hay
   current?: string
   onInstalled: () => void
   onClose: () => void

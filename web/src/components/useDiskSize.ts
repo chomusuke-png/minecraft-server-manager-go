@@ -4,9 +4,8 @@ import { api, type Instance } from '../api'
 import { can } from '../session'
 import { formatBytes } from './helpers'
 
-// useDiskSizes es lo que ocupa toda la carpeta de cada instancia, en bytes. el
-// panel la mide a lo sumo una vez por minuto, asi que no hace falta pedirla mas
-// seguido. falta la que todavia no se midio
+// el panel la mide a lo sumo una vez por minuto, asi que no hace falta pedirla
+// mas seguido
 export function useDiskSizes(instances: Instance[]): Record<string, number> {
   const [sizes, setSizes] = useState<Record<string, number>>({})
   // en un texto, para no pedirlas de nuevo con cada cambio de estado. los
@@ -38,7 +37,6 @@ export function useDiskSizes(instances: Instance[]): Record<string, number> {
   return sizes
 }
 
-// useDiskSize es lo mismo para una sola, ya como texto
 export function useDiskSize(instance: Instance): string {
   const { i18n } = useTranslation()
   const bytes = useDiskSizes([instance])[instance.name]

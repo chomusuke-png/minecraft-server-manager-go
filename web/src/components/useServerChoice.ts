@@ -9,8 +9,6 @@ interface Fetched<T> {
   error?: unknown
 }
 
-// useFetched pide algo cada vez que cambia key, y da solo lo que corresponde a
-// la actual. con key vacia no pide nada
 function useFetched<T>(key: string, load: () => Promise<T>): { data: T | null; error: unknown; loading: boolean } {
   const [fetched, setFetched] = useState<Fetched<T>>({ key: '' })
   useEffect(() => {
@@ -30,8 +28,6 @@ function useFetched<T>(key: string, load: () => Promise<T>): { data: T | null; e
   return { data: (current && fetched.data) || null, error: current ? fetched.error : null, loading: key !== '' && !current }
 }
 
-// useServerChoice guarda el servidor elegido y va buscando las versiones que
-// existen para esa combinacion. lo usan la pestaña Instalación y el asistente
 export function useServerChoice(initialLoader = 'paper', initialMc = '') {
   const [loader, setLoader] = useState(initialLoader)
   const [mcVersion, setMcVersion] = useState(initialMc)
@@ -41,8 +37,6 @@ export function useServerChoice(initialLoader = 'paper', initialMc = '') {
   const loaders = useFetched<Loader[]>('loaders', () => api.loaders())
   const mcList = useFetched(loader, () => api.mcVersions(loader))
 
-  // la version del loader solo se busca cuando la de Minecraft es una que el
-  // loader publico
   const typed = mcVersion.trim()
   const effectiveMc = typed || mcList.data?.stable[0] || ''
   const mcKnown = Boolean(mcList.data?.known.includes(effectiveMc))
@@ -53,7 +47,6 @@ export function useServerChoice(initialLoader = 'paper', initialMc = '') {
 
   const versionsKey = loader === 'vanilla' || !mcKnown || (isArclight && !base) ? '' : `${loader} ${effectiveMc} ${base}`
   const versions = useFetched<LoaderVersions>(versionsKey, () => api.loaderVersions(loader, effectiveMc, base))
-  // elegida para otra combinacion no sirve
   const loaderVersion = chosenVersion.key === versionsKey ? chosenVersion.version : ''
 
   const choice: ServerChoice = { loaderType: loader, mcVersion: typed, loaderVersion, arclightBase: base }
@@ -66,7 +59,6 @@ export function useServerChoice(initialLoader = 'paper', initialMc = '') {
     mcVersion,
     setMcVersion,
     effectiveMc,
-    // se escribio una version que este servidor no tiene
     unsupportedMc: typed !== '' && mcList.data !== null && !mcKnown,
     bases: bases.data ?? [],
     base,

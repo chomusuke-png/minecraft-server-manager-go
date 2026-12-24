@@ -13,7 +13,6 @@ import (
 
 const codeDomainFailed = "domain.failed"
 
-// domainInstance es la instancia, si usa un dominio propio
 func domainInstance(r *http.Request) (instance.Summary, error) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err == nil && (summary.Tunnel() != instance.DomainTunnel || summary.Meta.Domain == "") {
@@ -25,7 +24,6 @@ func domainInstance(r *http.Request) (instance.Summary, error) {
 	return summary, err
 }
 
-// handleDomainRecords dice que registros hay que crear en el DNS del dominio
 func (s *Server) handleDomainRecords(w http.ResponseWriter, r *http.Request) {
 	summary, err := domainInstance(r)
 	if err != nil {
@@ -35,8 +33,6 @@ func (s *Server) handleDomainRecords(w http.ResponseWriter, r *http.Request) {
 	s.writeDomainRecords(w, r, summary.Meta.Domain, summary.Port)
 }
 
-// newDomain lee el dominio y el puerto de una instancia que todavia no existe,
-// la del asistente
 func newDomain(r *http.Request) (name string, port int, err error) {
 	if name, err = instance.CleanDomain(r.URL.Query().Get("domain")); err != nil {
 		return "", 0, err
@@ -75,7 +71,6 @@ func (s *Server) writeDomainRecords(w http.ResponseWriter, r *http.Request, name
 	writeJSON(w, http.StatusOK, map[string]any{"port": port, "records": domain.Records(name, port, publicIP)})
 }
 
-// handleCheckDomain revisa los registros y prueba entrar desde afuera
 func (s *Server) handleCheckDomain(w http.ResponseWriter, r *http.Request) {
 	summary, err := domainInstance(r)
 	if err != nil {

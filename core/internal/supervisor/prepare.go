@@ -11,16 +11,13 @@ import (
 	"minecraft-manager/internal/properties"
 )
 
-// defaultPrepare es el mantenimiento que el CLI hace antes de cada arranque:
-// deshabilitar los mods de cliente
 func defaultPrepare(s *Supervisor, name, dir string, _ *instance.InstanceMeta) {
 	if disabled := mods.DisableClientMods(dir); disabled > 0 {
 		s.emit(name, CodeModsDisabled, i18n.Params{"count": disabled})
 	}
 }
 
-// tunnelOps lanza y cierra los tuneles. va aparte para que los tests no
-// lancen procesos de verdad
+// va aparte para que los tests no lancen procesos de verdad
 type tunnelOps struct {
 	exists        func(path string) bool
 	acquirePlayit func() error
@@ -47,9 +44,8 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 	}
 }
 
-// startTunnel levanta el tunel de la instancia y devuelve como cerrarlo. si no
-// se puede, avisa con un evento y el servidor sigue solo en la red local, igual
-// que en el CLI
+// si no se puede, avisa con un evento y el servidor sigue solo en la red local,
+// igual que en el CLI
 func (s *Supervisor) startTunnel(srv *server, provider, domain string) func() {
 	noop := func() {}
 	cfg := s.store.Get()

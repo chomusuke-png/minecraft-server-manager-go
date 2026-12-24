@@ -22,13 +22,10 @@ import (
 // lo que puede tardar en apagarse un servidor guardando el mundo, mas margen
 const shutdownTimeout = 2 * time.Minute
 
-// UsersPath es donde el panel guarda las cuentas
 func UsersPath() string {
 	return approot.Path("panel_users.json")
 }
 
-// Run es el comando "msm serve": levanta el panel y lo deja corriendo hasta
-// Ctrl+C, que apaga todos los servidores de forma prolija antes de salir
 func Run(cfg *config.Config, version string, args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := flags.String("addr", "127.0.0.1:8080", "dirección y puerto donde escucha el panel")

@@ -58,7 +58,6 @@ func pluginJar(t *testing.T, name, version string) string {
 	return data.String()
 }
 
-// server arma una instancia con un plugin de Hangar, uno subido a mano y un mundo
 func server(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "mi[server]")
@@ -133,7 +132,6 @@ func TestSwapUndoesEverythingWhenItFails(t *testing.T) {
 	staged := filepath.Join(work, "files")
 	write(t, staged, "world/level.dat", "de la copia")
 
-	// la carpeta donde se aparta lo viejo no se puede crear
 	if undone, err := (Store{}).swap(dir, staged, filepath.Join(work, "no", "existe"), true); err == nil || !undone {
 		t.Fatalf("got %v %v", undone, err)
 	}
@@ -179,8 +177,6 @@ func TestExcessOnlyTakesOldAutomaticCopies(t *testing.T) {
 	}
 }
 
-// TestWithRestic usa el restic de verdad: lo baja, o usa el de MSM_TEST_RESTIC
-// si es una ruta
 func TestWithRestic(t *testing.T) {
 	binary := os.Getenv("MSM_TEST_RESTIC")
 	if binary == "" {
@@ -217,7 +213,6 @@ func TestWithRestic(t *testing.T) {
 	}
 	first := copies[0].ID
 
-	// si el servidor se cayo en el medio, no queda ninguna copia
 	fallen := errors.New("se cayo")
 	if err := store.Create(dir, CreateOptions{Check: func() error { return fallen }}, nil); !errors.Is(err, fallen) {
 		t.Errorf("got %v", err)
@@ -247,7 +242,6 @@ func TestWithRestic(t *testing.T) {
 		t.Errorf("sobran archivos en el zip: %v", names)
 	}
 
-	// se rompe todo
 	chunky := read(dir, "plugins/chunky.jar.disabled")
 	write(t, dir, "world/region/r.0.0.mca", "roto")
 	write(t, dir, "world/region/r.9.9.mca", "nuevo")
@@ -299,7 +293,6 @@ func TestWithRestic(t *testing.T) {
 		t.Log("restic termino antes de avisar el avance")
 	}
 
-	// la de antes de restaurar permite arrepentirse
 	copies, err = store.List()
 	if err != nil || len(copies) != 2 || copies[0].Kind != KindBeforeRestore {
 		t.Fatalf("got %+v (%v)", copies, err)
@@ -311,7 +304,6 @@ func TestWithRestic(t *testing.T) {
 		t.Error("deberia volver a como estaba antes de restaurar")
 	}
 
-	// la automatica se borra sola al hacer otra, salvo que este fijada
 	if changed, err := store.Changed(dir); err != nil || changed {
 		// lo restaurado conserva sus fechas, y no hay nada mas nuevo
 		t.Errorf("no cambio nada: %v (%v)", changed, err)

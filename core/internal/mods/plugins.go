@@ -14,18 +14,13 @@ var (
 	pluginVersion = regexp.MustCompile(`(?m)^version:[ \t]*["']?([^"'\r\n#]+)`)
 )
 
-// Plugin es lo que un plugin dice de si mismo
 type Plugin struct {
-	// el nombre con que el servidor lo distingue
 	Name    string
 	Version string
-	// el .jar instalado
 	Jar     string
 	Enabled bool
 }
 
-// ReadPlugin lee el nombre y la version que declara un plugin. Name queda vacio
-// si no es un plugin
 func ReadPlugin(jarPath string) Plugin {
 	for _, entry := range []string{"paper-plugin.yml", "plugin.yml"} {
 		content, err := readJarEntry(jarPath, entry)
@@ -45,7 +40,6 @@ func ReadPlugin(jarPath string) Plugin {
 
 var pluginDepend = regexp.MustCompile(`(?m)^depend:[ \t]*(\[[^\]]*\]|[^\s#][^\r\n#]*|(?:[ \t]*(?:#[^\n]*)?\r?\n[ \t]*-[ \t][^\r\n]*)+)`)
 
-// PluginDepends son los plugins sin los que no carga, por nombre
 func PluginDepends(jarPath string) []string {
 	content, err := readJarEntry(jarPath, "plugin.yml")
 	if err != nil {
@@ -66,8 +60,6 @@ func PluginDepends(jarPath string) []string {
 	return names
 }
 
-// InstalledPlugins da los plugins instalados, activos o no, por el nombre que
-// declaran en minusculas
 func InstalledPlugins(serverDir string) map[string]Plugin {
 	installed := map[string]Plugin{}
 	addons, err := List(serverDir, KindPlugins)
@@ -87,14 +79,12 @@ func InstalledPlugins(serverDir string) map[string]Plugin {
 	return installed
 }
 
-// ReplacePlugin guarda otra version de un plugin en lugar de la que habia. si
-// estaba desactivado, sigue desactivado
 func ReplacePlugin(serverDir string, old Plugin, name string, content io.Reader) error {
 	return Replace(serverDir, KindPlugins, old.Jar, old.Enabled, name, content)
 }
 
-// SiteID es el ID de un plugin o de una version en su sitio. los de Hangar y
-// SpigotMC son numeros, y asi se guardaban antes de sumar Modrinth
+// los de Hangar y SpigotMC son numeros, y asi se guardaban antes de sumar
+// Modrinth
 type SiteID string
 
 func (id *SiteID) UnmarshalJSON(data []byte) error {
@@ -106,11 +96,9 @@ func (id *SiteID) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*string)(id))
 }
 
-// Origin es de donde se instalo un plugin
 type Origin struct {
-	Source string `json:"source"`
-	ID     SiteID `json:"id"`
-	// que version es y su checksum, si el sitio los da
+	Source  string `json:"source"`
+	ID      SiteID `json:"id"`
 	Version SiteID `json:"version,omitempty"`
 	SHA256  string `json:"sha256,omitempty"`
 }
@@ -119,7 +107,6 @@ type Origin struct {
 // poder ofrecer sus otras versiones
 const originsFile = "msm_plugins.json"
 
-// Origins lee de donde salio cada plugin
 func Origins(serverDir string) map[string]Origin {
 	origins := map[string]Origin{}
 	if data, err := os.ReadFile(filepath.Join(serverDir, originsFile)); err == nil {
@@ -128,7 +115,6 @@ func Origins(serverDir string) map[string]Origin {
 	return origins
 }
 
-// RememberOrigins anota de donde salieron los plugins recien instalados
 func RememberOrigins(serverDir string, added map[string]Origin) error {
 	origins := Origins(serverDir)
 	for name, origin := range added {
@@ -141,8 +127,7 @@ func RememberOrigins(serverDir string, added map[string]Origin) error {
 	return os.WriteFile(filepath.Join(serverDir, originsFile), data, 0644)
 }
 
-// Downloadable dice si se puede volver a bajar el mismo archivo. SpigotMC solo
-// da la ultima version y sin checksum, asi que no cuenta
+// SpigotMC solo da la ultima version y sin checksum, asi que no cuenta
 func (o Origin) Downloadable(sha256 string) bool {
 	return o.Source != "spigot" && o.ID != "" && o.Version != "" && o.SHA256 != "" && strings.EqualFold(o.SHA256, sha256)
 }

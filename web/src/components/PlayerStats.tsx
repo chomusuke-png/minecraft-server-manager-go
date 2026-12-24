@@ -17,8 +17,8 @@ type Order = keyof typeof orders
 
 const pageSize = 10
 
-// PlayerStats son todos los que entraron alguna vez al mundo. sale de lo ultimo
-// que guardo el juego, que lo hace cada pocos minutos y cuando alguien sale
+// sale de lo ultimo que guardo el juego, que lo hace cada pocos minutos y cuando
+// alguien sale
 export function PlayerStats({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const [players, setPlayers] = useState<PlayerSummary[] | null>(null)
@@ -101,7 +101,6 @@ function playerName(player: PlayerSummary, unknown: string): string {
   return player.name || `${unknown} (${player.uuid.slice(0, 8)})`
 }
 
-// ago da cuanto hace de una fecha: "hace 5 minutos", "ayer"
 function ago(date: string, language: string): string {
   const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
   const seconds = Math.max(0, (Date.now() - Date.parse(date)) / 1000)
@@ -112,7 +111,6 @@ function ago(date: string, language: string): string {
   return format.format(0, 'minute')
 }
 
-// de que contadores del juego sale cada forma de viajar
 const travels = {
   walk: ['walk_one_cm', 'crouch_one_cm'],
   sprint: ['sprint_one_cm'],
@@ -219,7 +217,6 @@ function Tile({ label, value }: { label: string; value: string }) {
   )
 }
 
-// Group es una lista corta. rows lleva clave, nombre y valor; sin filas no se ve
 function Group({ title, rows }: { title: string; rows: [string, string, string][] }) {
   if (rows.length === 0) return null
   return (

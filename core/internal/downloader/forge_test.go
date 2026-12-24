@@ -25,7 +25,6 @@ func writeFile(t *testing.T, path string, content string) {
 	}
 }
 
-// Forge >= 1.17: no hay jar ejecutable, el comando sale del args file canónico.
 func TestResolveForgeLaunchModern(t *testing.T) {
 	dir := t.TempDir()
 	expected := filepath.Join("libraries", "net", "minecraftforge", "forge", "1.20.1-47.2.0", argsFileName())
@@ -60,7 +59,6 @@ func TestResolveForgeLaunchModernWithoutUserJvmArgs(t *testing.T) {
 	}
 }
 
-// Si Forge movió el layout, el args file se resuelve parseando el run.bat generado.
 func TestResolveForgeLaunchFallbackToRunScript(t *testing.T) {
 	dir := t.TempDir()
 	actual := filepath.Join("libraries", "net", "neoforged", "moved", argsFileName())
@@ -73,14 +71,12 @@ func TestResolveForgeLaunchFallbackToRunScript(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// user_jvm_args.txt no existe en disco, así que no debe aparecer.
 	want := []string{"@" + filepath.ToSlash(actual), "nogui"}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
-// Forge <= 1.16.5: sí hay jar ejecutable y se renombra a server.jar.
 func TestResolveForgeLaunchLegacyRenamesJar(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "forge-1.16.5-36.2.34.jar"), "jar")

@@ -9,7 +9,6 @@ import { can } from '../session'
 import { useStream } from '../stream'
 
 const backupKinds = ['backup', 'backup-auto', 'backup-pin', 'restore', 'backup-delete']
-// por que se hizo sola
 const automatic: Partial<Record<Backup['kind'], string>> = {
   'before-restore': 'backups.beforeRestore',
   'before-install': 'backups.beforeInstall',
@@ -17,13 +16,10 @@ const automatic: Partial<Record<Backup['kind'], string>> = {
 }
 const keepChoices = [3, 5, 10, 20, 50, 0]
 
-// lo que declara un servidor, "paper 1.21.1 · 133"
 function serverOf(item: { loaderType?: string; mcVersion?: string; loaderVersion?: string }): string {
   return [`${item.loaderType ?? ''} ${item.mcVersion ?? ''}`.trim(), item.loaderVersion].filter(Boolean).join(' · ')
 }
 
-// BackupsTab hace y restaura copias de la instancia. las tareas siguen aunque
-// se cierre la pagina
 export function BackupsTab({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const [saved, setSaved] = useState<Backups | null>(null)
@@ -32,7 +28,6 @@ export function BackupsTab({ instance }: { instance: Instance }) {
   const [note, setNote] = useState('')
   const [viewing, setViewing] = useState<Backup | null>(null)
   const [restoring, setRestoring] = useState<Backup | null>(null)
-  // la que no se pudo restaurar entera porque un plugin ya no se puede bajar
   const [incomplete, setIncomplete] = useState<string | null>(null)
   const lastRestored = useRef<string | null>(null)
 
@@ -285,7 +280,6 @@ export function BackupsTab({ instance }: { instance: Instance }) {
   )
 }
 
-// AddonList son los plugins y mods que tenia la instancia en una copia
 function AddonList({ instance, item, onClose }: { instance: Instance; item: Backup; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const [manifest, setManifest] = useState<BackupManifest | null>(null)

@@ -9,14 +9,12 @@ import (
 	"strings"
 )
 
-// BlueMap se configura con archivos HOCON. solo se leen y cambian lineas sueltas
-// como "port: 8100", para no perder los comentarios que explican cada opcion
+// solo se leen y cambian lineas sueltas como "port: 8100", para no perder los
+// comentarios que explican cada opcion
 
-// configDirs son las carpetas de su configuracion, como plugin y como mod
 var configDirs = []string{filepath.Join("plugins", "BlueMap"), filepath.Join("config", "bluemap")}
 
-// configDir es la que hay en la instancia. la crea al iniciar el servidor por
-// primera vez: hasta entonces es vacia
+// la crea al iniciar el servidor por primera vez: hasta entonces es vacia
 func configDir(instanceDir string) string {
 	for _, dir := range configDirs {
 		path := filepath.Join(instanceDir, dir)
@@ -31,8 +29,6 @@ func linePattern(key string) *regexp.Regexp {
 	return regexp.MustCompile(`(?m)^[ \t]*"?` + regexp.QuoteMeta(key) + `"?[ \t]*[:=][ \t]*([^\r\n]*)`)
 }
 
-// value es lo que dice una opcion de primer nivel, sin comillas ni el comentario
-// del final
 func value(content, key string) string {
 	match := linePattern(key).FindStringSubmatch(content)
 	if match == nil {
@@ -47,7 +43,6 @@ func value(content, key string) string {
 	return strings.TrimSpace(text)
 }
 
-// setValue cambia una opcion, o la agrega al final si no esta
 func setValue(content, key, text string) string {
 	pattern := linePattern(key)
 	if place := pattern.FindStringIndex(content); place != nil {
@@ -61,7 +56,6 @@ func readConfig(dir, file string) string {
 	return string(content)
 }
 
-// editConfig cambia varias opciones de un archivo de una vez
 func editConfig(dir, file string, changes [][2]string) error {
 	path := filepath.Join(dir, file)
 	raw, err := os.ReadFile(path)
@@ -85,10 +79,8 @@ func accepted(dir string) bool {
 
 const defaultPort = 8100
 
-// webserver es donde atiende la pagina
 type webserver struct {
-	port int
-	// si solo entra esta maquina
+	port  int
 	local bool
 }
 
@@ -101,16 +93,12 @@ func readWebserver(dir string) webserver {
 	return webserver{port: port, local: slices.Contains([]string{localAddress, "localhost", "::1"}, value(content, "ip"))}
 }
 
-// Map es un mapa: un mundo visto de una forma
 type Map struct {
-	ID string `json:"id"`
-	// overworld, nether o end. vacia si es otra, y entonces vale Name
-	Dimension string `json:"dimension,omitempty"`
-	Name      string `json:"name"`
-	// drawing, waiting, frozen o done
-	State string `json:"state"`
-	// solo dibujando
-	Percent float64 `json:"percent"`
+	ID        string  `json:"id"`
+	Dimension string  `json:"dimension,omitempty"`
+	Name      string  `json:"name"`
+	State     string  `json:"state"`
+	Percent   float64 `json:"percent"`
 
 	sorting int
 }

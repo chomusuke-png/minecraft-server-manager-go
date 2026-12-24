@@ -1,5 +1,3 @@
-// el paquete schedule guarda lo que una instancia hace sola, como reiniciarse o
-// copiarse a una hora, y calcula cuando toca
 package schedule
 
 import (
@@ -20,14 +18,11 @@ import (
 
 const CodeInvalid = "task.invalid"
 
-// FileName es donde queda, en la carpeta de la instancia. no va en los backups:
-// restaurar uno no tiene que cambiar lo que esta programado
+// no va en los backups: restaurar uno no tiene que cambiar lo que esta programado
 const FileName = "msm_tasks.json"
 
-// DefaultKeepBackups son las copias automaticas que se conservan de cada tipo
 const DefaultKeepBackups = 10
 
-// Action es lo que hace una tarea
 type Action string
 
 const (
@@ -40,48 +35,38 @@ const (
 
 var actions = []Action{ActionBackup, ActionRestart, ActionStart, ActionStop, ActionCommand}
 
-// State es como termino una tarea la ultima vez
 type State string
 
 const (
-	StateDone   State = "done"
-	StateFailed State = "failed"
-	// no hacia falta o no se podia, y no es un error
+	StateDone           State = "done"
+	StateFailed         State = "failed"
 	StateNotRunning     State = "not-running"
 	StateAlreadyRunning State = "already-running"
 	StateUnchanged      State = "unchanged"
 	StateBusy           State = "busy"
 )
 
-// Result es la ultima vez que toco una tarea
 type Result struct {
 	Time  time.Time `json:"time"`
 	State State     `json:"state"`
 	Error string    `json:"error,omitempty"`
 }
 
-// Task es algo que se hace cada tantos minutos (Every) o a una hora (At)
 type Task struct {
 	ID      string `json:"id"`
 	Action  Action `json:"action"`
 	Command string `json:"command,omitempty"`
 	Enabled bool   `json:"enabled"`
 
-	Every int `json:"every,omitempty"`
-	// "04:30", en la hora de esta maquina
-	At string `json:"at,omitempty"`
-	// 0 es domingo. vacio es todos los dias
-	Days []time.Weekday `json:"days,omitempty"`
-	// con cuantos minutos de anticipacion se avisa en el chat
-	Warn int `json:"warn,omitempty"`
-	// lo que dice ese aviso. vacio es el del programa
-	Message string `json:"message,omitempty"`
+	Every   int            `json:"every,omitempty"`
+	At      string         `json:"at,omitempty"`
+	Days    []time.Weekday `json:"days,omitempty"`
+	Warn    int            `json:"warn,omitempty"`
+	Message string         `json:"message,omitempty"`
 
-	// desde cuando se cuenta Every si todavia no corrio
-	Since time.Time `json:"since"`
-	// en que idioma se avisa a los jugadores: el de quien la guardo
-	Language string  `json:"language,omitempty"`
-	Last     *Result `json:"last,omitempty"`
+	Since    time.Time `json:"since"`
+	Language string    `json:"language,omitempty"`
+	Last     *Result   `json:"last,omitempty"`
 }
 
 const (
@@ -95,7 +80,6 @@ const (
 
 var clock = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 
-// Clean revisa una tarea y le saca lo que no usa
 func (t *Task) Clean() error {
 	invalid := i18n.NewError(CodeInvalid, nil)
 	t.Command = strings.TrimSpace(t.Command)
@@ -137,13 +121,12 @@ func (t *Task) Clean() error {
 	return nil
 }
 
-// SameTiming dice si las dos tocan en los mismos momentos
 func (t Task) SameTiming(other Task) bool {
 	return t.Every == other.Every && t.At == other.At && slices.Equal(t.Days, other.Days) && t.Since.Equal(other.Since)
 }
 
-// Next es cuando toca. una de Every puede dar un momento que ya paso, si el
-// panel estuvo cerrado; una de At siempre da uno que todavia no llego
+// una de Every puede dar un momento que ya paso, si el panel estuvo cerrado; una
+// de At siempre da uno que todavia no llego
 func (t Task) Next(now time.Time) time.Time {
 	if t.At == "" {
 		base := t.Since
@@ -171,10 +154,7 @@ func (t Task) Next(now time.Time) time.Time {
 	return time.Time{}
 }
 
-// Plan es todo lo programado de una instancia
 type Plan struct {
-	// cuantas copias automaticas de cada tipo se conservan. 0 es todas, y nil es
-	// que nadie lo eligio
 	KeepBackups *int   `json:"keep_backups,omitempty"`
 	Tasks       []Task `json:"tasks"`
 }
@@ -186,7 +166,6 @@ func (p Plan) Keep() int {
 	return *p.KeepBackups
 }
 
-// SetKeep elige cuantas copias automaticas se conservan
 func (p *Plan) SetKeep(keep int) error {
 	if keep < 0 || keep > maxKeep {
 		return i18n.NewError(CodeInvalid, nil)
@@ -195,7 +174,6 @@ func (p *Plan) SetKeep(keep int) error {
 	return nil
 }
 
-// Find busca una tarea por su ID, o da nil
 func (p *Plan) Find(id string) *Task {
 	index := slices.IndexFunc(p.Tasks, func(t Task) bool { return t.ID == id })
 	if index < 0 {
@@ -207,7 +185,6 @@ func (p *Plan) Find(id string) *Task {
 // el panel cambia las tareas mientras otras anotan como les fue
 var mu sync.Mutex
 
-// Load lee lo programado de una instancia. sin archivo no hay nada
 func Load(dir string) (Plan, error) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -232,7 +209,6 @@ func load(dir string) (Plan, error) {
 	return plan, nil
 }
 
-// Update cambia lo programado y lo guarda. si change da error no se cambia nada
 func Update(dir string, change func(*Plan) error) (Plan, error) {
 	mu.Lock()
 	defer mu.Unlock()

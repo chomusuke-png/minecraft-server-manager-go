@@ -28,9 +28,7 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// fakeServers hace de supervisor sin arrancar procesos
 type fakeServers struct {
-	// la consola, si el test la necesita. nil da dos lineas fijas
 	logs     func(commands []string) []supervisor.Line
 	mu       sync.Mutex
 	states   map[string]supervisor.State
@@ -185,7 +183,6 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 	return panel, fake, &client{t: t, base: httpServer.URL, http: &http.Client{Jar: jar}}
 }
 
-// do manda la request como lo haria el panel, con el header anti CSRF
 func (c *client) do(method, path string, body any) (int, map[string]any) {
 	c.t.Helper()
 	var reader io.Reader
@@ -318,7 +315,6 @@ func TestLoginRequiredAndLockout(t *testing.T) {
 		t.Fatalf("despues de %d fallos deberia bloquear aunque la clave sea correcta: %d %v", maxLoginFailures, status, body)
 	}
 
-	// pasa el tiempo del bloqueo
 	panel.auth.mu.Lock()
 	panel.auth.now = func() time.Time { return time.Now().Add(loginFailuresWindow + time.Minute) }
 	panel.auth.mu.Unlock()
@@ -402,7 +398,6 @@ func TestInstanceLifecycle(t *testing.T) {
 		t.Errorf("got %d %v", status, body)
 	}
 
-	// instalar es una tarea en segundo plano
 	status, body = c.do("POST", "/api/instances/mi_server/install", map[string]any{"loaderType": "paper"})
 	if status != http.StatusAccepted || body["state"] != "running" {
 		t.Fatalf("got %d %v", status, body)
@@ -695,7 +690,6 @@ func jsonUnmarshal(data []byte, target any) error {
 	return json.Unmarshal(data, target)
 }
 
-// list hace un GET que devuelve un arreglo
 func (c *client) list(path string) []map[string]any {
 	c.t.Helper()
 	resp, err := c.http.Get(c.base + path)

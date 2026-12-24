@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// un playit falso que imprime los argumentos con los que lo lanzaron y el link
-// de vinculacion con colores, como el real
 const fakePlayit = `#!/bin/sh
 echo "argumentos: $@"
 printf '\033[2mfecha\033[0m \033[32m INFO\033[0m Visit link to setup https://playit.gg/claim/falso\n'

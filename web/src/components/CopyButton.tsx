@@ -20,8 +20,8 @@ export function CopyButton({ text }: { text: string }) {
   )
 }
 
-// copyText dice si pudo copiar. el portapapeles del navegador solo existe con
-// HTTPS o en localhost; al entrar por la IP local se copia desde un campo
+// el portapapeles del navegador solo existe con HTTPS o en localhost; al entrar
+// por la IP local se copia desde un campo
 async function copyText(text: string): Promise<boolean> {
   if (window.isSecureContext) {
     return navigator.clipboard.writeText(text).then(

@@ -11,7 +11,6 @@ const refreshMs = 2000
 // preguntarle como va deja unas lineas en la consola, asi que se hace menos
 const askMs = 10000
 
-// BlueMapWindow activa BlueMap y maneja lo que dibuja
 export function BlueMapWindow({ instance, onClose }: IntegrationWindowProps) {
   const { t } = useTranslation()
   const [state, setState] = useState<BlueMapState | null>(null)
@@ -23,14 +22,12 @@ export function BlueMapWindow({ instance, onClose }: IntegrationWindowProps) {
   const load = useCallback(() => api.integration<BlueMapState>(name, integrationID).then(setState, setError), [name])
   useEffect(() => {
     void load()
-    // mientras no esta listo, para ver cuando termina de cargar
     if (phase === 'ready') return
     const timer = setInterval(() => void load(), refreshMs)
     return () => clearInterval(timer)
   }, [load, phase, instance.status.state])
 
   const ask = useCallback(() => api.runIntegration<BlueMapState>(name, integrationID, 'refresh', {}).then(setState, setError), [name])
-  // al dia y sin nada que esperar no hace falta seguir preguntando
   const working = state?.maps.some((map) => map.state === 'drawing' || map.state === 'waiting') ?? false
   useEffect(() => {
     if (phase === 'ready') void ask()

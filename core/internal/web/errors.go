@@ -13,7 +13,6 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// los codigos propios de la API. los de los demas paquetes vienen en sus errores
 const (
 	codeAuthRequired           = "auth.required"
 	codeInvalidCredentials     = "auth.invalid_credentials"
@@ -69,15 +68,12 @@ var webCodes = []string{
 	codeModInstallFailed, codeModStopFirst, codeModClientOnly, codeModTooMany,
 }
 
-// apiError es como viaja un error en las respuestas: el codigo y los datos
-// para que el panel lo traduzca, y el mensaje ya traducido como respaldo
 type apiError struct {
 	Code    string      `json:"code"`
 	Params  i18n.Params `json:"params,omitempty"`
 	Message string      `json:"message"`
 }
 
-// statusFor decide el codigo HTTP segun el codigo del error
 var statusFor = map[string]int{
 	codeAuthRequired:                 http.StatusUnauthorized,
 	codeInvalidCredentials:           http.StatusUnauthorized,
@@ -143,8 +139,8 @@ var statusFor = map[string]int{
 	supervisor.CodeJavaIncompatible:  http.StatusConflict,
 }
 
-// toAPIError traduce cualquier error. uno que no sea traducible se muestra
-// como error interno con su texto, para no esconderle nada al administrador
+// uno que no sea traducible se muestra como error interno con su texto, para no
+// esconderle nada al administrador
 func toAPIError(err error, language string) (int, apiError) {
 	var translatable *i18n.Error
 	if !errors.As(err, &translatable) {
@@ -156,7 +152,6 @@ func toAPIError(err error, language string) (int, apiError) {
 		status, ok = integrationErrors[translatable.Code]
 	}
 	if !ok {
-		// el resto son validaciones de lo que mando el cliente
 		status = http.StatusBadRequest
 	}
 	return status, apiError{
@@ -177,7 +172,6 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	writeJSON(w, status, map[string]apiError{"error": body})
 }
 
-// languageOf toma el idioma de ?lang= o de Accept-Language
 func languageOf(r *http.Request) string {
 	if language := r.URL.Query().Get("lang"); language != "" {
 		return i18n.Normalize(language)

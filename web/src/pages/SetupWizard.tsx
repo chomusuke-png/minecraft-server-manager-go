@@ -18,11 +18,8 @@ type Phase = 'loading' | 'form' | 'installing' | 'done'
 
 // los mismos caracteres que rechaza instance.ValidateName
 const namePattern = /^[^\s/\\:]+$/
-// un nombre completo, como survival.midominio.com. el servidor lo revisa igual
 const domainPattern = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/i
 
-// stepsFor son los pasos que le faltan a una instancia. una nueva pasa por
-// todos; una que quedo a medias retoma desde lo que no tiene
 function stepsFor(instance: Instance | null): Step[] {
   if (!instance) return ['instance', 'server', 'world', 'review']
   const steps: Step[] = []
@@ -32,9 +29,6 @@ function stepsFor(instance: Instance | null): Step[] {
   return steps
 }
 
-// SetupWizard crea una instancia nueva (/new) o termina de preparar una que
-// quedo a medias (/instances/:name/setup). al final instala el servidor, escribe
-// server.properties y acepta el EULA en una sola tarea
 export function SetupWizard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -43,7 +37,6 @@ export function SetupWizard() {
   const [instance, setInstance] = useState<Instance | null>(null)
   const [baseSteps, setSteps] = useState<Step[]>(stepsFor(null))
   const [stepIndex, setStepIndex] = useState(0)
-  // hasta que paso se llego: a esos se puede volver con un clic
   const [reached, setReached] = useState(0)
   const [phase, setPhase] = useState<Phase>(resumeName ? 'loading' : 'form')
   const [job, setJob] = useState<Job | null>(null)
@@ -57,9 +50,7 @@ export function SetupWizard() {
   const [domain, setDomain] = useState('')
   const server = useServerChoice()
   const [world, setWorld] = useState<PropertiesForm | null>(null)
-  // con el mensaje como se escribe: se codifica al mandarlo
   const setMotd = useCallback((motd: string) => setWorld((current) => current && { ...current, motd }), [])
-  // el que se eligio aca. null quita el que hubiera, y sin definir se deja como esta
   const [icon, setIcon] = useState<NewIcon | null | undefined>()
   const [worldTypes, setWorldTypes] = useState<string[]>([])
   const [eula, setEula] = useState(false)
@@ -111,7 +102,6 @@ export function SetupWizard() {
       setPhase('done')
       return
     }
-    // vuelve al formulario con lo que todavia falta y el motivo
     if (finished.error) setError(new ApiError(0, finished.error))
     const remaining = stepsFor(fresh)
     setSteps(remaining)
@@ -191,8 +181,6 @@ export function SetupWizard() {
     if (passes(0, steps.length)) void submit()
   }
 
-  // passes revisa los pasos de from a to, sin incluirlo, y se para en el primero
-  // que tenga un problema
   function passes(from: number, to: number): boolean {
     for (let index = from; index < to; index++) {
       const problem = validate(steps[index])
@@ -207,8 +195,6 @@ export function SetupWizard() {
     return true
   }
 
-  // goTo cambia de paso. para atras siempre se puede; para adelante, los de en
-  // medio tienen que estar bien
   function goTo(index: number) {
     if (index > stepIndex && !passes(stepIndex, index)) return
     setInvalid('')
@@ -257,7 +243,6 @@ export function SetupWizard() {
       followURL(current.name)
     } catch (err) {
       setError(err)
-      // el nombre esta tomado o no vale: se vuelve a ese paso
       if (err instanceof ApiError && err.code.startsWith('instance.') && !current) setStepIndex(0)
       if (err instanceof ApiError && err.code.startsWith('settings.domain') && !current) setStepIndex(steps.indexOf('domain'))
       if (current && !instance) {
@@ -412,7 +397,6 @@ export function SetupWizard() {
   )
 }
 
-// DomainStep pide el dominio y, cuando esta completo, muestra que registros crear
 function DomainStep({ domain, port, onChange }: { domain: string; port: number; onChange: (domain: string) => void }) {
   const { t } = useTranslation()
   const typed = domain.trim().toLowerCase()

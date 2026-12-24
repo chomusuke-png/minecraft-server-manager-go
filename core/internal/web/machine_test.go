@@ -30,7 +30,6 @@ func TestIsLowDisk(t *testing.T) {
 		{3 * gb, 20 * gb, false},
 		{1 * gb, 20 * gb, true},
 		{0, 100 * gb, true},
-		// no se sabe
 		{0, 0, false},
 	} {
 		if got := isLowDisk(each.free, each.total); got != each.want {

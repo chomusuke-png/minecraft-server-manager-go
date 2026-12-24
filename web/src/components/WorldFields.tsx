@@ -3,15 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { api, type PropertiesForm } from '../api'
 import { PortField } from './PortField'
 
-// WorldFields son los valores con que se genera el server.properties inicial. el
-// mensaje va aparte, con el icono
 export function WorldFields({
   instance,
   form,
   worldTypes,
   onChange,
 }: {
-  // si ya se creo
   instance?: string
   form: PropertiesForm
   worldTypes: string[]

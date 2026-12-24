@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// lineas con el formato real de playit --stdout. Las direcciones son inventadas
 const (
 	lineAutoRun   = "2026-09-28T01:58:50.000000Z  INFO playit_cli::ui: no command provided, doing auto run\n"
 	lineSecret    = "2026-09-28T01:58:51.000000Z  INFO playit_cli::playit_secret: loading secret file_path=/home/x/.config/playit_gg/playit.toml\n"
@@ -36,8 +35,6 @@ func filterAll(t *testing.T, lines ...string) string {
 	return console.String()
 }
 
-// una sesion como la del log real: vinculacion, conexion, y despues el estado
-// y las sesiones UDP repitiendose cada pocos segundos
 func TestConsoleFilterSesionCompleta(t *testing.T) {
 	session := []string{lineAutoRun, lineSecret, lineSecret}
 	for range 5 {

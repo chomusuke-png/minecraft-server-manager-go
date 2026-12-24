@@ -16,7 +16,6 @@ func TestPlayersEndpoints(t *testing.T) {
 	c.loginAsAdmin(panel)
 	c.do("POST", "/api/instances", map[string]any{"name": "mi_server"})
 
-	// sin las listas, porque el servidor nunca arranco, todo viene vacio
 	status, body := c.do("GET", "/api/instances/mi_server/players", nil)
 	if status != http.StatusOK {
 		t.Fatalf("got %d %v", status, body)

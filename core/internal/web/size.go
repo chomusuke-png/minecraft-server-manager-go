@@ -12,7 +12,6 @@ import (
 // un mundo grande tiene miles de archivos: no se recorre en cada pedido
 const sizeMaxAge = time.Minute
 
-// sizeCache guarda la ultima medida de cada instancia
 type sizeCache struct {
 	mu    sync.Mutex
 	sizes map[string]*measuredSize
@@ -50,7 +49,6 @@ func (c *sizeCache) get(name, dir string) (int64, error) {
 	return bytes, nil
 }
 
-// forget obliga a medir de nuevo, despues de un cambio hecho desde el panel
 func (c *sizeCache) forget(name string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

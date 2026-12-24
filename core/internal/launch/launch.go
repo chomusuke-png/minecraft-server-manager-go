@@ -1,6 +1,3 @@
-// el paquete launch arma lo necesario para arrancar el servidor de una
-// instancia: que java usar, con cuanta RAM y con que argumentos. no arranca
-// nada ni pregunta nada, eso lo hacen el runner del CLI y el supervisor
 package launch
 
 import (
@@ -19,13 +16,10 @@ import (
 	"minecraft-manager/internal/java"
 )
 
-// Requirement es el Java que necesita la instancia: el de la tabla, subido al
-// que declaro Mojang al instalarla si ese es mas alto
 func Requirement(meta *instance.InstanceMeta) java.Requirement {
 	return java.RequireFor(meta.LoaderType, meta.MCVersion).WithMojangMinimum(meta.JavaMajor)
 }
 
-// JavaPath es el java de la instancia, o el global si no tiene uno propio
 func JavaPath(cfg *config.Config, meta *instance.InstanceMeta) string {
 	if meta.JavaPath != "" {
 		return meta.JavaPath
@@ -33,7 +27,6 @@ func JavaPath(cfg *config.Config, meta *instance.InstanceMeta) string {
 	return cfg.JavaPath
 }
 
-// RAM es la RAM de la instancia, o la global si no tiene una propia
 func RAM(cfg *config.Config, meta *instance.InstanceMeta) int {
 	if meta.RAMGB > 0 {
 		return meta.RAMGB
@@ -58,7 +51,6 @@ func VerifyTarget(instanceDir, jarName string, meta *instance.InstanceMeta) erro
 		case strings.HasPrefix(arg, "@"):
 			required = strings.TrimPrefix(arg, "@")
 		case arg == "-jar" && i+1 < len(meta.LaunchArgs):
-			// Quilt arranca con su propio lanzador en vez de un args file
 			required = meta.LaunchArgs[i+1]
 		default:
 			continue
@@ -75,7 +67,6 @@ func VerifyTarget(instanceDir, jarName string, meta *instance.InstanceMeta) erro
 	return nil
 }
 
-// JavaArgs arma la línea completa de argumentos de la JVM.
 func JavaArgs(jarName string, meta *instance.InstanceMeta, ramGB int) []string {
 	ramArgs := []string{
 		fmt.Sprintf("-Xmx%dG", ramGB),
@@ -97,10 +88,8 @@ func JavaArgs(jarName string, meta *instance.InstanceMeta, ramGB int) []string {
 	return slices.Insert(slices.Clone(meta.LaunchArgs), insertAt, ramArgs...)
 }
 
-// MismatchSniffer deja pasar la salida del servidor a Out y de paso detecta el
-// error que tira la JVM cuando el major no corresponde. Es una heurística: si el
-// marcador llegara partido entre dos Write no se detecta, y ahí cae el chequeo
-// de DetectMajor de quien lo use.
+// Es una heurística: si el marcador llegara partido entre dos Write no se
+// detecta, y ahí cae el chequeo de DetectMajor de quien lo use
 type MismatchSniffer struct {
 	Out io.Writer
 
@@ -134,7 +123,6 @@ func (s *MismatchSniffer) Write(p []byte) (int, error) {
 	return s.Out.Write(p)
 }
 
-// Detected dice si ya paso por la salida un error de version de Java
 func (s *MismatchSniffer) Detected() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

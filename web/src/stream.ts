@@ -7,14 +7,11 @@ export interface StreamHandlers {
   onEvent?: (event: ServerEvent, status: Status) => void
   onJob?: (job: Job) => void
   onAlert?: (alert: Alert) => void
-  // el estado de los servidores que corren, cada pocos segundos: jugadores y consumo
   onStatus?: (status: Status) => void
-  // se llama cada vez que se reconecta, para recuperar lo que se perdio
   onReconnect?: () => void
 }
 
 interface Listener {
-  // solo los avisos de esta, o los de todas
   instance: string | undefined
   handlers: () => StreamHandlers
 }
@@ -59,9 +56,6 @@ function connect() {
   on<Alert>('alert', (alert) => tell(alert.instance, (handlers) => handlers.onAlert?.(alert)))
 }
 
-// useStream escucha /api/stream mientras el componente este montado. con
-// instance recibe solo los avisos de esa. el navegador reconecta solo si se
-// corta la conexion
 export function useStream(instance: string | undefined, handlers: StreamHandlers) {
   const { i18n } = useTranslation()
   const current = useRef(handlers)

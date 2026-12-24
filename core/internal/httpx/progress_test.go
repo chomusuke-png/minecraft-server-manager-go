@@ -30,7 +30,6 @@ func TestFormatSpeedNoElapsedTime(t *testing.T) {
 }
 
 func TestFormatSpeedKB(t *testing.T) {
-	// 100 KB en 1 segundo.
 	got := formatSpeed(100*1024, time.Second)
 	if got != "100 KB/s" {
 		t.Errorf("got %q", got)
@@ -38,7 +37,6 @@ func TestFormatSpeedKB(t *testing.T) {
 }
 
 func TestFormatSpeedMB(t *testing.T) {
-	// 5 MB en 1 segundo.
 	got := formatSpeed(5*1024*1024, time.Second)
 	if got != "5.0 MB/s" {
 		t.Errorf("got %q", got)
@@ -47,7 +45,7 @@ func TestFormatSpeedMB(t *testing.T) {
 
 func TestFormatProgressLineContainsExpectedParts(t *testing.T) {
 	total := int64(10 * 1024 * 1024)
-	read := int64(5 * 1024 * 1024) // 50%
+	read := int64(5 * 1024 * 1024)
 
 	line := formatProgressLine(read, total, time.Second)
 

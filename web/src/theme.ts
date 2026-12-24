@@ -1,6 +1,3 @@
-// temas de color del panel: cada tema es un juego de variables CSS que se
-// aplican sobre :root. se guardan en el navegador, no en config.json
-
 export const themeKeys = [
   'bg',
   'sidebar',
@@ -42,12 +39,10 @@ export type ThemeColors = Record<ThemeKey, string>
 
 export interface Theme {
   id: string
-  // los temas incluidos se traducen por id; los importados traen su nombre
   name?: string
   colors: ThemeColors
 }
 
-// colores de estado y del chat de minecraft, iguales en todos los temas incluidos
 const chat = {
   green: '#55ff55',
   yellow: '#ffff55',
@@ -237,22 +232,15 @@ export const builtinThemes: Theme[] = [
   },
 ]
 
-// la base de un tema importado que no dice cual, y lo que se ve si no hay otro
 export const defaultThemeId = 'dirt'
 
-// lo que se guarda en el navegador
 export const storageKeys = {
-  // el elegido, o randomTheme
   current: 'msm.theme',
   favorites: 'msm.themeFavorites',
-  // cada cuantos segundos rota el aleatorio
   every: 'msm.themeEvery',
-  // el que muestra ahora el aleatorio, y desde cuando
   shown: 'msm.themeShown',
 } as const
 
-// randomTheme no es un tema: va mostrando los demas. la rotacion esta en
-// rotation.ts
 export const randomTheme = 'random'
 
 const currentKey = storageKeys.current
@@ -292,14 +280,11 @@ export function allThemes(): Theme[] {
 
 const exists = (id: unknown) => allThemes().some((theme) => theme.id === id)
 
-// chosenThemeId es lo que se eligio en Ajustes: un tema, o randomTheme. sin
-// elegir nada tambien es el aleatorio
 export function chosenThemeId(): string {
   const saved = localStorage.getItem(currentKey)
   return exists(saved) ? saved! : randomTheme
 }
 
-// currentThemeId es el tema que se ve
 export function currentThemeId(): string {
   const chosen = chosenThemeId()
   if (chosen !== randomTheme) return chosen
@@ -344,7 +329,6 @@ export function applyTheme(id: string) {
   localStorage.setItem(currentKey, findTheme(id).id)
 }
 
-// paintTheme pone los colores sin cambiar lo que se eligio
 export function paintTheme(id: string) {
   const theme = findTheme(id)
   const root = document.documentElement.style
@@ -364,8 +348,6 @@ export class ThemeError extends Error {
   }
 }
 
-// un tema importado es {"name": "...", "base": "dirt", "colors": {...}}: los
-// colores que falten salen del tema base (dirt si no se indica)
 export function parseTheme(input: unknown): Theme {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new ThemeError('invalidJson')
   const data = input as { name?: unknown; base?: unknown; colors?: unknown }
@@ -408,7 +390,6 @@ export function deleteTheme(id: string) {
   localStorage.setItem(customKey, JSON.stringify(customThemes().filter((theme) => theme.id !== id)))
 }
 
-// el JSON que se descarga sirve de plantilla para hacer un tema propio
 export function exportTheme(theme: Theme, name: string): string {
   return JSON.stringify({ name, colors: theme.colors }, null, 2) + '\n'
 }

@@ -1,6 +1,3 @@
-// Package bluemap maneja BlueMap, que dibuja el mundo en 3D y lo muestra en una
-// pagina. lo que esta pausado se lee de sus archivos, y el avance de lo que
-// contesta en la consola
 package bluemap
 
 import (
@@ -39,7 +36,6 @@ const (
 
 const localAddress = "127.0.0.1"
 
-// BlueMap implementa integration.Integration e integration.Page
 type BlueMap struct {
 	finder        integration.Finder
 	answerTimeout time.Duration
@@ -47,11 +43,9 @@ type BlueMap struct {
 	// descarga un archivo de Minecraft
 	loadTimeout time.Duration
 
-	mu sync.Mutex
-	// cuando se recargo cada instancia
+	mu       sync.Mutex
 	reloaded map[string]time.Time
-	// y cuando se le pregunto por ultima vez como va
-	asked map[string]time.Time
+	asked    map[string]time.Time
 }
 
 func New() *BlueMap {
@@ -77,11 +71,8 @@ func (b *BlueMap) Jar(instanceDir string) string { return b.finder.Find(instance
 
 func (*BlueMap) Watch(string, string) *integration.Alert { return nil }
 
-// en que esta BlueMap, en el orden en que pasa
 const (
-	// el servidor nunca se inicio con el puesto, asi que no hay que configurar
-	PhaseNew = "new"
-	// falta aceptar la descarga de Mojang
+	PhaseNew     = "new"
 	PhaseSetup   = "setup"
 	PhaseStopped = "stopped"
 	PhaseLoading = "loading"
@@ -137,14 +128,12 @@ func address(port int) string { return net.JoinHostPort(localAddress, strconv.It
 
 func (b *BlueMap) Page(target integration.Target) (any, error) {
 	page := struct {
-		Phase string `json:"phase"`
-		// el mapa que se estaba dibujando la ultima vez que se pregunto
-		Drawing *Map `json:"drawing"`
+		Phase   string `json:"phase"`
+		Drawing *Map   `json:"drawing"`
 	}{Phase: b.phase(target)}
 	if page.Phase == PhaseReady {
 		state := b.readState(target, page.Phase)
 		if b.shouldAsk(target, state) {
-			// si no contesta, se muestra lo que ya se sabia
 			if fresh, err := b.refresh(target); err == nil {
 				state = fresh
 			}
@@ -156,8 +145,8 @@ func (b *BlueMap) Page(target integration.Target) (any, error) {
 	return page, nil
 }
 
-// askEvery es cada cuanto pregunta la pestaña. deja unas lineas en la consola, asi
-// que solo lo hace mientras hay algo por dibujar
+// deja unas lineas en la consola, asi que solo lo hace mientras hay algo por
+// dibujar
 const askEvery = 15 * time.Second
 
 func (b *BlueMap) shouldAsk(target integration.Target, state State) bool {
@@ -187,15 +176,11 @@ const (
 )
 
 type State struct {
-	Phase string `json:"phase"`
-	// si no esta dibujando nada hasta que se lo pidan
-	Paused bool  `json:"paused"`
-	Maps   []Map `json:"maps"`
-	// lo que falta del que se esta dibujando, como "2 hours 5 minutes"
-	Left string `json:"left,omitempty"`
-	// si la pagina tambien se puede abrir desde otros equipos sin pasar por el
-	// panel, y por que puerto
-	OpenPort int `json:"openPort,omitempty"`
+	Phase    string `json:"phase"`
+	Paused   bool   `json:"paused"`
+	Maps     []Map  `json:"maps"`
+	Left     string `json:"left,omitempty"`
+	OpenPort int    `json:"openPort,omitempty"`
 }
 
 func (b *BlueMap) State(target integration.Target) (any, error) {
@@ -232,7 +217,6 @@ func (b *BlueMap) readState(target integration.Target, phase string) State {
 	return state
 }
 
-// pluginState es lo que BlueMap guarda en cuanto cambia
 type pluginState struct {
 	Enabled *bool `json:"render-threads-enabled"`
 	Maps    map[string]struct {
@@ -258,9 +242,8 @@ func readPluginState(instanceDir string) pluginState {
 }
 
 type answer struct {
-	maps map[string]Map
-	left string
-	// si ya contesto las dos cosas que se le preguntan
+	maps     map[string]Map
+	left     string
 	complete bool
 }
 
@@ -272,12 +255,10 @@ var (
 	drawingLine = regexp.MustCompile(`(\d+(?:[.,]\d+)?)%$`)
 	pendingLine = regexp.MustCompile(`has \d+ pending tasks?`)
 	leftLine    = regexp.MustCompile(`remaining time: (.+)$`)
-	// una linea nueva del servidor, y no la continuacion de la anterior
-	newEntry = regexp.MustCompile(`^\[`)
+	newEntry    = regexp.MustCompile(`^\[`)
 )
 
-// readConsole es lo ultimo que contesto a "bluemap" y "bluemap maps". son varias
-// lineas, y solo la primera lleva la hora
+// son varias lineas, y solo la primera lleva la hora
 func readConsole(lines []supervisor.Line, since time.Time) answer {
 	var last answer
 	section, current := "", ""
@@ -319,7 +300,6 @@ func readConsole(lines []supervisor.Line, since time.Time) answer {
 
 func (b *BlueMap) Run(target integration.Target, action string, input json.RawMessage) (any, error) {
 	var body struct {
-		// que acepta la descarga de Mojang
 		Accept bool   `json:"accept"`
 		Map    string `json:"map"`
 	}
@@ -395,12 +375,10 @@ func (b *BlueMap) Run(target integration.Target, action string, input json.RawMe
 	return nil, invalid
 }
 
-// closedTo deja la pagina solo para esta maquina
 func closedTo(port int) [][2]string {
 	return [][2]string{{"port", strconv.Itoa(port)}, {"ip", `"` + localAddress + `"`}}
 }
 
-// configure cambia los archivos y hace que los vuelva a leer
 func (b *BlueMap) configure(target integration.Target, dir string, files map[string][][2]string) error {
 	for file, changes := range files {
 		if err := editConfig(dir, file, changes); err != nil {
@@ -425,7 +403,6 @@ func (b *BlueMap) wait(done func() bool) bool {
 	return false
 }
 
-// change manda un comando y espera que quede guardado
 func (b *BlueMap) change(target integration.Target, command string, done func(pluginState) bool) (any, error) {
 	if err := target.Servers.Send(target.Name, command); err != nil {
 		return nil, err
@@ -436,7 +413,6 @@ func (b *BlueMap) change(target integration.Target, command string, done func(pl
 	return b.refresh(target)
 }
 
-// refresh le pregunta como va
 func (b *BlueMap) refresh(target integration.Target) (State, error) {
 	phase := b.phase(target)
 	if phase != PhaseReady {

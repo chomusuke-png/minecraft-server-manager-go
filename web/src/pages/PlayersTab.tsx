@@ -18,9 +18,8 @@ const playerNamePattern = /^[.*]?[A-Za-z0-9_]{1,16}$/
 
 type ReasonAction = Extract<PlayerAction, 'kick' | 'ban'>
 
-// PlayersTab muestra quien esta conectado y las listas del servidor, con
-// botones para los comandos de siempre. los comandos necesitan el servidor
-// corriendo; las listas se leen igual con el servidor detenido
+// los comandos necesitan el servidor corriendo; las listas se leen igual con el
+// servidor detenido
 export function PlayersTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [players, setPlayers] = useState<Players | null>(null)
@@ -28,7 +27,6 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<{ player: string; action: ReasonAction } | null>(null)
   const { tools, reload: reloadTools } = usePlayerTools(instance)
-  // la integracion abierta y en que jugador
   const [tool, setTool] = useState<{ id: string; player: string } | null>(null)
   const running = instance.status.state === 'running'
   const online = instance.status.players
@@ -257,8 +255,6 @@ function PlayerList({
   )
 }
 
-// AddPlayer sirve para los que no estan conectados: dar op, banear o sumar a la
-// whitelist a alguien antes de que entre
 function AddPlayer({ giveOp, disabled, onAction }: { giveOp: boolean; disabled: boolean; onAction: (player: string, action: 'op' | 'ban' | 'whitelist-add') => void }) {
   const { t } = useTranslation()
   const [name, setName] = useState('')

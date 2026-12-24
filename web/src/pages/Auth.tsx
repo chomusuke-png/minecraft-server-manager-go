@@ -97,8 +97,6 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
   )
 }
 
-// TemporaryPasswordPage es lo primero que ve quien entra con una contraseña que
-// le puso un administrador
 export function TemporaryPasswordPage({ username, onDone }: { username: string; onDone: () => void }) {
   const { t } = useTranslation()
   return (

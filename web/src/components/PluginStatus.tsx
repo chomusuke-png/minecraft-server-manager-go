@@ -4,7 +4,6 @@ import { JobBanner } from './JobBanner'
 import { ErrorAlert } from './ui'
 import type { PluginTarget } from './usePluginInstall'
 
-// PluginStatus muestra como va la instalacion de un plugin
 export function PluginStatus({ job, target, error }: { job: Job | null; target: PluginTarget | null; error: unknown }) {
   const { t } = useTranslation()
   return (

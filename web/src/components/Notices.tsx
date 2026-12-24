@@ -13,31 +13,22 @@ import { PixelIcon } from './PixelIcon'
 import { TextureToast } from './TextureToast'
 
 interface Notice {
-  // uno nuevo con el mismo id reemplaza al anterior
   id: string
-  // como en noticeKinds
   kind: string
   title: string
   text?: string
-  // un problema se queda hasta que lo cierren; lo demas se va solo
   bad?: boolean
-  // donde se ve de que habla
   page?: string
-  // de que instancia se puede ver el registro
   log?: string
 }
 
 const showMs = 8000
 const maxShown = 3
 const diskEveryMs = 60000
-// que ya se cerro el aviso de poco disco, hasta que vuelva a haber
 const diskClosedKey = 'msm.diskNotice'
 
 const instancePage = (name: string) => `/instances/${encodeURIComponent(name)}`
 
-// Notices son los avisos de la esquina: algo que se estaba esperando termino, o
-// algo necesita atencion. salen en cualquier pagina, y si el panel esta en otra
-// pestana tambien cambia su titulo
 export function Notices() {
   const { t, i18n } = useTranslation()
   const { admin } = useSession()
@@ -101,7 +92,6 @@ export function Notices() {
   function followJob(job: Job) {
     const name = job.instance
     if (job.state === 'running') {
-      // se volvio a intentar
       close(`job:${name}`)
       return
     }
@@ -130,7 +120,6 @@ export function Notices() {
       add({ id: `task:${instance}`, kind: 'tasks', title: t('notice.taskFailed', { name: instance, task: t(`tasks.action.${String(params.action)}`) }), text: String(params.error), bad: true, page })
       return
     }
-    // los de una integracion empiezan con su ID
     const id = code.split('.')[0]
     const notice = integrations[id]?.notice?.(alert, t)
     if (!notice) return
@@ -204,7 +193,6 @@ function without(list: Notice[], id: string): Notice[] {
   return list.some((notice) => notice.id === id) ? list.filter((notice) => notice.id !== id) : list
 }
 
-// looking es si esa pagina esta a la vista. con ?tab= tiene que ser esa pestana
 function looking(page: string): boolean {
   if (document.hidden) return false
   const [path, query] = page.split('?')
@@ -215,7 +203,6 @@ function Toast({ notice, onClose, children }: { notice: Notice; onClose: (id: st
   const { t } = useTranslation()
   const { id, bad = false } = notice
 
-  // la cuenta empieza cuando se puede ver, y otra vez si cambio lo que dice
   useEffect(() => {
     if (bad) return
     let timer = 0

@@ -1,5 +1,3 @@
-/* estilo "bloques": colores planos, bordes en relieve y la fuente Monocraft */
-
 @font-face {
   font-family: Monocraft;
   src: url('/fonts/Monocraft.otf') format('opentype');
@@ -14,7 +12,6 @@
 }
 
 :root {
-  /* los colores son variables que pone theme.ts segun el tema elegido */
   font-family: Monocraft, ui-monospace, monospace;
   font-size: 15px;
   color: var(--text);
@@ -23,8 +20,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
-/* el bloque de fondo que elige backdrop.ts, oscurecido como en los menus del
-   juego para que se lea lo que va encima. sin texturas queda el color liso */
+/* el bloque de fondo que elige backdrop.ts, oscurecido como en los menus del juego para que se lea lo que va encima */
 :root { --backdrop-shade: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.62)); }
 body::before, body::after {
   content: '';
@@ -35,8 +31,7 @@ body::before, body::after {
   background-size: 64px 64px;
   image-rendering: pixelated;
 }
-/* el fondo que viene, mientras rota el tema aleatorio. dura lo mismo que
-   fadeMs en rotation.ts */
+/* dura lo mismo que fadeMs en rotation.ts */
 body::after { opacity: 0; background-color: var(--bg); background-image: var(--backdrop-next); }
 .backdrop-fade body::after { opacity: 1; transition: opacity 1.5s linear; }
 a { color: var(--text); text-decoration: none; }
@@ -49,7 +44,6 @@ h1, h2, h3 { margin: 0; }
 .small { font-size: 13px; }
 .mono-aqua { color: var(--aqua); }
 
-/* paneles en relieve y huecos hundidos, como el inventario */
 .panel {
   background: var(--panel);
   border: 2px solid #000;
@@ -87,7 +81,6 @@ h1, h2, h3 { margin: 0; }
 .btn-small { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .btn-icon { width: 44px; padding: 0; }
 .btn-pixel { width: 36px; min-height: 34px; padding: 0; }
-/* la misma sombra que el texto de cada boton */
 .pixel-icon { display: block; flex: none; width: 18px; height: 18px; filter: drop-shadow(2px 2px 0 var(--btn-dark)); }
 .pixel-icon > span { display: block; width: 100%; height: 100%; background: currentColor; image-rendering: pixelated; }
 .btn-green .pixel-icon { filter: drop-shadow(2px 2px 0 var(--accent-dark)); }
@@ -104,7 +97,6 @@ h1, h2, h3 { margin: 0; }
 }
 .field:focus { border-color: var(--text); }
 select.field { appearance: auto; }
-/* la lupa va dentro del campo, a la izquierda */
 .search-field { position: relative; display: block; }
 .search-field > .pixel-icon { position: absolute; top: 13px; left: 12px; pointer-events: none; }
 .search-field > .field { padding-left: 40px; }
@@ -134,7 +126,6 @@ select.field { appearance: auto; }
 .alert-ok { background: var(--alert-ok); color: #b9f5c2; }
 .alert-warn { background: var(--alert-warn); color: #fff1b0; }
 
-/* estructura general */
 .shell { min-height: 100vh; display: flex; flex-wrap: wrap; }
 .sidebar {
   flex: 1 1 220px;
@@ -164,7 +155,6 @@ select.field { appearance: auto; }
 .content { flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px; }
 
 @media (max-width: 820px) {
-  /* el menu pasa a ser una barra fija arriba, que se despliega con el boton */
   .shell { display: block; }
   .sidebar { max-width: none; border-right: 0; border-bottom: 4px solid #000; padding: 10px 16px; gap: 16px; height: auto; max-height: 100dvh; z-index: 5; }
   .brand { padding: 0; }
@@ -223,7 +213,6 @@ select.field { appearance: auto; }
 
 .empty { padding: 32px; text-align: center; }
 
-/* detalle */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tabs .btn[aria-selected='true'] { background: var(--slot); box-shadow: none; border-color: var(--bevel-dark) var(--slot-edge) var(--slot-edge) var(--bevel-dark); color: var(--yellow); text-shadow: 2px 2px 0 #000; }
 .detail { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
@@ -236,9 +225,7 @@ select.field { appearance: auto; }
 
 .console { background: var(--console); border: 4px solid #000; display: flex; flex-direction: column; }
 .player-head { position: relative; flex: none; display: flex; }
-/* 24px, tres por punto de la cara, adentro del borde de la inicial */
 .player-head > img { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; image-rendering: pixelated; }
-/* dominio propio */
 .domain-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 12px; }
 .domain-record > :first-child { min-width: 34px; }
 .domain-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; user-select: all; }
@@ -271,13 +258,11 @@ select.field { appearance: auto; }
 .section { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .section h2 { font-size: 20px; text-shadow: 2px 2px 0 #000; }
 
-/* login y setup */
 .center-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
 .center-box { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 24px; }
 .center-head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .center-head img { width: 64px; height: 64px; }
 
-/* aviso de la esquina */
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 4; width: min(360px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 12px; }
 .toasts:empty { display: none; }
 .toast-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
@@ -300,7 +285,6 @@ select.field { appearance: auto; }
 .modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .modal { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; }
 
-/* el selector de idioma es mas bajo que un campo de formulario, como los botones chicos */
 .lang-switch { width: auto; min-width: 140px; height: 32px; padding: 0 8px; font-size: 13px; }
 .sidebar .lang-switch { width: 100%; }
 
@@ -310,7 +294,6 @@ select.field { appearance: auto; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* asistente de instancia nueva */
 .stepper { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .stepper li { background: var(--slot); border: 2px solid #000; color: var(--muted); font-size: 13px; }
 .stepper button { padding: 8px 12px; background: none; border: 0; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; }
@@ -328,7 +311,6 @@ select.field { appearance: auto; }
 .review-row { padding: 8px 0; border-bottom: 1px solid var(--bevel-light); }
 .review-row:last-child { border-bottom: 0; }
 
-/* tarjetas de tema con una tira de muestras de color */
 .theme-card { position: relative; display: flex; }
 .theme-card > .loader-card { flex: 1; min-width: 0; }
 .theme-card > .loader-card > .shadow { padding-right: 26px; overflow-wrap: anywhere; }
@@ -348,7 +330,6 @@ select.field { appearance: auto; }
 .backdrop-cards { max-height: 330px; padding: 4px; overflow-y: auto; scrollbar-color: var(--bevel-light) var(--slot); }
 .backdrop-cards .shadow { max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
 
-/* icono del servidor, y la franja que lo muestra como en el juego */
 .server-icon { flex: none; border: 2px solid #000; image-rendering: pixelated; }
 .server-icon[data-empty='true'] { padding: 4px; background: var(--slot); filter: grayscale(1); opacity: 0.55; }
 .server-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 16px 20px; }
@@ -373,16 +354,13 @@ select.field { appearance: auto; }
 .motd-color:hover { border-color: var(--text); }
 .motd-color:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
-/* aviso de caida: rojo mientras siga caido, amarillo si ya se recupero */
 .crash-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border: 2px solid #000; background: var(--alert-warn); color: #fff1b0; }
 .crash-notice > .pixel-icon { width: 27px; height: 27px; filter: drop-shadow(2px 2px 0 #000); }
 .crash-down { background: var(--danger); color: #fff; text-shadow: 2px 2px 0 var(--danger-dark); box-shadow: inset 2px 2px 0 var(--danger-light), inset -2px -3px 0 var(--danger-dark); }
 .crash-down { padding-bottom: 30px; }
 .burning { position: relative; isolation: isolate; }
 .flames { position: absolute; inset: auto 0 0; z-index: -1; height: 30px; pointer-events: none; }
-/* la textura es una tira de 32 cuadros; cada uno mide 32px, dos por punto. los
-   2px de arriba no se muestran: ahi se podia colar el borde del cuadro anterior.
-   cada capa deja ver una de cada cinco columnas */
+/* la textura es una tira de 32 cuadros; cada uno mide 32px, dos por punto. los 2px de arriba no se muestran: ahi se podia colar el borde del cuadro anterior */
 .flames > span { position: absolute; inset: 0; background-position-y: -2px; background-repeat: repeat-x; background-size: 32px 1024px; mask-image: linear-gradient(90deg, #000 32px, transparent 32px); mask-size: 160px 100%; mask-repeat: repeat-x; image-rendering: pixelated; }
 @media (prefers-reduced-motion: no-preference) {
   .flames > span { animation: burn 1.6s steps(32) infinite; }
@@ -394,7 +372,6 @@ select.field { appearance: auto; }
 .crash-log { margin: 0; max-height: 60vh; overflow: auto; padding: 10px 12px; font-family: inherit; font-size: 13px; line-height: 1.5; color: var(--text); text-shadow: none; }
 .modal-wide { max-width: 960px; }
 
-/* seleccion de complementos */
 .addon-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 44px; padding: 0 12px; }
 .addon-bulk .check input { margin: 0; }
 .activity-row { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 10px; }
@@ -403,7 +380,6 @@ select.field { appearance: auto; }
 .addon-mark { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .addon-names { max-height: 40vh; margin: 0; padding: 8px 12px 8px 30px; overflow-y: auto; overflow-wrap: anywhere; }
 
-/* buscador de plugins */
 .addon-version > span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .addon-version .pixel-icon { width: 9px; height: 9px; filter: none; }
 .plugin-list { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }
@@ -413,7 +389,6 @@ select.field { appearance: auto; }
 .plugin-warning { color: var(--gold); }
 .plugin-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 
-/* pestaña archivos */
 .link { padding: 0; background: none; border: 0; color: var(--aqua); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .link:hover:not(:disabled) { text-decoration: underline; }
 .link:disabled { color: var(--text); cursor: default; }
@@ -432,7 +407,6 @@ select.field { appearance: auto; }
 .stats-groups .kv > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .stats-groups .kv > :last-child { flex: none; }
 .stats-groups h3 { margin: 0; font-size: 15px; }
-/* las filas de las ventanas de integraciones. lo propio de cada una va en su carpeta */
 .win-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .win-head > .btn-icon { flex: none; width: 36px; }
 .win-item { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
@@ -472,8 +446,7 @@ select.field { appearance: auto; }
   .file-actions:empty { display: none; }
 }
 
-/* soltar archivos: el aviso tapa la zona y queda a la vista en listas largas.
-   no recibe el mouse, para que los eventos sigan llegando a la zona */
+/* no recibe el mouse, para que los eventos sigan llegando a la zona */
 .drop-zone { position: relative; }
 .drop-hint { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; background: rgba(0, 0, 0, 0.75); outline: 4px dashed var(--green); outline-offset: -10px; pointer-events: none; }
 .drop-hint > span { position: sticky; top: 40vh; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--accent); border: 2px solid #000; text-align: center; overflow-wrap: anywhere; }

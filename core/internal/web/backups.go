@@ -40,7 +40,6 @@ const (
 
 const maxBackupNote = 80
 
-// backups son las copias de una instancia, reemplazable en los tests
 type backups interface {
 	Exists() bool
 	Bytes() int64
@@ -57,7 +56,6 @@ type backups interface {
 
 const defaultBackupsFolder = "backups"
 
-// backupsRoot es la carpeta donde van las copias de todas las instancias
 func backupsRoot(cfg *config.Config) string {
 	if cfg.BackupsPath == "" {
 		return approot.Path(defaultBackupsFolder)
@@ -70,7 +68,6 @@ func (s *Server) backups(name string) backups {
 	return s.ops.backups(backup.Store{Binary: approot.Path(backup.BinaryName()), Root: backupsRoot(cfg), Name: name, JarName: cfg.JarName})
 }
 
-// needBackupTool baja restic la primera vez que hace falta
 func (s *Server) needBackupTool(report func(JobProgress)) error {
 	if report != nil && !fileExists(approot.Path(backup.BinaryName())) {
 		defer watchDownloads(report, approot.Dir())()
@@ -81,7 +78,6 @@ func (s *Server) needBackupTool(report func(JobProgress)) error {
 	return nil
 }
 
-// savedBackups son las copias que ya tiene la instancia, listas para usar
 func (s *Server) savedBackups(name string, report func(JobProgress)) (backups, error) {
 	store := s.backups(name)
 	if !store.Exists() {
@@ -134,14 +130,12 @@ func (s *Server) handleGetBackup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, manifest)
 }
 
-// backupProgress cuenta el avance de restic como el de una descarga, pero sin
-// un archivo
 func backupProgress(report func(JobProgress)) backup.Progress {
 	return func(done, total int64) { report(JobProgress{Read: done, Total: total}) }
 }
 
-// handleCreateBackup hace una copia. se puede con el servidor andando: se le
-// pide que guarde el mundo y no lo toque mientras tanto
+// se puede con el servidor andando: se le pide que guarde el mundo y no lo toque
+// mientras tanto
 func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Note string `json:"note"`
@@ -164,7 +158,6 @@ func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// startBackup empieza una copia en segundo plano, con el servidor andando o no
 func (s *Server) startBackup(name, kind, language string, options backup.CreateOptions) (Job, error) {
 	status := s.servers.Status(name)
 	if !isActive(status.State) {
@@ -210,7 +203,6 @@ func (s *Server) saveLiveBackup(summary instance.Summary, options backup.CreateO
 	return s.saveBackup(summary, options, report)
 }
 
-// createBackup hace una copia de una instancia detenida y borra las que sobran
 func (s *Server) createBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
 	if err := s.saveBackup(summary, options, report); err != nil {
 		return err
@@ -229,8 +221,8 @@ func (s *Server) saveBackup(summary instance.Summary, options backup.CreateOptio
 	return s.backups(summary.Name).Create(summary.Dir, options, backupProgress(report))
 }
 
-// cleanBackups borra las automaticas que sobran. la copia nueva ya esta hecha:
-// si no se puede, solo se avisa y se intenta de nuevo en la proxima
+// la copia nueva ya esta hecha: si no se puede, solo se avisa y se intenta de
+// nuevo en la proxima
 func (s *Server) cleanBackups(summary instance.Summary) {
 	plan, err := schedule.Load(summary.Dir)
 	if err == nil {
@@ -241,8 +233,6 @@ func (s *Server) cleanBackups(summary instance.Summary) {
 	}
 }
 
-// handleKeepBackups elige cuantas copias automaticas se conservan de cada tipo.
-// se aplica al hacer la proxima
 func (s *Server) handleKeepBackups(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Keep int `json:"keep"`
@@ -262,7 +252,6 @@ func (s *Server) handleKeepBackups(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]int{"keep": body.Keep})
 }
 
-// handlePinBackup fija una copia para que no se borre sola, o la suelta
 func (s *Server) handlePinBackup(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Pinned bool `json:"pinned"`
@@ -298,15 +287,12 @@ func (s *Server) makeDefaultBackupsFolder() error {
 	return os.MkdirAll(backupsRoot(s.store.Get()), 0755)
 }
 
-// lo que responde Minecraft al terminar de guardar. las versiones viejas dicen
-// world. la linea de un jugador trae su nombre antes
+// las versiones viejas dicen world. la linea de un jugador trae su nombre antes
 var savedLine = regexp.MustCompile(`\]: Saved the (game|world)`)
 
 // un mundo grande en un disco lento tarda en escribirse
 const defaultSaveTimeout = 3 * time.Minute
 
-// pauseSaving hace que el servidor escriba el mundo al disco y deje de tocarlo.
-// resume se llama siempre, tambien si hubo un error
 func (s *Server) pauseSaving(name string) (resume func(), err error) {
 	resume = func() {}
 	if err := s.servers.Send(name, "save-off"); err != nil {
@@ -335,11 +321,8 @@ func (s *Server) pauseSaving(name string) (resume func(), err error) {
 	return resume, i18n.NewError(codeBackupSaveTimeout, nil)
 }
 
-// handleRestoreBackup vuelve a una copia. si la copia es de otra version del
-// servidor, tambien la instala
 func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		// seguir aunque algun plugin ya no se pueda bajar
 		SkipMissing bool `json:"skipMissing"`
 	}
 	if err := readOptionalJSON(w, r, &body); err != nil {
@@ -373,7 +356,6 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// fetchBackupPlugin vuelve a bajar un plugin que no va en la copia
 func (s *Server) fetchBackupPlugin(addon backup.Addon, destination string) error {
 	var site pluginSource
 	if addon.Origin != nil && addon.Origin.Downloadable(addon.SHA256) {
@@ -397,8 +379,7 @@ func (s *Server) fetchBackupPlugin(addon backup.Addon, destination string) error
 	return err
 }
 
-// matchServer deja instalado el servidor que tenia la copia. arrancar un mundo
-// con una version mas vieja que la suya lo puede romper
+// arrancar un mundo con una version mas vieja que la suya lo puede romper
 func (s *Server) matchServer(before instance.Summary, manifest backup.Manifest) error {
 	if manifest.LoaderType == "" {
 		return nil
@@ -448,8 +429,7 @@ func (s *Server) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// handleDownloadBackup baja una copia como .zip. trae todos los archivos, asi
-// que ademas pide poder verlos
+// trae todos los archivos, asi que ademas pide poder verlos
 func (s *Server) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	store, err := s.savedBackups(name, nil)
@@ -477,7 +457,6 @@ func (s *Server) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// checkBackupsPath revisa la carpeta que se eligio para las copias
 func checkBackupsPath(path string) error {
 	if path == "" {
 		return nil

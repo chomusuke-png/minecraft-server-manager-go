@@ -23,7 +23,6 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// operations son las que salen a internet o tardan, reemplazables en los tests
 type operations struct {
 	install           func(dir string, req service.InstallRequest, globalJava string) (*instance.InstanceMeta, error)
 	resolveJava       func(req java.Requirement, candidate string) (string, error)
@@ -67,15 +66,11 @@ func defaultOperations() operations {
 	}
 }
 
-// instanceView es una instancia como la ve el panel: su configuracion, si esta
-// lista para arrancar y como esta corriendo
 type instanceView struct {
-	Name          string `json:"name"`
-	LoaderType    string `json:"loaderType,omitempty"`
-	MCVersion     string `json:"mcVersion,omitempty"`
-	LoaderVersion string `json:"loaderVersion,omitempty"`
-	// RAMGB es la propia de la instancia, 0 si usa la global. EffectiveRAMGB
-	// es la que se va a usar
+	Name           string `json:"name"`
+	LoaderType     string `json:"loaderType,omitempty"`
+	MCVersion      string `json:"mcVersion,omitempty"`
+	LoaderVersion  string `json:"loaderVersion,omitempty"`
 	RAMGB          int    `json:"ramGB"`
 	EffectiveRAMGB int    `json:"effectiveRamGB"`
 	Tunnel         string `json:"tunnel"`
@@ -87,18 +82,14 @@ type instanceView struct {
 	PropertiesReady bool `json:"propertiesReady"`
 	EULAAccepted    bool `json:"eulaAccepted"`
 
-	Status supervisor.Status `json:"status"`
-	Job    *Job              `json:"job,omitempty"`
-	// "cli" o "panel" si otro proceso la esta usando, como el menu de consola
-	LockedBy string `json:"lockedBy,omitempty"`
-	// lo que puede hacer en ella quien pregunta
-	Permissions []permission `json:"permissions"`
-	// cambia con el icono, vacio si no tiene
-	Icon string `json:"icon,omitempty"`
+	Status      supervisor.Status `json:"status"`
+	Job         *Job              `json:"job,omitempty"`
+	LockedBy    string            `json:"lockedBy,omitempty"`
+	Permissions []permission      `json:"permissions"`
+	Icon        string            `json:"icon,omitempty"`
 }
 
-// visibleStatus deja el estado sin los jugadores ni el consumo si no los puede
-// ver. que se cayo lo ve cualquiera, pero lo que sale del registro no
+// que se cayo lo ve cualquiera, pero lo que sale del registro no
 func visibleStatus(status supervisor.Status, id identity, language string) supervisor.Status {
 	if status.Crash != nil {
 		crash := *status.Crash
@@ -117,7 +108,6 @@ func visibleStatus(status supervisor.Status, id identity, language string) super
 	return status
 }
 
-// view arma la instancia como la ve ese usuario
 func (s *Server) view(summary instance.Summary, id identity, language string) instanceView {
 	meta := summary.Meta
 	if meta == nil {
@@ -186,7 +176,6 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 		Name   string `json:"name"`
 		RAMGB  int    `json:"ramGB"`
 		Tunnel string `json:"tunnel"`
-		// solo con el tunel domain
 		Domain string `json:"domain"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
@@ -237,8 +226,6 @@ func (s *Server) handleCreateInstance(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, s.view(summary, who(r), languageOf(r)))
 }
 
-// idle revisa que la instancia exista y que no este corriendo ni tenga una
-// tarea en curso, que es lo que hace falta para tocar sus archivos
 func (s *Server) idle(name string) (instance.Summary, error) {
 	summary, err := instance.Get(name)
 	if err != nil {
@@ -286,7 +273,6 @@ func isActive(state supervisor.State) bool {
 func (s *Server) handleDeleteInstance(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	var body struct {
-		// el nombre escrito de nuevo, igual que pide el CLI
 		Confirm string `json:"confirm"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
@@ -355,16 +341,13 @@ func (s *Server) respondInstance(w http.ResponseWriter, r *http.Request, name st
 
 func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		LoaderType    string `json:"loaderType"`
-		MCVersion     string `json:"mcVersion"`
-		LoaderVersion string `json:"loaderVersion"`
-		ArclightBase  string `json:"arclightBase"`
-		// lo que pide el asistente de una instancia nueva: el server.properties
-		// y el EULA quedan listos apenas termina la instalacion
-		Properties *propertiesBody `json:"properties"`
-		AcceptEULA bool            `json:"acceptEula"`
-		// no copiar lo que habia antes de cambiar el servidor
-		SkipBackup bool `json:"skipBackup"`
+		LoaderType    string          `json:"loaderType"`
+		MCVersion     string          `json:"mcVersion"`
+		LoaderVersion string          `json:"loaderVersion"`
+		ArclightBase  string          `json:"arclightBase"`
+		Properties    *propertiesBody `json:"properties"`
+		AcceptEULA    bool            `json:"acceptEula"`
+		SkipBackup    bool            `json:"skipBackup"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -405,7 +388,6 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 				return i18n.Wrap(err, codeBackupBeforeInstall, i18n.Params{"error": err})
 			}
 		}
-		// el loader se baja en la instancia y el JDK, si hace falta, en runtimes/
 		defer watchDownloads(report, summary.Dir, java.RuntimesRootDir)()
 		meta, err := s.ops.install(summary.Dir, request, s.store.Get().JavaPath)
 		if err != nil {
@@ -436,8 +418,6 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// handleRepairJava consigue un java que cumpla lo que pide la instancia (uno ya
-// descargado o el de Adoptium) y lo deja guardado en su instance.json
 func (s *Server) handleRepairJava(w http.ResponseWriter, r *http.Request) {
 	summary, err := s.idle(r.PathValue("name"))
 	if err != nil {
@@ -481,8 +461,6 @@ func (s *Server) handlePropertiesDefaults(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, defaultProperties(mcVersion, summary.Name))
 }
 
-// handleNewPropertiesDefaults son los valores del mundo para una instancia que
-// todavia no existe, la del asistente
 func (s *Server) handleNewPropertiesDefaults(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, defaultProperties("", ""))
 }
@@ -525,7 +503,6 @@ type propertiesBody struct {
 	Seed       string `json:"seed"`
 }
 
-// settings arma y valida lo que se escribe en server.properties
 func (body propertiesBody) settings(mcVersion string) (properties.Settings, error) {
 	levelType, err := properties.LevelType(body.WorldType, mcVersion)
 	if err != nil {
@@ -594,8 +571,6 @@ type startBody struct {
 	IgnoreJavaMismatch bool `json:"ignoreJavaMismatch"`
 }
 
-// readOptionalJSON acepta un cuerpo vacio, para las acciones que casi nunca
-// llevan opciones
 func readOptionalJSON(w http.ResponseWriter, r *http.Request, target any) error {
 	if r.ContentLength == 0 {
 		return nil
@@ -691,7 +666,6 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, lines)
 }
 
-// handleCrash devuelve el informe de la ultima caida, o el final de la consola
 func (s *Server) handleCrash(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -730,7 +704,6 @@ func (s *Server) handleJob(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, job)
 }
 
-// eventView es un evento con el mensaje ya traducido, de respaldo
 type eventView struct {
 	supervisor.Event
 	Message string `json:"message"`

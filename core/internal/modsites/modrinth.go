@@ -11,8 +11,7 @@ import (
 )
 
 type Modrinth struct {
-	API string
-	// de donde se aceptan descargas e iconos
+	API  string
 	CDN  string
 	http *http.Client
 }
@@ -51,7 +50,6 @@ func (m *Modrinth) Search(text string, target Target, page int) ([]Project, bool
 		loaders[i] = "categories:" + loader
 	}
 	query := url.Values{
-		// los que solo sirven en el cliente no van
 		"facets": {asJSON([][]string{{"project_type:mod"}, loaders, {"versions:" + target.MCVersion}, {"server_side!=unsupported"}})},
 		"index":  {"downloads"}, "limit": {strconv.Itoa(PageSize)}, "offset": {strconv.Itoa(page * PageSize)},
 	}
@@ -136,7 +134,6 @@ func (v modrinthVersion) version(target Target) Version {
 		version.Channel = "Alpha"
 	}
 	if len(v.Files) > 0 {
-		// los demas son fuentes o documentacion
 		file := v.Files[max(0, slices.IndexFunc(v.Files, func(file modrinthFile) bool {
 			return file.Primary
 		}))]
@@ -155,7 +152,6 @@ func (m *Modrinth) Versions(project string, target Target, all bool, page int) (
 	if !all {
 		query.Set("game_versions", asJSON([]string{target.MCVersion}))
 	}
-	// las manda todas de una vez
 	var found []modrinthVersion
 	if err := m.get("/project/"+url.PathEscape(project)+"/version", query, &found); err != nil {
 		return nil, false, err

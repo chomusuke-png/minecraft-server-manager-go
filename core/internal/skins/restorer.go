@@ -17,8 +17,6 @@ import (
 // con una base de datos no se ven desde aca
 const restorerFolder = "plugins/SkinsRestorer"
 
-// RestoredSkin es la textura que un jugador tiene puesta con SkinsRestorer.
-// vacia si no uso el plugin
 func RestoredSkin(serverDir, name string) string {
 	folder := filepath.Join(serverDir, filepath.FromSlash(restorerFolder))
 	if _, err := os.Stat(filepath.Join(folder, "players")); err != nil {
@@ -67,8 +65,7 @@ func readJSON(folder, name string, target any) bool {
 	return json.NewDecoder(file).Decode(target) == nil
 }
 
-// playerIDs son los UUID con que el servidor conoce a un jugador. el plugin
-// guarda por UUID, y las listas del servidor dicen de quien es cada uno
+// el plugin guarda por UUID, y las listas del servidor dicen de quien es cada uno
 func playerIDs(serverDir, name string) []string {
 	var ids []string
 	for _, file := range []string{"usercache.json", "ops.json", "whitelist.json", "banned-players.json"} {

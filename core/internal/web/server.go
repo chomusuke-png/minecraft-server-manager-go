@@ -1,5 +1,3 @@
-// el paquete web es el panel: una API JSON con login, un stream en vivo de
-// consolas y eventos, y (desde la etapa 4) el frontend embebido
 package web
 
 import (
@@ -20,8 +18,6 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// Servers es lo que la API usa del supervisor, para poder probarla sin
-// arrancar procesos
 type Servers interface {
 	Start(name string, opts supervisor.StartOptions) error
 	Stop(name string) error
@@ -35,37 +31,31 @@ type Servers interface {
 }
 
 type Server struct {
-	store   *config.Store
-	version string
-	servers Servers
-	auth    *auth
-	jobs    *jobs
-	hub     *hub
-	ops     operations
-	// donde se buscan los plugins
-	spiget   *spiget.Client
-	hangar   *hangar.Client
-	modrinth *modrinth.Client
-	// y los mods, por nombre del sitio
+	store        *config.Store
+	version      string
+	servers      Servers
+	auth         *auth
+	jobs         *jobs
+	hub          *hub
+	ops          operations
+	spiget       *spiget.Client
+	hangar       *hangar.Client
+	modrinth     *modrinth.Client
 	modSites     map[string]modsites.Site
 	domains      *domain.Client
 	integrations []integration.Integration
 	embeds       embeds
 	mux          *http.ServeMux
-	// donde quedan las texturas de Minecraft para el fondo del panel
-	texturesDir string
-	// quien puede usar cada ruta, para los tests
-	rules    map[string]access
-	updates  updateCache
-	sizes    sizeCache
-	machine  machineCPU
-	searches pluginCache
-	tasks    *taskRunner
-	// cuanto se espera a que el servidor guarde el mundo antes de una copia
-	saveTimeout time.Duration
+	texturesDir  string
+	rules        map[string]access
+	updates      updateCache
+	sizes        sizeCache
+	machine      machineCPU
+	searches     pluginCache
+	tasks        *taskRunner
+	saveTimeout  time.Duration
 }
 
-// NewServer arma el panel. authPath es donde se guardan las cuentas
 func NewServer(store *config.Store, version string, servers Servers, authPath string) (*Server, error) {
 	a, err := newAuth(authPath)
 	if err != nil {
@@ -83,14 +73,11 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	return s, nil
 }
 
-// SetupToken es el codigo de un solo uso para crear el primer administrador,
-// vacio si ya existe
 func (s *Server) SetupToken() string {
 	return s.auth.SetupToken()
 }
 
 func (s *Server) routes() {
-	// toda ruta declara quien la puede usar
 	handle := func(pattern string, rule access, handler http.HandlerFunc) {
 		s.rules[pattern] = rule
 		s.mux.Handle(pattern, s.guard(rule, handler))
@@ -130,7 +117,6 @@ func (s *Server) routes() {
 	handle("POST /api/instances", admin, s.handleCreateInstance)
 	handle("GET /api/instances/{name}", on(permView), s.handleGetInstance)
 	handle("DELETE /api/instances/{name}", on(permDelete), s.handleDeleteInstance)
-	// cada ajuste pide su permiso en el handler
 	handle("PATCH /api/instances/{name}/settings", on(permView), s.handleUpdateSettings)
 	handle("POST /api/instances/{name}/install", on(permInstall), s.handleInstall)
 	handle("POST /api/instances/{name}/java/repair", on(permInstall), s.handleRepairJava)
@@ -196,11 +182,9 @@ func (s *Server) routes() {
 	handle("PATCH /api/instances/{name}/backups", on(permRestore), s.handleKeepBackups)
 	handle("GET /api/instances/{name}/backups/{backup}", on(permBackups), s.handleGetBackup)
 	handle("PATCH /api/instances/{name}/backups/{backup}", on(permRestore), s.handlePinBackup)
-	// ademas pide poder ver los archivos
 	handle("GET /api/instances/{name}/backups/{backup}/download", on(permBackups), s.handleDownloadBackup)
 	handle("POST /api/instances/{name}/backups/{backup}/restore", on(permRestore), s.handleRestoreBackup)
 	handle("DELETE /api/instances/{name}/backups/{backup}", on(permRestore), s.handleDeleteBackup)
-	// ademas pide el permiso de lo que hace cada una
 	handle("GET /api/instances/{name}/tasks", on(permTasks), s.handleListTasks)
 	handle("POST /api/instances/{name}/tasks", on(permTasks), s.handleCreateTask)
 	handle("PUT /api/instances/{name}/tasks/{task}", on(permTasks), s.handleUpdateTask)
@@ -212,8 +196,6 @@ func (s *Server) routes() {
 	handle("GET /", public, s.handleFrontend)
 }
 
-// ServeHTTP agrega los headers de seguridad y la revision de origen antes de
-// pasarle la request a las rutas
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
 	header.Set("X-Content-Type-Options", "nosniff")

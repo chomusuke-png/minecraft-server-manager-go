@@ -7,7 +7,6 @@ import { isActive } from './helpers'
 import { PixelIcon } from './PixelIcon'
 import { ErrorAlert, Modal } from './ui'
 
-// cada uno cierra el aviso para si mismo: se recuerda en este navegador
 const dismissedKey = (instance: string) => `msm.crash.${instance}`
 
 function formatWhen(value: string, language: string): string {
@@ -16,8 +15,6 @@ function formatWhen(value: string, language: string): string {
   return new Intl.DateTimeFormat(language, today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-// CrashNotice avisa que el servidor se cayo: en rojo mientras siga caido, y en
-// amarillo, con boton para cerrarlo, si despues se recupero
 export function CrashNotice({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const crash = instance.status.crash

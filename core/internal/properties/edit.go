@@ -20,8 +20,6 @@ type Entry struct {
 
 var keyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*$`)
 
-// Read devuelve las entradas de server.properties en el orden del archivo,
-// sin los comentarios
 func Read(serverDir string) ([]Entry, error) {
 	data, err := os.ReadFile(filepath.Join(serverDir, "server.properties"))
 	if err != nil {
@@ -44,7 +42,6 @@ func Read(serverDir string) ([]Entry, error) {
 	return entries, nil
 }
 
-// Value es el valor de una clave, si esta
 func Value(serverDir, key string) (string, bool) {
 	entries, err := Read(serverDir)
 	if err != nil {
@@ -58,8 +55,6 @@ func Value(serverDir, key string) (string, bool) {
 	return "", false
 }
 
-// Set cambia las claves indicadas y deja el resto del archivo como esta,
-// comentarios y orden incluidos. una clave que no estaba se agrega al final
 func Set(serverDir string, changes map[string]string) error {
 	for key, value := range changes {
 		if !keyPattern.MatchString(key) {
@@ -103,7 +98,6 @@ func Set(serverDir string, changes map[string]string) error {
 		}
 	}
 
-	// lo nuevo va antes de la linea vacia final, si la hay
 	tail := ""
 	if len(lines) > 0 && lines[len(lines)-1] == "" {
 		lines = lines[:len(lines)-1]

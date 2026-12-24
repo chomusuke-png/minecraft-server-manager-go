@@ -29,8 +29,6 @@ var playerNamePattern = regexp.MustCompile(`^[.*]?[A-Za-z0-9_]{1,16}$`)
 
 const maxReasonLength = 200
 
-// playerCommands son las acciones rapidas de la pestaña Jugadores. las que
-// aceptan motivo lo llevan al final, como en la consola del servidor
 var playerCommands = map[string]struct {
 	command    string
 	withReason bool
@@ -44,8 +42,6 @@ var playerCommands = map[string]struct {
 	"whitelist-remove": {"whitelist remove", false},
 }
 
-// listedPlayer es una entrada de ops.json, banned-players.json o
-// whitelist.json. los tres archivos comparten name, y cada uno suma lo suyo
 type listedPlayer struct {
 	Name   string `json:"name"`
 	Level  int    `json:"level,omitempty"`
@@ -60,8 +56,7 @@ type playersView struct {
 	WhitelistEnabled bool           `json:"whitelistEnabled"`
 }
 
-// readPlayerList lee una de las listas que escribe el servidor. si todavia no
-// existe, porque el servidor nunca arranco, la lista esta vacia
+// si todavia no existe, porque el servidor nunca arranco, la lista esta vacia
 func readPlayerList(dir, file string) ([]listedPlayer, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, file))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -113,8 +108,7 @@ func (s *Server) handleListPlayers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, view)
 }
 
-// handlePlayerHead da la cabeza de un jugador, sacada de su skin. la pide el
-// panel y no el navegador, para que Mojang no vea quien lo usa
+// la pide el panel y no el navegador, para que Mojang no vea quien lo usa
 func (s *Server) handlePlayerHead(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -131,8 +125,6 @@ func (s *Server) handlePlayerHead(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(head)
 }
 
-// handlePlayerAction manda a la consola del servidor el comando de una accion
-// rapida. necesita el servidor corriendo, igual que escribirlo a mano
 func (s *Server) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Reason string `json:"reason"`
@@ -167,8 +159,6 @@ func (s *Server) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// playerCommand arma el comando de una accion, separado del handler para
-// probar la validacion sin servidor
 func playerCommand(action, player, reason string) (string, error) {
 	spec, ok := playerCommands[action]
 	if !ok {

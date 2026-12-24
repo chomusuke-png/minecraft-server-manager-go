@@ -19,16 +19,11 @@ const (
 	quiltGameURL    = "https://meta.quiltmc.org/v3/versions/game"
 )
 
-// mcVersions son las versiones de Minecraft que publica un loader, de la mas
-// nueva a la mas vieja
 type mcVersions struct {
-	// solo releases, sin rc, pre ni snapshots: dan el rango y las sugerencias
 	stable []string
-	// todas las que el loader acepta, para validar una escrita a mano
-	known []string
+	known  []string
 }
 
-// mcVersionResolvers tiene una entrada por loader, vanilla incluido
 var mcVersionResolvers = map[string]func() (mcVersions, error){
 	"paper":    paperMCVersions,
 	"fabric":   func() (mcVersions, error) { return flaggedMCVersions(fabricGameURL, "Fabric") },
@@ -39,10 +34,6 @@ var mcVersionResolvers = map[string]func() (mcVersions, error){
 	"vanilla":  vanillaMCVersions,
 }
 
-// ChooseMCVersion pregunta la version de Minecraft ya sabiendo el loader, asi
-// que valida contra las que ese loader soporta. current es la version que ya
-// tiene la instancia y solo se usa al actualizar, si el loader la soporta.
-// Si la API no responde, se pide escrita a mano sin validar
 func ChooseMCVersion(reader *bufio.Reader, loaderType, current string) (string, error) {
 	label, ok := LoaderLabel(loaderType)
 	if !ok {
@@ -64,10 +55,6 @@ func ChooseMCVersion(reader *bufio.Reader, loaderType, current string) (string, 
 	return promptMCVersion(reader, label, available, current)
 }
 
-// promptMCVersion pide la version escrita, mostrando el rango que soporta el
-// loader. Enter toma la actual al actualizar o la mas reciente al crear, y una
-// version que el loader no publico se rechaza en el momento sugiriendo las mas
-// cercanas
 func promptMCVersion(reader *bufio.Reader, label string, available mcVersions, current string) (string, error) {
 	defaultVersion := mcVersionDefault(available, current)
 	if current != "" && defaultVersion == "" {
@@ -107,8 +94,6 @@ func promptMCVersion(reader *bufio.Reader, label string, available mcVersions, c
 	return version, nil
 }
 
-// mcVersionDefault es lo que toma Enter: la actual si el loader la soporta, o
-// la mas reciente si se esta creando la instancia. vacio si no hay default
 func mcVersionDefault(available mcVersions, current string) string {
 	if current != "" {
 		if slices.Contains(available.known, current) {
@@ -122,7 +107,6 @@ func mcVersionDefault(available mcVersions, current string) string {
 	return ""
 }
 
-// mcVersionRange resume lo que soporta el loader sin listar todo, ej. " (1.7.10 a 26.3)"
 func mcVersionRange(available mcVersions) string {
 	if len(available.stable) == 0 {
 		return ""
@@ -143,10 +127,9 @@ func unsupportedMCVersionMessage(label, input string, available mcVersions) stri
 	return message
 }
 
-// closestMCVersions sugiere las estables vecinas a lo escrito, prefiriendo las
-// de la misma linea: para 1.21.12 son 1.21.11, 1.21.10 y 1.21.9 aunque la 26.1
-// este mas cerca en la lista. si lo escrito no tiene formato de release, se
-// sugieren las mas recientes
+// closestMCVersions sugiere las estables vecinas a lo escrito, prefiriendo las de
+// la misma linea: para 1.21.12 son 1.21.11, 1.21.10 y 1.21.9 aunque la 26.1 este
+// mas cerca en la lista
 func closestMCVersions(input string, stable []string, limit int) []string {
 	if !isMCRelease(input) {
 		return stable[:min(limit, len(stable))]
@@ -164,8 +147,6 @@ func closestMCVersions(input string, stable []string, limit int) []string {
 		candidates = sameLine
 	}
 
-	// candidates va de la mas nueva a la mas vieja: se busca donde caeria lo
-	// escrito y se toman las que lo rodean
 	insertAt := len(candidates)
 	for i, version := range candidates {
 		if compareMCVersions(version, input) < 0 {
@@ -177,7 +158,6 @@ func closestMCVersions(input string, stable []string, limit int) []string {
 	return candidates[start:min(start+limit, len(candidates))]
 }
 
-// mcVersionLine son los dos primeros numeros: 1.21 para 1.21.11 y 26.1 para 26.1.2
 func mcVersionLine(version string) string {
 	parts := strings.SplitN(version, ".", 3)
 	if len(parts) < 2 {
@@ -186,7 +166,6 @@ func mcVersionLine(version string) string {
 	return parts[0] + "." + parts[1]
 }
 
-// promptFreeMCVersion es el camino de siempre, sin lista contra la cual validar
 func promptFreeMCVersion(reader *bufio.Reader, current string) (string, error) {
 	if current != "" {
 		promptText := i18n.Translate("[?] Versión de Minecraft") + prompt.Default(prompt.OriginCurrent, current) + ": "
@@ -208,16 +187,14 @@ func promptFreeMCVersion(reader *bufio.Reader, current string) (string, error) {
 	return version, nil
 }
 
-// una release es solo numeros separados por puntos, en las dos numeraciones:
-// 1.21.11 y 26.3. descarta rc, pre, snapshots y las versiones de abril
 var releasePattern = regexp.MustCompile(`^\d+(\.\d+)+$`)
 
 func isMCRelease(version string) bool {
 	return releasePattern.MatchString(version)
 }
 
-// compareMCVersions compara numero por numero, y sirve entre las dos
-// numeraciones porque 26 es mayor que 1. solo para releases
+// compareMCVersions compara numero por numero, y sirve entre las dos numeraciones
+// porque 26 es mayor que 1
 func compareMCVersions(a, b string) int {
 	partsA := strings.Split(a, ".")
 	partsB := strings.Split(b, ".")
@@ -236,7 +213,6 @@ func compareMCVersions(a, b string) int {
 	return 0
 }
 
-// sortedMCReleases deja las releases sin repetir, de la mas nueva a la mas vieja
 func sortedMCReleases(versions []string) []string {
 	var releases []string
 	for _, version := range versions {
@@ -265,8 +241,6 @@ func paperMCVersionsFrom(project PaperProject) (mcVersions, error) {
 	return releasesAsMCVersions(all, "Paper")
 }
 
-// flaggedMCVersions lee el formato de Fabric y Quilt, que ya viene ordenado y
-// marca las estables
 func flaggedMCVersions(url, label string) (mcVersions, error) {
 	var games []FlaggedGameVersion
 	if err := getJSON(url, &games); err != nil {
@@ -327,8 +301,6 @@ func neoForgeMCVersionsFrom(published []string) (mcVersions, error) {
 	return releasesAsMCVersions(all, "NeoForge")
 }
 
-// neoForgeNumbering captura los numeros de adelante de una version de NeoForge,
-// sin el sufijo -beta ni el numero de build que sobra
 var neoForgeNumbering = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?`)
 
 // mcVersionFromNeoForge es el inverso de neoForgeVersionPrefix: 21.1.77 es

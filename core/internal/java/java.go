@@ -1,9 +1,5 @@
-// Package java resuelve qué runtime de Java usar para una instancia.
-//
-// Un único java_path global no alcanza en cuanto hay instancias de distintas
-// eras: lo anterior a 1.17 necesita Java 8 y no corre en 17+, mientras que 1.20.5+
-// pide 21. Los rangos son mutuamente excluyentes, así que cada instancia tiene que
-// poder apuntar a su propio runtime.
+// un java_path global no alcanza: lo anterior a 1.17 necesita Java 8 y no corre
+// en 17+, y desde 1.20.5 se pide 21
 package java
 
 import (
@@ -23,23 +19,16 @@ import (
 	"minecraft-manager/internal/logx"
 )
 
-// RuntimesRootDir guarda los JDK descargados, al lado de instances/
 var RuntimesRootDir = approot.Path("runtimes")
 
-// Requirement es el rango de majors de Java que sirven para una instancia.
-// Min 0 significa que no se pudo determinar y no se valida nada; Max 0 significa
-// que no hay tope superior.
 type Requirement struct {
 	Min int
 	Max int
 }
 
-// Require deduce el Java necesario a partir de la versión de Minecraft.
-//
-// El tope superior sólo existe para la era pre-1.17, que es anterior al sistema
-// de módulos de Java y no corre en 17+. De 1.17 en adelante no se pone tope: está
-// verificado que Forge 1.19.1 (que pide 17) arranca sin problemas en Java 21, así
-// que tratar el requisito como exacto haría descargar un runtime al vacío.
+// solo hay tope antes de 1.17, que es anterior a los modulos de Java y no corre
+// en 17+. de ahi en adelante no: Forge 1.19.1 pide 17 y arranca bien en 21, asi
+// que tratarlo como exacto haria descargar un runtime de mas
 func Require(mcVersion string) Requirement {
 	// desde la 26.1 minecraft numera por año, y Mojang pide Java 25 para todas.
 	// Es el respaldo sin conexion: al instalar manda el Java que declara Mojang,
@@ -70,7 +59,6 @@ var loaderMaxJava = map[string]int{
 	"arclight": 22,
 }
 
-// RequireFor es Require con el tope propio del loader, si tiene
 func RequireFor(loaderType, mcVersion string) Requirement {
 	req := Require(mcVersion)
 
@@ -84,10 +72,8 @@ func RequireFor(loaderType, mcVersion string) Requirement {
 	return req
 }
 
-// WithMojangMinimum sube el minimo al Java que declara Mojang para la version,
-// solo si es mas alto que el de la tabla. Mojang a veces declara uno que ya no
-// tiene soporte, como el 16 de la 1.17, y el tope de la era pre-1.17 o el de
-// un loader siguen saliendo de la tabla. 0 = Mojang no se pudo consultar
+// Mojang a veces declara uno que ya no tiene soporte, como el 16 de la 1.17, y el
+// tope de la era pre-1.17 o el de un loader siguen saliendo de la tabla
 func (r Requirement) WithMojangMinimum(major int) Requirement {
 	if major > r.Min {
 		r.Min = major
@@ -95,8 +81,6 @@ func (r Requirement) WithMojangMinimum(major int) Requirement {
 	return r
 }
 
-// isYearVersion reconoce la numeracion por año (26.1, 26.1.2, 26.4-snapshot-1)
-// que reemplazo a la 1.X despues de la 1.21.11
 func isYearVersion(mcVersion string) bool {
 	first, _, found := strings.Cut(strings.TrimSpace(mcVersion), ".")
 	if !found {
@@ -129,7 +113,6 @@ func (r Requirement) String() string {
 	}
 }
 
-// parseMCVersion saca el minor y el patch de un "1.<minor>.<patch>".
 func parseMCVersion(mcVersion string) (minor int, patch int, ok bool) {
 	parts := strings.Split(strings.TrimSpace(mcVersion), ".")
 	if len(parts) < 2 || parts[0] != "1" {
@@ -142,7 +125,6 @@ func parseMCVersion(mcVersion string) (minor int, patch int, ok bool) {
 	}
 
 	if len(parts) > 2 {
-		// Ignora sufijos tipo "5-pre1": alcanza el número de adelante.
 		patch, _ = leadingInt(parts[2])
 	}
 	return minor, patch, true
@@ -163,7 +145,6 @@ func leadingInt(value string) (int, bool) {
 // java -version reporta 1.8.0_502 en Java 8 y 17.0.20 de Java 9 en adelante.
 var reportedVersionPattern = regexp.MustCompile(`version "(\d+)(?:\.(\d+))?`)
 
-// DetectMajor ejecuta el binario y devuelve su major de Java.
 func DetectMajor(javaPath string) (int, error) {
 	// java -version escribe en stderr, no en stdout.
 	output, err := exec.Command(Absolute(javaPath), "-version").CombinedOutput()
@@ -178,8 +159,6 @@ func DetectMajor(javaPath string) (int, error) {
 	return major, nil
 }
 
-// parseMajor saca el major de la salida de java -version, separado de
-// DetectMajor para poder probarlo sin ejecutar un java real
 func parseMajor(output []byte) (int, error) {
 	match := reportedVersionPattern.FindSubmatch(output)
 	if match == nil {
@@ -201,13 +180,11 @@ func parseMajor(output []byte) (int, error) {
 	return second, nil
 }
 
-// AskLine lee una línea de respuesta del usuario. Se inyecta en vez de recibir un
-// *bufio.Reader porque el runner ya le cedió os.Stdin a su forwarder y tiene que
-// leer del canal compartido: un reader nuevo competiría por la misma entrada.
-// El segundo valor es false cuando ya no se puede leer más (EOF).
+// Se inyecta en vez de recibir un *bufio.Reader porque el runner ya le cedió
+// os.Stdin a su forwarder y tiene que leer del canal compartido: un reader nuevo
+// competiría por la misma entrada
 type AskLine func(promptText string) (string, bool)
 
-// FromReader adapta el bufio.Reader compartido a AskLine.
 func FromReader(reader *bufio.Reader) AskLine {
 	return func(promptText string) (string, bool) {
 		fmt.Print(i18n.Translate(promptText))
@@ -220,10 +197,6 @@ func FromReader(reader *bufio.Reader) AskLine {
 	}
 }
 
-// Resolve elige el runtime de una instancia que se está creando o actualizando.
-// Si el Java del sistema ya cumple, ofrece igual la opción de atar la instancia a
-// un runtime propio; si no cumple, va directo a conseguir uno.
-//
 // la ruta que devuelve queda como Portable, porque es la que se guarda en
 // instance.json
 func Resolve(reader *bufio.Reader, req Requirement, candidate string) (string, error) {
@@ -237,7 +210,6 @@ func Resolve(reader *bufio.Reader, req Requirement, candidate string) (string, e
 func resolve(ask AskLine, req Requirement, candidate string) (string, error) {
 
 	if req.Min == 0 {
-		// Versión no reconocida: no hay nada que validar.
 		return candidate, nil
 	}
 
@@ -265,10 +237,6 @@ func resolve(ask AskLine, req Requirement, candidate string) (string, error) {
 	return obtain(ask, req)
 }
 
-// ResolveAuto es Resolve sin preguntar nada, para el panel web: se queda con el
-// candidato si cumple, si no con un runtime ya descargado, y si tampoco hay
-// descarga el que corresponde de Adoptium. la ruta que devuelve queda como
-// Portable, igual que la de Resolve
 func ResolveAuto(req Requirement, candidate string) (string, error) {
 	if req.Min == 0 {
 		return candidate, nil
@@ -295,8 +263,7 @@ func ResolveAuto(req Requirement, candidate string) (string, error) {
 	return Portable(path), nil
 }
 
-// Repair consigue un runtime después de que el arranque falló. Recibe el AskLine
-// porque el runner no puede abrir un reader sobre stdin.
+// Recibe el AskLine porque el runner no puede abrir un reader sobre stdin
 func Repair(ask AskLine, req Requirement) (string, error) {
 	if found := findInRuntimes(req); found != "" {
 		logx.Detail("Hay un runtime que sí cumple: %s", found)
@@ -309,9 +276,8 @@ func Repair(ask AskLine, req Requirement) (string, error) {
 	return Portable(resolved), nil
 }
 
-// wantsDedicated pregunta si atar la instancia a su propio runtime aunque el Java
-// del sistema alcance. Sirve para no romper instancias viejas cuando se actualiza
-// el Java global de la máquina.
+// Sirve para no romper instancias viejas cuando se actualiza el Java global de la
+// máquina
 func wantsDedicated(ask AskLine, candidate string, major int) bool {
 	i18n.Println("\n[?] Java para esta instancia:")
 	i18n.Printf("  1) Usar el del sistema ('%s', Java %d)\n", candidate, major)
@@ -321,11 +287,9 @@ func wantsDedicated(ask AskLine, candidate string, major int) bool {
 	return ok && choice == "2"
 }
 
-// download es Download, reemplazable en los tests para no bajar un JDK real
 var download = Download
 
-// obtain consigue un runtime que cumpla req, automáticamente o a mano. Si la
-// descarga falla (sin internet, Adoptium caido) vuelve al menu en vez de
+// Si la descarga falla (sin internet, Adoptium caido) vuelve al menu en vez de
 // cancelar todo, para poder reintentar o indicar una ruta
 func obtain(ask AskLine, req Requirement) (string, error) {
 	for {
@@ -401,9 +365,8 @@ func choose(ask AskLine, promptText string, valid ...string) (string, bool) {
 	}
 }
 
-// findInRuntimes busca un java ya descargado que cumpla req. Los zips de Adoptium
-// traen un directorio raíz con la versión adentro, así que se prueban los dos
-// niveles en vez de asumir la profundidad.
+// Los zips de Adoptium traen un directorio raíz con la versión adentro, así que
+// se prueban los dos niveles en vez de asumir la profundidad
 func findInRuntimes(req Requirement) string {
 	patterns := []string{
 		filepath.Join(RuntimesRootDir, "*", "bin", binaryName()),
@@ -451,13 +414,8 @@ func pickRuntime(candidates []runtimeCandidate, req Requirement) string {
 	return candidates[best].path
 }
 
-// Absolute expande una ruta de java relativa a absoluta.
-//
-// Hace falta porque tanto el instalador de Forge como el servidor se lanzan con
-// cmd.Dir apuntando al directorio de la instancia: una ruta como
-// "runtimes/jdk-17/.../java.exe" se buscaría desde ahí y no desde la raíz del
-// programa. Las relativas se anclan al directorio de datos, que es contra el que
-// Portable las deja relativas.
+// el instalador de Forge y el servidor corren con cmd.Dir en la instancia: una
+// ruta relativa se buscaria desde ahi
 func Absolute(javaPath string) string {
 	// Un comando pelado como "java" lo resuelve el PATH, no hay que tocarlo.
 	if !isPath(javaPath) {
@@ -470,10 +428,7 @@ func Absolute(javaPath string) string {
 	return absolute
 }
 
-// Portable deja relativa al directorio de datos una ruta de java que vive
-// adentro de el, como los JDK de runtimes/. Asi instance.json sigue sirviendo si
-// se mueve la carpeta del programa. Las rutas de afuera y los comandos pelados
-// quedan igual
+// Asi instance.json sigue sirviendo si se mueve la carpeta del programa
 func Portable(javaPath string) string {
 	if !isPath(javaPath) {
 		return javaPath

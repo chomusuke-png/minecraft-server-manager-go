@@ -38,7 +38,6 @@ func (m *machineCPU) read() float64 {
 		m.last, m.at = first, time.Now()
 		time.Sleep(machineFirstSpan)
 	} else if time.Since(m.at) < machineMinSpan {
-		// otro navegador acaba de preguntar
 		return m.percent
 	}
 	now, err := procstats.MachineCPU()
@@ -50,8 +49,6 @@ func (m *machineCPU) read() float64 {
 	return m.percent
 }
 
-// handleMachine da la CPU y la RAM de la maquina, con lo que usan todos los
-// programas. son 0 si no se saben
 func (s *Server) handleMachine(w http.ResponseWriter, r *http.Request) {
 	used, total, _ := procstats.MachineMemory()
 	var memory float64

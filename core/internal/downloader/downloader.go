@@ -40,8 +40,7 @@ type DownloadResult struct {
 	LoaderVersion string
 	LaunchArgs    []string
 	JavaPath      string
-	// el Java que declara Mojang para la version; 0 si no se pudo consultar
-	JavaMajor int
+	JavaMajor     int
 }
 
 func New(serverDir string, javaPath string) *Downloader {
@@ -148,9 +147,6 @@ func (d *Downloader) DownloadForge(version string, forgeVersion string) (string,
 
 const mojangManifestURL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
-// mojangVersionDetails trae el detalle de una version desde el manifest de
-// Mojang, que lista todas las versiones oficiales, tambien las que usan los
-// loaders
 func mojangVersionDetails(version string) (MojangVersionDetails, error) {
 	var manifest MojangManifest
 	if err := getJSON(mojangManifestURL, &manifest); err != nil {
@@ -178,8 +174,7 @@ func mojangVersionURL(manifest MojangManifest, version string) (string, bool) {
 	return "", false
 }
 
-// MojangJavaMajor devuelve el Java que declara Mojang para la version. A
-// diferencia de la tabla interna no se desactualiza cuando Mojang sube de Java
+// A diferencia de la tabla interna no se desactualiza cuando Mojang sube de Java
 func MojangJavaMajor(version string) (int, error) {
 	details, err := mojangVersionDetails(version)
 	if err != nil {
@@ -376,9 +371,8 @@ func (d *Downloader) resolveJava(reader *bufio.Reader, loaderType, mcVersion str
 	return nil
 }
 
-// JavaMajorForVersion consulta a Mojang que Java pide la version. Si no puede,
-// avisa y devuelve 0 para que el requisito salga de la tabla interna, que es
-// lo que se usaba antes: sin conexion no se bloquea nada
+// Si no puede, avisa y devuelve 0 para que el requisito salga de la tabla
+// interna, que es lo que se usaba antes: sin conexion no se bloquea nada
 func JavaMajorForVersion(version string) int {
 	major, err := MojangJavaMajor(version)
 	if err != nil {

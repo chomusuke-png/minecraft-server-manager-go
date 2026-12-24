@@ -5,8 +5,6 @@ import { useStream } from '../stream'
 
 const textureJob = 'tool:textures'
 
-// useTextures dice si estan las texturas de Minecraft para el fondo, y las
-// descarga. si la descarga empezo en otra parte del panel tambien se entera
 export function useTextures() {
   const [textures, setTextures] = useState<Textures | null>(null)
   const [job, setJob] = useState<Job | null>(null)
@@ -42,7 +40,6 @@ export function useTextures() {
   return {
     textures,
     error,
-    // por que fallo la descarga, si fallo
     failure: job?.state === 'failed' ? job.error?.message : undefined,
     running: job?.state === 'running',
     done: job?.state === 'succeeded',

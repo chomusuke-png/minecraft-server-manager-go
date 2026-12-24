@@ -45,8 +45,6 @@ func init() {
 	current.Store(Default)
 }
 
-// SetLanguage elige el idioma de los mensajes del programa. se llama al
-// arrancar con el language de config.json; vacio sigue el idioma del sistema
 func SetLanguage(language string) {
 	if strings.TrimSpace(language) == "" {
 		current.Store(SystemLanguage())
@@ -55,14 +53,12 @@ func SetLanguage(language string) {
 	current.Store(Normalize(language))
 }
 
-// Language es el idioma actual de los mensajes del programa
 func Language() string {
 	return current.Load().(string)
 }
 
-// Translate devuelve el texto en el idioma actual. los saltos de linea del
-// principio y del final no son parte de la clave, para que "\nTexto" y "Texto"
-// compartan traduccion
+// los saltos de linea del principio y del final no son parte de la clave, para
+// que "\nTexto" y "Texto" compartan traduccion
 func Translate(text string) string {
 	language := Language()
 	if language == Default {
@@ -82,22 +78,18 @@ func Translate(text string) string {
 	return text[:start] + translated + text[start+len(core):]
 }
 
-// S es fmt.Sprintf con el formato traducido
 func S(format string, args ...any) string {
 	return fmt.Sprintf(Translate(format), args...)
 }
 
-// Errorf es fmt.Errorf con el formato traducido: %w sigue funcionando
 func Errorf(format string, args ...any) error {
 	return fmt.Errorf(Translate(format), args...)
 }
 
-// Printf es fmt.Printf con el formato traducido
 func Printf(format string, args ...any) {
 	fmt.Printf(Translate(format), args...)
 }
 
-// Println traduce cada texto antes de imprimirlo
 func Println(texts ...string) {
 	translated := make([]any, len(texts))
 	for i, text := range texts {
@@ -114,8 +106,6 @@ func (e staticError) Error() string {
 	return Translate(string(e))
 }
 
-// Static crea un error fijo que se muestra en el idioma actual. dos con el
-// mismo texto son iguales para errors.Is
 func Static(text string) error {
 	return staticError(text)
 }

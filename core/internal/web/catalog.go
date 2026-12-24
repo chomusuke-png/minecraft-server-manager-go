@@ -9,8 +9,6 @@ import (
 	"minecraft-manager/internal/properties"
 )
 
-// loaderSupports es lo que acepta cada loader como clave, para que el panel lo
-// traduzca: "plugins", "mods", "fabric_mods", "plugins_mods" o "none"
 var loaderSupports = map[string]string{
 	"paper":    "plugins",
 	"fabric":   "mods",

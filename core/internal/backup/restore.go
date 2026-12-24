@@ -15,17 +15,13 @@ import (
 	"minecraft-manager/internal/mods"
 )
 
-// RestoreOptions es como restaurar una copia
 type RestoreOptions struct {
-	// baja un .jar que no va en la copia
-	Fetch func(addon Addon, destination string) error
-	// restaurar igual aunque algun .jar ya no se pueda bajar
+	Fetch       func(addon Addon, destination string) error
 	SkipMissing bool
 }
 
-// Restore deja la instancia como estaba en la copia. antes guarda otra de como
-// esta ahora. todo se prepara aparte y recien al final se cambia, asi un corte
-// o un error a la mitad no toca lo que habia
+// todo se prepara aparte y recien al final se cambia, asi un corte o un error a
+// la mitad no toca lo que habia
 func (s Store) Restore(id, dir string, options RestoreOptions, progress Progress) (Manifest, error) {
 	found, err := s.find(id)
 	if err != nil {
@@ -36,7 +32,7 @@ func (s Store) Restore(id, dir string, options RestoreOptions, progress Progress
 		return Manifest{}, err
 	}
 
-	// de una restauracion que se corto. lo que tuvieran ya esta en su copia
+	// son de una restauracion que se corto: lo que tuvieran ya esta en su copia
 	stale, _ := filepath.Glob(filepath.Join(escapeGlob(dir), workPrefix+"restore-*"))
 	for _, each := range stale {
 		_ = os.RemoveAll(each)
@@ -92,8 +88,6 @@ func escapeGlob(dir string) string {
 	return strings.NewReplacer("[", "[[]", "*", "[*]", "?", "[?]").Replace(dir)
 }
 
-// fetchMissing consigue los .jar que no van en la copia: los que siguen
-// instalados se usan, y los demas se bajan
 func fetchMissing(dir, folder string, manifest Manifest, options RestoreOptions) (map[string]string, error) {
 	fetched := map[string]string{}
 	var failed []string
@@ -143,7 +137,6 @@ func place(source, destination string) error {
 	return os.Rename(source, destination)
 }
 
-// keep copia un archivo, con sus carpetas
 func keep(source, destination string) error {
 	in, err := os.Open(source)
 	if err != nil {
@@ -166,8 +159,6 @@ func keep(source, destination string) error {
 
 type move struct{ from, to string }
 
-// swap cambia lo que hay en la instancia por lo restaurado. si algo falla deja
-// todo como estaba, y undone dice si lo logro
 func (s Store) swap(dir, staged, old string, known bool) (undone bool, err error) {
 	leaving, err := topLevel(dir, s.JarName, known)
 	if err != nil {

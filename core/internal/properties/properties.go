@@ -12,20 +12,17 @@ import (
 	"strings"
 )
 
-// Settings son los valores con que se genera el server.properties inicial
 type Settings struct {
 	MOTD       string
-	Difficulty string // "peaceful", "easy", "normal" o "hard"
+	Difficulty string
 	Hardcore   bool
-	LevelType  string // el valor tal cual va al archivo, ver LevelType
+	LevelType  string
 	MaxPlayers int
 	OnlineMode bool
 	Port       int
-	// vacia deja que Minecraft elija una al azar
-	Seed string
+	Seed       string
 }
 
-// DefaultSettings son los mismos valores que toma Enter en cada pregunta del CLI
 func DefaultSettings(mcVersion string) Settings {
 	selected := difficultyOptions[defaultDifficultyChoice-1]
 	return Settings{
@@ -43,7 +40,6 @@ const DefaultPort = 25565
 
 var ErrAlreadyConfigured = i18n.Static("la instancia ya tiene server.properties")
 
-// Validate revisa lo mismo que validan las preguntas del CLI
 func (s Settings) Validate() error {
 	valid := false
 	for _, option := range difficultyOptions {
@@ -70,14 +66,12 @@ func (s Settings) Validate() error {
 	return nil
 }
 
-// Exists dice si la instancia ya tiene server.properties
 func Exists(serverDir string) bool {
 	_, err := os.Stat(filepath.Join(serverDir, "server.properties"))
 	return err == nil
 }
 
-// WriteInitial genera el server.properties de una instancia que todavia no
-// tiene uno. nunca pisa uno existente, porque ahi puede haber cambios a mano
+// nunca pisa uno existente, porque ahi puede haber cambios a mano
 func WriteInitial(serverDir string, settings Settings) error {
 	if err := settings.Validate(); err != nil {
 		return err
@@ -205,8 +199,6 @@ func promptBoolean(reader *bufio.Reader, message string, defaultValue bool) bool
 	})
 }
 
-// origin dice de donde sale el default: el por defecto al crear o el actual al
-// actualizar
 func promptPort(reader *bufio.Reader, message, origin string, defaultValue int) int {
 	promptText := i18n.Translate(message) + prompt.Default(origin, defaultValue) + ": "
 	return prompt.LoopDefault(reader, promptText, defaultValue, func(input string) (int, bool, string) {
@@ -218,8 +210,6 @@ func promptPort(reader *bufio.Reader, message, origin string, defaultValue int) 
 	})
 }
 
-// ReadPort busca la línea "server-port=" en el server.properties de la
-// instancia. ok=false si el archivo no existe o no tiene esa clave.
 func ReadPort(serverDir string) (int, bool) {
 	data, err := os.ReadFile(filepath.Join(serverDir, "server.properties"))
 	if err != nil {
@@ -245,9 +235,6 @@ func validPort(port int) bool {
 	return port > 0 && port <= 65535
 }
 
-// SetPort reescribe solo la linea "server-port=" y deja el resto del archivo
-// intacto. si la instancia todavia no tiene server.properties no hace nada y
-// devuelve false: el puerto se pide la primera vez que se arranca
 func SetPort(serverDir string, port int) (bool, error) {
 	if !validPort(port) {
 		return false, i18n.NewError("properties.port_invalid", i18n.Params{"port": port})
@@ -262,9 +249,6 @@ func SetPort(serverDir string, port int) (bool, error) {
 	return true, nil
 }
 
-// UpdatePort deja cambiar el puerto de una instancia ya configurada. Si la
-// instancia todavía no tiene server.properties (nunca se llegó a lanzar),
-// avisa y no hace nada.
 func UpdatePort(reader *bufio.Reader, serverDir string) error {
 	if !Exists(serverDir) {
 		logx.Warn("Esta instancia todavía no tiene server.properties; el puerto se configurará la primera vez que la inicies.")

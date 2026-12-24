@@ -19,7 +19,6 @@ func TestMojangVersionURL(t *testing.T) {
 	}
 }
 
-// el recorte de un detalle real de Mojang, con lo que se usa
 func TestMojangVersionDetailsLeeElJava(t *testing.T) {
 	raw := `{
 		"downloads": {"server": {"sha1": "abc", "url": "https://mojang/server.jar"}},

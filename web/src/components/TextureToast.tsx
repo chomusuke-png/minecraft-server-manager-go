@@ -7,13 +7,9 @@ import { PixelIcon } from './PixelIcon'
 import { ErrorAlert } from './ui'
 import { useTextures } from './useTextures'
 
-// que ya se respondio al aviso en este navegador
 const answeredKey = 'msm.texturesNotice'
 const goodbyeMs = 4000
 
-// TextureToast ofrece descargar los bloques de Minecraft del fondo, la primera
-// vez que se abre el panel en un dispositivo. solo a quien los puede descargar,
-// y si todavia no estan
 export function TextureToast() {
   const { admin } = useSession()
   const [needed, setNeeded] = useState(false)

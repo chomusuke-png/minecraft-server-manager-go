@@ -6,7 +6,6 @@ import { ErrorAlert, Modal } from '../components/ui'
 import { can } from '../session'
 import { useStream } from '../stream'
 
-// lo que hay que poder hacer a mano para programarlo
 const needs: Record<TaskAction, Permission> = {
   backup: 'backups.create',
   restart: 'server.restart',
@@ -20,7 +19,6 @@ const icons = { backup: 'copy', restart: 'reload', start: 'start', stop: 'stop',
 const units = { minutes: 1, hours: 60, days: 1440 }
 type Unit = keyof typeof units
 
-// splitEvery pasa los minutos a la unidad mas grande que quede justa
 function splitEvery(minutes: number): { count: number; unit: Unit } {
   const unit = (['days', 'hours'] as const).find((each) => minutes % units[each] === 0) ?? 'minutes'
   return { count: minutes / units[unit], unit }
@@ -29,7 +27,6 @@ function splitEvery(minutes: number): { count: number; unit: Unit } {
 const warnings = [0, 1, 5, 10, 15, 30]
 const refreshMs = 15000
 
-// dayNames van desde el lunes, con el numero de Date.getDay
 function dayNames(language: string, style: 'short' | 'long'): [number, string][] {
   const format = new Intl.DateTimeFormat(language, { weekday: style, timeZone: 'UTC' })
   // el 1 de enero de 2024 fue lunes
@@ -38,8 +35,6 @@ function dayNames(language: string, style: 'short' | 'long'): [number, string][]
 
 const inputOf = ({ action, command, enabled, every, at, days, warn, message }: Task): TaskInput => ({ action, command, enabled, every, at, days, warn, message })
 
-// TasksTab programa lo que la instancia hace sola. solo corre con el panel
-// abierto
 export function TasksTab({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const [saved, setSaved] = useState<Tasks | null>(null)
@@ -81,7 +76,6 @@ export function TasksTab({ instance }: { instance: Instance }) {
     return t('tasks.onDays', { days: names.map(([, name]) => name).join(', '), at: task.at })
   }
 
-  // las horas se eligen en la de la maquina del panel
   const elsewhere = saved && otherZone(saved.utcOffset)
 
   return (

@@ -22,14 +22,12 @@ const iconSize = 64
 // lo que Minecraft muestra: el resto lo corta
 const maxLines = 2
 
-// NewIcon es un icono recien elegido, todavia sin guardar
 export interface NewIcon {
   file: Blob
   // para mostrarlo: la politica del panel no deja usar blob:
   src: string
 }
 
-// toIcon recorta la imagen al centro y la deja en la medida que pide Minecraft
 async function toIcon(file: File): Promise<NewIcon> {
   const image = await createImageBitmap(file)
   const canvas = document.createElement('canvas')
@@ -45,8 +43,6 @@ async function toIcon(file: File): Promise<NewIcon> {
   return { file: png, src: canvas.toDataURL('image/png') }
 }
 
-// ServerBanner cambia el icono y el mensaje de una instancia, y los guarda al
-// momento
 export function ServerBanner({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
   const { t } = useTranslation()
   const [motd, setMotd] = useState<string | null>(null)
@@ -100,9 +96,6 @@ export function ServerBanner({ instance, onSaved }: { instance: Instance; onSave
   )
 }
 
-// BannerEditor muestra un servidor como se ve en la lista del juego, y deja
-// cambiar ahi mismo el icono y el mensaje. el mensaje se guarda con onSaveMotd o,
-// si es parte de un formulario, se va pasando con onMotd mientras se escribe
 export function BannerEditor({
   name,
   icon,
@@ -114,13 +107,10 @@ export function BannerEditor({
   onMotd,
 }: {
   name: string
-  // vacio si no tiene
   icon?: string
-  // null si todavia no se puede cambiar
   motd: string | null
   disabled?: boolean
   freeColors: boolean
-  // null lo quita
   onIcon: (icon: NewIcon | null) => void
   onSaveMotd?: (text: string) => Promise<void>
   // tiene que ser estable
@@ -184,8 +174,7 @@ export function BannerEditor({
 
 const magicLetters = 'ABCDEFGHJKMNOPQRSTUVWXYZabcdeghjmnopqrsuvwxyz0123456789'
 
-// Magic es el texto que cambia de letras todo el tiempo. queda quieto si el
-// sistema pide menos movimiento
+// queda quieto si el sistema pide menos movimiento
 function Magic({ text }: { text: string }) {
   const scramble = useCallback(() => text.replace(/\S/g, () => magicLetters[Math.floor(Math.random() * magicLetters.length)]), [text])
   const [shown, setShown] = useState(scramble)
@@ -262,7 +251,6 @@ function MotdEditor({
   function insert(code: string) {
     const node = area.current
     if (!node) return
-    // va antes de lo seleccionado, y el cursor queda despues para seguir escribiendo
     const { selectionStart: start, selectionEnd: end } = node
     node.setRangeText(`§${code}`, start, start, 'end')
     setText(node.value)

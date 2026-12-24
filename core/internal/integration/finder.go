@@ -9,25 +9,21 @@ import (
 	"minecraft-manager/internal/mods"
 )
 
-// Finder busca el .jar de una integracion en las instancias
 type Finder struct {
-	// Plugin y Mod son su nombre como plugin, en minusculas, y su ID como mod
 	Plugin, Mod string
 
 	mu    sync.Mutex
 	found map[string]Installed
 }
 
-// Installed es el .jar que hay en una instancia, vacio si no hay ninguno
 type Installed struct {
 	Jar    string
 	Plugin bool
-	// de cuando eran las carpetas al buscarlo
-	seen [2]time.Time
+	seen   [2]time.Time
 }
 
-// Find lo busca abriendo los .jar. las ventanas preguntan cada pocos segundos,
-// asi que solo se vuelve a buscar si cambiaron las carpetas
+// las ventanas preguntan cada pocos segundos, asi que solo se vuelve a buscar si
+// cambiaron las carpetas
 func (f *Finder) Find(instanceDir string) Installed {
 	var seen [2]time.Time
 	for i, folder := range []mods.Kind{mods.KindPlugins, mods.KindMods} {

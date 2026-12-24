@@ -14,16 +14,14 @@ import { IntegrationWindow } from '../integrations/IntegrationWindow'
 import { can } from '../session'
 import { AddonBulk } from './AddonBulk'
 
-// AddonsTab maneja plugins y mods. subir se puede con el servidor andando
-// (se cargan al reiniciar); activar, desactivar y borrar piden detenerlo
+// subir se puede con el servidor andando (se cargan al reiniciar); activar,
+// desactivar y borrar piden detenerlo
 export function AddonsTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [addons, setAddons] = useState<Addons | null>(null)
   const [error, setError] = useState<unknown>(null)
-  // que se busca y donde, o null si el buscador esta cerrado
   const [searching, setSearching] = useState<{ kind: AddonKind; text: string } | null>(null)
   const [changing, setChanging] = useState<{ kind: AddonKind; addon: PluginAddon } | null>(null)
-  // el ID de la integracion que tiene la ventana abierta
   const [integration, setIntegration] = useState<string | null>(null)
   const closeSearch = useCallback(() => setSearching(null), [])
   const closeVersions = useCallback(() => setChanging(null), [])
@@ -112,11 +110,9 @@ function AddonList({
   const { t, i18n } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
-  // lo que se solto y no es un .jar
   const [skipped, setSkipped] = useState<string[]>([])
   const [marked, setMarked] = useState<string[]>([])
   const [working, setWorking] = useState(false)
-  // los que ya no estan dejan de contar
   const selected = addons.filter((addon) => marked.includes(addon.name))
 
   async function run(action: () => Promise<Addons>) {
@@ -243,7 +239,6 @@ function AddonList({
                     aria-label={t('versions.changeName', { name: addon.title, version: addon.version })}
                     title={t('versions.change')}
                   >
-                    {/* sin la compilacion, que algunos agregan al final */}
                     <span>{addon.version.split('+')[0]}</span>
                     <PixelIcon name="down" />
                   </button>
@@ -285,10 +280,6 @@ function AddonList({
 
 const booleanValues = new Set(['true', 'false'])
 
-// lo que casi todos cambian, en el orden en que se muestra. lleva un nombre
-// claro (prop.<clave>) y va siempre a la vista; el resto son las avanzadas. si
-// la version de Minecraft no tiene alguna, no aparece. el motd se cambia en
-// ServerBanner, con sus colores
 const basicFields = ['gamemode', 'difficulty', 'max-players', 'view-distance', 'simulation-distance', 'spawn-protection']
 const basicChecks = ['pvp', 'hardcore', 'white-list', 'online-mode', 'allow-flight', 'enable-command-block']
 const choices: Record<string, string[]> = {
@@ -296,8 +287,6 @@ const choices: Record<string, string[]> = {
   difficulty: ['peaceful', 'easy', 'normal', 'hard'],
 }
 
-// PropertiesTab edita server.properties: lo esencial a la vista y lo demas
-// detras de un boton. solo se mandan las claves que cambiaron
 export function PropertiesTab({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [entries, setEntries] = useState<PropertyEntry[] | null>(null)
@@ -326,7 +315,6 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
   if (!entries) return error ? <ErrorAlert error={error} /> : <p className="shadow">{t('common.loading')}</p>
 
   const pending = Object.keys(changes).length
-  // los cambios que quedaron escondidos al contraer
   const hidden = expanded ? 0 : advanced.filter((entry) => entry.key in changes).length
   const pick = (keys: string[]) => keys.flatMap((key) => entries.filter((entry) => entry.key === key))
 

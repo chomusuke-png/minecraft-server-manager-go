@@ -11,7 +11,6 @@ function ignoreStray(event: globalThis.DragEvent) {
 }
 
 export interface FileDrop {
-  // hay archivos encima, listos para soltar
   over: boolean
   zone: {
     onDragEnter: (event: DragEvent) => void
@@ -21,8 +20,8 @@ export interface FileDrop {
   }
 }
 
-// useFileDrop deja soltar archivos sobre un elemento. las carpetas no se pueden
-// subir: llegan aparte, por su nombre, para poder avisar
+// las carpetas no se pueden subir: llegan aparte, por su nombre, para poder
+// avisar
 export function useFileDrop(enabled: boolean, onFiles: (files: File[], folders: string[]) => void): FileDrop {
   const [over, setOver] = useState(false)
 

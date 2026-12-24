@@ -18,9 +18,7 @@ const (
 type ProgressReader struct {
 	Reader io.Reader
 	Total  int64
-	// Path es el archivo que se esta descargando, para que quien escucha sepa
-	// de que descarga es cada aviso
-	Path string
+	Path   string
 
 	read      int64
 	startedAt time.Time
@@ -82,7 +80,6 @@ func formatSpeed(bytesRead int64, elapsed time.Duration) string {
 	return fmt.Sprintf("%.0f KB/s", bytesPerSec/1024)
 }
 
-// Progress es un aviso de avance de una descarga
 type Progress struct {
 	Path  string
 	Read  int64
@@ -95,9 +92,6 @@ var (
 	nextID      int
 )
 
-// OnProgress recibe el avance de todas las descargas, cada pocas decimas de
-// segundo. el panel lo usa para mostrar la barra de las tareas: cada tarea se
-// queda con las de su carpeta. stop deja de escuchar
 func OnProgress(listener func(Progress)) (stop func()) {
 	listenersMu.Lock()
 	id := nextID

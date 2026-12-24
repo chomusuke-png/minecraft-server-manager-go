@@ -10,10 +10,8 @@ import (
 	"minecraft-manager/internal/prompt"
 )
 
-// recoverLoaderInstall ofrece reconstruir el instance.json de una instancia
-// Forge o NeoForge que lo perdio, o que lo tiene sin el comando de arranque.
-// Esos loaders no dejan un server.jar, asi que sin esto la instancia no arranca
-// aunque todo lo necesario siga en disco. Devuelve true si quedo lista
+// Forge y NeoForge no dejan un server.jar, asi que sin instance.json la instancia
+// no arranca aunque todo lo necesario siga en disco
 func recoverLoaderInstall(reader *bufio.Reader, dir string) bool {
 	detected, ok := downloader.DetectInstalledLoader(dir)
 	if !ok {

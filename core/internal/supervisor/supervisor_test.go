@@ -31,7 +31,6 @@ func TestHelperProcess(t *testing.T) {
 		fmt.Println("Exception in server tick loop")
 		os.Exit(1)
 	case "clientmod":
-		// como Forge: se cae mientras el mod siga activo
 		if _, err := os.Stat("mods/shiny.jar"); err == nil {
 			fmt.Println("[12:00:00] [main/ERROR] [minecraft/Main]: Failed to start the minecraft server")
 			fmt.Println("java.lang.RuntimeException: Attempted to load class net/minecraft/client/gui/screens/Screen for invalid dist DEDICATED_SERVER")
@@ -141,8 +140,6 @@ func newHarness(t *testing.T) *harness {
 	return h
 }
 
-// ready crea una instancia lista para arrancar: instalada, con
-// server.properties y con el EULA aceptado
 func (h *harness) ready(name string, port int, mode string) {
 	h.t.Helper()
 	dir, err := instance.Create(name, instance.InstanceMeta{TunnelProvider: "none"})
@@ -164,7 +161,6 @@ func (h *harness) ready(name string, port int, mode string) {
 	h.mu.Unlock()
 }
 
-// waitFor espera hasta que aparezca un evento con ese codigo
 func (h *harness) waitFor(name, code string) Event {
 	h.t.Helper()
 	deadline := time.Now().Add(10 * time.Second)

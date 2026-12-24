@@ -1,9 +1,5 @@
-// lo que manda core/internal/integration/luckperms
-
 export interface Limits {
-  // hasta cuando vale, en segundos
   expires?: number
-  // solo en algun mundo o servidor: eso se cambia desde su editor web
   scoped?: boolean
 }
 
@@ -38,5 +34,4 @@ export interface LuckPermsState {
 }
 
 export const integrationID = 'luckperms'
-// el que tienen todos: no se puede borrar ni quitar
 export const defaultGroup = 'default'

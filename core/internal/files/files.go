@@ -1,4 +1,3 @@
-// el paquete files da acceso a los archivos de una instancia desde el panel.
 // todo pasa por os.Root, que no deja salir de la carpeta ni con ".." ni con un
 // enlace simbolico
 package files
@@ -22,10 +21,7 @@ import (
 )
 
 const (
-	// MaxTextBytes es lo mas grande que se abre para leer o editar. lo demas se
-	// descarga
-	MaxTextBytes = 1 << 20
-	// MaxUploadBytes alcanza para subir un mundo comprimido
+	MaxTextBytes   = 1 << 20
 	MaxUploadBytes = 2 << 30
 )
 
@@ -44,7 +40,6 @@ const (
 // usen la instancia a la vez
 const lockFile = "instance.lock"
 
-// Entry es un archivo o carpeta de la lista
 type Entry struct {
 	Name     string    `json:"name"`
 	Dir      bool      `json:"dir"`
@@ -52,13 +47,11 @@ type Entry struct {
 	Modified time.Time `json:"modified"`
 }
 
-// Text es el contenido de un archivo de texto
 type Text struct {
 	Content  string    `json:"content"`
 	Modified time.Time `json:"modified"`
 }
 
-// clean valida una ruta relativa a la instancia, con "/". "" es la raiz
 func clean(name string) (string, error) {
 	if name == "" {
 		return ".", nil
@@ -76,7 +69,6 @@ func clean(name string) (string, error) {
 	return name, nil
 }
 
-// writable valida una ruta que se va a cambiar
 func writable(name string) (string, error) {
 	cleaned, err := clean(name)
 	if err != nil {
@@ -99,7 +91,6 @@ func translate(err error, name string) error {
 	return i18n.Wrap(err, CodeFailed, i18n.Params{"name": name, "error": err})
 }
 
-// List devuelve lo que hay en una carpeta, primero las carpetas
 func List(dir, name string) ([]Entry, error) {
 	cleaned, err := clean(name)
 	if err != nil {
@@ -146,7 +137,6 @@ func List(dir, name string) ([]Entry, error) {
 	return entries, nil
 }
 
-// Open abre un archivo para descargarlo
 func Open(dir, name string) (*os.File, os.FileInfo, error) {
 	cleaned, err := clean(name)
 	if err != nil {
@@ -167,7 +157,6 @@ func Open(dir, name string) (*os.File, os.FileInfo, error) {
 	return file, info, nil
 }
 
-// ReadText lee un archivo para mostrarlo o editarlo
 func ReadText(dir, name string) (Text, error) {
 	file, info, err := Open(dir, name)
 	if err != nil {
@@ -188,8 +177,8 @@ func ReadText(dir, name string) (Text, error) {
 	return Text{Content: string(data), Modified: info.ModTime()}, nil
 }
 
-// WriteText guarda lo editado. modified es la fecha con que se abrio: si el
-// archivo cambio despues, por ejemplo porque lo escribio el servidor, no se pisa
+// modified es la fecha con que se abrio: si el archivo cambio despues, por
+// ejemplo porque lo escribio el servidor, no se pisa
 func WriteText(dir, name, content string, modified time.Time) (Text, error) {
 	cleaned, err := writable(name)
 	if err != nil {
@@ -222,8 +211,6 @@ func WriteText(dir, name, content string, modified time.Time) (Text, error) {
 	return ReadText(dir, name)
 }
 
-// Save guarda un archivo subido en la carpeta folder. sin overwrite no pisa uno
-// que ya exista
 func Save(dir, folder, filename string, content io.Reader, overwrite bool) error {
 	// antes de unirlas, porque path.Join arregla las rutas mal escritas
 	parent, err := clean(folder)
@@ -277,7 +264,6 @@ func replace(root *os.Root, name string, content io.Reader) error {
 	return err
 }
 
-// Remove borra un archivo, o una carpeta con todo lo que tiene
 func Remove(dir, name string) error {
 	cleaned, err := writable(name)
 	if err != nil {
@@ -294,8 +280,6 @@ func Remove(dir, name string) error {
 	return translate(root.RemoveAll(cleaned), name)
 }
 
-// Size suma lo que ocupan los archivos de una carpeta. no sigue enlaces, y
-// saltea lo que el servidor borre mientras se recorre
 func Size(dir string) (int64, error) {
 	var total int64
 	err := filepath.WalkDir(dir, func(name string, entry fs.DirEntry, err error) error {

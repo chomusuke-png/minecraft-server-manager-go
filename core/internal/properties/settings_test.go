@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// las mismas respuestas que da Enter en el CLI tienen que dar el mismo archivo
 func TestWriteInitialWithDefaultsMatchesCLIDefaults(t *testing.T) {
 	cliDir, apiDir := t.TempDir(), t.TempDir()
 

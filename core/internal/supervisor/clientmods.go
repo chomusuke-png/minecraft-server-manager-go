@@ -9,10 +9,8 @@ import (
 	"minecraft-manager/internal/world"
 )
 
-// cuantas veces se desactivan mods de cliente en un mismo arranque
 const maxClientModRounds = 10
 
-// por que un mod sospechoso no se desactivo solo
 const (
 	SuspectUnsure    = "unsure"
 	SuspectWorked    = "worked"
@@ -22,16 +20,12 @@ const (
 	SuspectFailed    = "failed"
 )
 
-// Suspect es un mod que parece ser solo de cliente
 type Suspect struct {
-	Mod string `json:"mod"`
-	Why string `json:"why"`
-	// los mods que no cargan sin este
+	Mod      string   `json:"mod"`
+	Why      string   `json:"why"`
 	NeededBy []string `json:"needed_by,omitempty"`
 }
 
-// handleClientMods busca en la caida mods que solo sirven en el cliente.
-// desactiva los que no dejan dudas y devuelve el resto, para que decida alguien
 func (s *Supervisor) handleClientMods(srv *server, result runResult, round int) (disabled []string, suspects []Suspect) {
 	report := ""
 	if result.report != "" {

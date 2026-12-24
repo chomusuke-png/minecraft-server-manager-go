@@ -9,8 +9,8 @@ function lineClass(text: string): string | undefined {
   return undefined
 }
 
-// ConsoleLine es una linea de la consola con sus colores. va con memo porque
-// hay hasta dos mil y cada una nueva las volveria a dibujar todas
+// va con memo porque hay hasta dos mil y cada una nueva las volveria a dibujar
+// todas
 export const ConsoleLine = memo(function ConsoleLine({ text }: { text: string }) {
   const pieces = parseAnsi(text)
   return (

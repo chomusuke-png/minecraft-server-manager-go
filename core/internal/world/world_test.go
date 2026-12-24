@@ -49,7 +49,6 @@ func TestRead(t *testing.T) {
 		t.Fatalf("sin mundo: %+v", got)
 	}
 
-	// con un poco de cada tipo antes, para comprobar que se los salta
 	write(t, filepath.Join(dir, "world", "level.dat"), compound("", compound("Data",
 		tag(tagByte, "hardcore", 1),
 		tag(tagShort, "s", 0, 1),
@@ -75,7 +74,6 @@ func TestRead(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 
-	// 26.1 en adelante, en un mundo con otro nombre
 	os.WriteFile(filepath.Join(dir, "server.properties"), []byte("level-name=nuevo\n"), 0644)
 	world := filepath.Join(dir, "nuevo")
 	write(t, filepath.Join(world, "level.dat"), compound("", compound("Data",

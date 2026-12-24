@@ -1,6 +1,3 @@
-// Package logx da un formato consistente a los mensajes de estado de la
-// aplicación ([*]/[+]/[!]/[-]). No reemplaza los prompts ni menús
-// interactivos: esos siguen usando fmt directamente.
 package logx
 
 import (
@@ -26,8 +23,6 @@ func Error(format string, args ...any) {
 	print("[-]", format, args...)
 }
 
-// Detail imprime una línea indentada, usada para sub-ítems de un mensaje
-// previo (ej. cada mod deshabilitado).
 func Detail(format string, args ...any) {
 	fmt.Printf("    -> "+i18n.Translate(format)+"\n", args...)
 }

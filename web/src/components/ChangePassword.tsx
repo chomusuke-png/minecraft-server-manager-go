@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { ErrorAlert } from './ui'
 
-// ChangePasswordForm cambia la contraseña propia. la usan Mi cuenta y la
-// pantalla que obliga a cambiar una temporal
 export function ChangePasswordForm({ username, temporary = false, onDone }: { username: string; temporary?: boolean; onDone?: () => void }) {
   const { t } = useTranslation()
   const [current, setCurrent] = useState('')

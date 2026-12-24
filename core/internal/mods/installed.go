@@ -13,23 +13,18 @@ import (
 	"time"
 )
 
-// Mod es lo que un mod dice de si mismo. un .jar puede traer varios: Name y
-// Version son los del primero
 type Mod struct {
-	// en minusculas. vacio si no se pudo leer, como en los de Forge viejo
-	IDs     []string
-	Name    string
-	Version string
-	// el .jar instalado
-	Jar     string
-	Enabled bool
-	// solo sirve en el cliente
+	// vacio si no se pudo leer, como en los de Forge viejo
+	IDs        []string
+	Name       string
+	Version    string
+	Jar        string
+	Enabled    bool
 	ClientOnly bool
 }
 
 var manifestVersion = regexp.MustCompile(`(?m)^Implementation-Version:[ \t]*([^\r\n]+)`)
 
-// ReadMod lee lo que declara un mod
 func ReadMod(jarPath string) Mod {
 	var mod Mod
 	add := func(id, name, version string) {
@@ -98,7 +93,6 @@ type cachedMod struct {
 	mod      Mod
 }
 
-// InstalledMods da los mods de la instancia, activos o no
 func InstalledMods(serverDir string) []Mod {
 	addons, err := List(serverDir, KindMods)
 	if err != nil {
@@ -123,8 +117,6 @@ func InstalledMods(serverDir string) []Mod {
 	return installed
 }
 
-// Replace guarda otra version de un plugin o mod en lugar del archivo que habia.
-// si estaba desactivado, sigue desactivado
 func Replace(serverDir string, kind Kind, oldJar string, enabled bool, name string, content io.Reader) error {
 	// si solo cambian las mayusculas, en Windows es el mismo archivo
 	if strings.EqualFold(oldJar, name) {
@@ -144,18 +136,15 @@ func Replace(serverDir string, kind Kind, oldJar string, enabled bool, name stri
 	return nil
 }
 
-// ModOrigin es de donde se instalo un mod, y que version
 type ModOrigin struct {
 	Source  string `json:"source"`
 	ID      string `json:"id"`
 	Version string `json:"version"`
 }
 
-// modOriginsFile guarda de donde salio cada mod, por su .jar en minusculas.
 // msm_mods.json ya es otra cosa: los que funcionaron
 const modOriginsFile = "msm_mod_origins.json"
 
-// ModOrigins lee de donde salio cada mod
 func ModOrigins(serverDir string) map[string]ModOrigin {
 	origins := map[string]ModOrigin{}
 	if data, err := os.ReadFile(filepath.Join(serverDir, modOriginsFile)); err == nil {
@@ -164,8 +153,6 @@ func ModOrigins(serverDir string) map[string]ModOrigin {
 	return origins
 }
 
-// RememberModOrigins anota de donde salieron los mods recien instalados, y
-// olvida los que ya no estan
 func RememberModOrigins(serverDir string, added map[string]ModOrigin) error {
 	origins := ModOrigins(serverDir)
 	for jar, origin := range added {
@@ -189,7 +176,6 @@ func RememberModOrigins(serverDir string, added map[string]ModOrigin) error {
 	return os.WriteFile(filepath.Join(serverDir, modOriginsFile), data, 0644)
 }
 
-// ForgetModOrigin olvida de donde salio un .jar, porque se subio otro igual
 func ForgetModOrigin(serverDir, jar string) error {
 	origins := ModOrigins(serverDir)
 	if _, known := origins[strings.ToLower(jar)]; !known {

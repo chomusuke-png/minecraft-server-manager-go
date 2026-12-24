@@ -10,14 +10,13 @@ import (
 	"strings"
 )
 
-// Accepted dice si la instancia ya tiene el EULA aceptado en su eula.txt
 func Accepted(serverDir string) bool {
 	content, err := os.ReadFile(filepath.Join(serverDir, "eula.txt"))
 	return err == nil && strings.Contains(string(content), "eula=true")
 }
 
-// Accept deja el EULA aceptado sin preguntar. quien llama es el que tiene que
-// haberle mostrado el EULA al usuario y recibido su respuesta
+// quien llama es el que tiene que haberle mostrado el EULA al usuario y recibido
+// su respuesta
 func Accept(serverDir string) error {
 	return os.WriteFile(filepath.Join(serverDir, "eula.txt"), []byte("eula=true\n"), 0644)
 }

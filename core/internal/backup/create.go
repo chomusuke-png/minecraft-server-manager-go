@@ -13,13 +13,10 @@ import (
 	"minecraft-manager/internal/mods"
 )
 
-// manifestFile es la lista de plugins y mods, que va dentro de la copia
 const manifestFile = "msm_backup.json"
 
-// Addon es un plugin o mod de una copia
 type Addon struct {
 	mods.Details
-	// si el .jar va en la copia. si no, se vuelve a bajar de Origin
 	Saved  bool         `json:"saved"`
 	Origin *mods.Origin `json:"origin,omitempty"`
 }
@@ -28,7 +25,6 @@ func (a Addon) path() string {
 	return path.Join(string(a.Kind), a.DiskName())
 }
 
-// Manifest es lo que se anota en cada copia
 type Manifest struct {
 	LoaderType    string  `json:"loaderType,omitempty"`
 	MCVersion     string  `json:"mcVersion,omitempty"`
@@ -36,9 +32,8 @@ type Manifest struct {
 	Addons        []Addon `json:"addons"`
 }
 
-// describe arma la lista de plugins y mods. solo queda afuera de la copia el
-// .jar que es exactamente el que publico Hangar: los demas no se podrian volver
-// a conseguir iguales
+// solo queda afuera de la copia el .jar que es exactamente el que publico el
+// sitio: los demas no se podrian volver a conseguir iguales
 func describe(dir string) (Manifest, error) {
 	manifest := Manifest{Addons: []Addon{}}
 	if meta, err := instance.LoadMeta(dir); err == nil {
@@ -62,18 +57,15 @@ func describe(dir string) (Manifest, error) {
 	return manifest, nil
 }
 
-// CreateOptions es como hacer una copia
 type CreateOptions struct {
 	Kind Kind
 	Note string
-	// el servidor esta corriendo. con sus archivos abiertos, Windows puede no
-	// haber actualizado las fechas: se releen todos en vez de confiar en ellas
-	Live bool
-	// se llama al terminar de leer los archivos. si falla, la copia se descarta
+	// con sus archivos abiertos, Windows puede no haber actualizado las fechas:
+	// se releen todos en vez de confiar en ellas
+	Live  bool
 	Check func() error
 }
 
-// Create guarda una copia de la carpeta de una instancia
 func (s Store) Create(dir string, options CreateOptions, progress Progress) error {
 	if err := s.Prepare(); err != nil {
 		return err
@@ -143,7 +135,6 @@ func createdID(output []byte) string {
 	return ""
 }
 
-// markSkipped anota en la copia los archivos que le faltan
 func (s Store) markSkipped(id string, skipped []string) error {
 	if len(skipped) == 0 {
 		return nil
@@ -160,7 +151,6 @@ func (s Store) markSkipped(id string, skipped []string) error {
 	return nil
 }
 
-// Manifest lee la lista de plugins y mods de una copia
 func (s Store) Manifest(id string) (Manifest, error) {
 	if _, err := s.find(id); err != nil {
 		return Manifest{}, err

@@ -13,7 +13,6 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// lo de cada una empieza con su ID, y sus errores tienen texto
 func TestIntegrationErrorsAreTranslated(t *testing.T) {
 	seen := map[string]bool{}
 	for _, item := range newIntegrations() {
@@ -64,7 +63,6 @@ func TestIntegrations(t *testing.T) {
 		t.Errorf("got %v", body)
 	}
 
-	// desactivado ya no se puede usar
 	fake.setState("mia", supervisor.StateStopped)
 	c.do("PATCH", "/api/instances/mia/addons/plugins/Chunky.jar", map[string]any{"enabled": false})
 	available(0)

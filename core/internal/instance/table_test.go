@@ -87,7 +87,6 @@ func TestFormatInstanceTableAlineaLasColumnas(t *testing.T) {
 func TestFormatInstanceTableSinInstanceJSONMuestraElTunelPorDefecto(t *testing.T) {
 	t.Chdir(t.TempDir())
 
-	// una instancia armada a mano: tiene server.properties pero no instance.json
 	dir := filepath.Join(InstancesRootDir, "a_mano")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)

@@ -19,7 +19,6 @@ func TestReadOwnProcess(t *testing.T) {
 		t.Error("el proceso del test deberia usar algo de memoria")
 	}
 
-	// gasta algo de CPU para que la segunda lectura sea mayor
 	deadline := time.Now().Add(50 * time.Millisecond)
 	for x := 0; time.Now().Before(deadline); x++ {
 		_ = x * x

@@ -13,7 +13,6 @@ func readerFor(input string) *bufio.Reader {
 }
 
 func TestPaperVersionsFrom(t *testing.T) {
-	// la v3 devuelve de la mas nueva a la mas vieja
 	builds := []PaperBuild{
 		{ID: 102, Channel: "ALPHA"},
 		{ID: 101, Channel: "STABLE"},
@@ -179,7 +178,6 @@ func TestPromptLoaderVersionEligeLaEstable(t *testing.T) {
 func TestPromptLoaderVersionEscritaAMano(t *testing.T) {
 	available := loaderVersions{latest: "102", stable: "101", known: []string{"100", "101", "102"}}
 
-	// opción 3 = escribir; la primera respuesta no está publicada y se repregunta
 	got, err := promptLoaderVersion(readerFor("3\n999\n100\n"), "Paper", available, "")
 	if err != nil {
 		t.Fatal(err)

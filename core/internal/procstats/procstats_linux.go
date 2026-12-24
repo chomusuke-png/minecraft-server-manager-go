@@ -47,7 +47,6 @@ func machineMemory() (available, total uint64, err error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	// "MemTotal:       16314280 kB"
 	values := map[string]uint64{}
 	for line := range strings.Lines(string(info)) {
 		if fields := strings.Fields(line); len(fields) >= 2 {
@@ -80,7 +79,6 @@ func machineCPU() (MachineSample, error) {
 		ticks, _ := strconv.ParseUint(field, 10, 64)
 		spent := time.Duration(ticks) * time.Second / ticksPerSecond
 		sample.Total += spent
-		// idle y iowait son tiempo sin trabajar
 		if i != 3 && i != 4 {
 			sample.Busy += spent
 		}

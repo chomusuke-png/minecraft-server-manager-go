@@ -1,4 +1,3 @@
-// Package world lee datos del mundo de un servidor desde sus archivos
 package world
 
 import (
@@ -23,7 +22,6 @@ const (
 // estos archivos pesan unos pocos KB; el limite es por si no son lo que parecen
 const maxFile = 32 << 20
 
-// Dir es la carpeta del mundo principal de la instancia
 func Dir(instanceDir string) string {
 	name, _ := properties.Value(instanceDir, "level-name")
 	if name = strings.TrimSpace(name); name == "" {
@@ -32,15 +30,10 @@ func Dir(instanceDir string) string {
 	return filepath.Join(instanceDir, name)
 }
 
-// Info es lo que dice el mundo de si mismo, segun lo ultimo que guardo el
-// servidor, que lo hace cada pocos minutos. falta lo que no se sabe
 type Info struct {
-	// Days son los dias que pasaron, como los cuenta F3
 	Days *int64 `json:"days"`
-	// Played son los segundos que el mundo estuvo corriendo. dormir adelanta
-	// los dias pero no esto
-	Played *int64 `json:"played"`
-	// Difficulty es peaceful, easy, normal o hard
+	// dormir adelanta los dias pero no esto
+	Played     *int64 `json:"played"`
 	Difficulty string `json:"difficulty,omitempty"`
 	Hardcore   bool   `json:"hardcore"`
 	// Seed va como texto porque no entra en un numero de JavaScript
@@ -49,7 +42,6 @@ type Info struct {
 
 var difficulties = []string{"peaceful", "easy", "normal", "hard"}
 
-// Read lee los datos del mundo principal. si todavia no hay mundo, no trae nada
 func Read(instanceDir string) (Info, error) {
 	dir := Dir(instanceDir)
 	var info Info
@@ -102,7 +94,6 @@ func firstNumber(values ...any) (int64, bool) {
 	return 0, false
 }
 
-// readFile lee los valores pedidos. si el archivo no existe, no trae ninguno
 func readFile(path string, wanted ...string) (map[string]any, error) {
 	file, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {

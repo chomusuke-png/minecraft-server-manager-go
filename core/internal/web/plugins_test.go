@@ -38,13 +38,10 @@ type fakePlugin struct {
 	id       int
 	name     string
 	external bool
-	// el checksum que publica no es el del archivo
-	corrupt bool
-	// solo hay version de prueba
+	corrupt  bool
 	snapshot bool
 	needs    []map[string]any
-	// una version anterior, con ID 100 + el del proyecto
-	old bool
+	old      bool
 }
 
 func fakeHangar(t *testing.T, panel *Server, plugins ...fakePlugin) *[]string {
@@ -60,7 +57,6 @@ func fakeHangar(t *testing.T, panel *Server, plugins ...fakePlugin) *[]string {
 	}))
 	t.Cleanup(server.Close)
 	panel.hangar.API, panel.hangar.CDN = server.URL, server.URL+"/cdn/"
-	// SpigotMC sin resultados responde 404
 	panel.spiget.API, panel.spiget.CDN = server.URL+"/spiget", server.URL+"/spiget-cdn/"
 
 	panel.modrinth.API, panel.modrinth.CDN = server.URL+"/modrinth", server.URL+"/modrinth-cdn/"
@@ -168,7 +164,6 @@ func TestInstallingAPluginBringsWhatItNeeds(t *testing.T) {
 	panel, c, dir := setupPlugins(t, "paper")
 	asked := fakeHangar(t, panel,
 		fakePlugin{id: 1, name: "Uno", needs: []map[string]any{need(2, "Dos", true), need(9, "Opcional", false)}},
-		// se necesitan entre si
 		fakePlugin{id: 2, name: "Dos", snapshot: true, needs: []map[string]any{need(1, "Uno", true)}},
 	)
 
@@ -224,7 +219,6 @@ func TestPluginsThatCannotBeInstalledLeaveNothingBehind(t *testing.T) {
 			t.Errorf("%d: got %v", id, job)
 		}
 	}
-	// de otro servidor no se baja nada aunque Hangar lo diga
 	panel.hangar.CDN = "https://hangarcdn.papermc.io/"
 	if job := c.installPlugin(3); jobError(job) != codePluginInstallFailed {
 		t.Errorf("got %v", job)
@@ -333,12 +327,10 @@ func TestEachSiteIsSearchedOnItsOwn(t *testing.T) {
 		}
 	}
 
-	// lo que se busco hace poco no se vuelve a pedir
 	panel.spiget.API = "http://127.0.0.1:1"
 	if status, body := search("spigot"); status != http.StatusOK || len(body["hits"].([]any)) != 6 {
 		t.Errorf("got %d %v", status, body)
 	}
-	// si un sitio falla los demas siguen, y el error no queda guardado
 	panel.searches = pluginCache{}
 	if status, body := search("spigot"); status != http.StatusBadGateway || errorCode(body) != codePluginSearchFailed {
 		t.Errorf("got %d %v", status, body)
@@ -369,7 +361,6 @@ func TestInstallingFromSpigot(t *testing.T) {
 			t.Errorf("%d: got %v", id, job)
 		}
 	}
-	// el nombre sale del archivo: no puede escribir afuera de plugins/
 	if job := install(4); job["state"] != "succeeded" {
 		t.Errorf("got %v", job)
 	}
@@ -433,13 +424,11 @@ func TestOldSpigotVersionsAreOnlyLinked(t *testing.T) {
 		t.Errorf("got %v", job)
 	}
 	c.installFrom(path + "50")
-	// elegir la misma la vuelve a poner
 	if job := c.installFrom(path + "50"); job["state"] != "succeeded" || installedFiles(dir) != "LuckPerms.jar" {
 		t.Errorf("got %v %s", job, installedFiles(dir))
 	}
 }
 
-// fakeModrinth publica Uno, que necesita Dos, y Mod, que no es un plugin
 func fakeModrinth(t *testing.T, panel *Server) *[]string {
 	t.Helper()
 	fakeSpigot(t, panel)
@@ -522,7 +511,6 @@ func TestModrinth(t *testing.T) {
 		t.Errorf("got %v", versions)
 	}
 
-	// la estable, con lo que necesita
 	if job := c.installFrom(plugin + "AAAAuno1/install"); job["state"] != "succeeded" || installedFiles(dir) != "Dos-1.0.jar Uno-1.0.jar" {
 		t.Fatalf("got %v %s", job, installedFiles(dir))
 	}
@@ -543,20 +531,17 @@ func TestModrinth(t *testing.T) {
 		}
 	}
 
-	// un backup lo vuelve a bajar de ahi
 	addon := backup.Addon{Details: mods.Details{File: "Uno-1.0.jar", SHA256: hex.EncodeToString(sum[:])}, Origin: &origin}
 	path := filepath.Join(t.TempDir(), "x.jar")
 	if err := panel.fetchBackupPlugin(addon, path); err != nil || !fileExists(path) {
 		t.Errorf("got %v", err)
 	}
-	// un archivo de otro sitio no se acepta aunque Modrinth lo diga
 	panel.modrinth.CDN = "https://cdn.modrinth.com/data/"
 	if err := panel.fetchBackupPlugin(addon, path); err == nil {
 		t.Error("deberia fallar")
 	}
 }
 
-// antes de Modrinth los ID se guardaban como numeros
 func TestOldOriginsStillWork(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "msm_plugins.json"), []byte(`{"chunky": {"source": "hangar", "id": 81, "version": 7}, "tab": {"source": "modrinth", "id": "gG7VFbG0"}}`), 0644)
@@ -586,11 +571,8 @@ func TestInstalledPluginsAreFoundByOrigin(t *testing.T) {
 	}{
 		{"modrinth", "9eGKb6K1", "Simple Voice Chat", true},
 		{"spigot", "31585", "One Player Sleep", true},
-		// otro plugin que se llama igual
 		{"spigot", "76534", "OnePlayerSleep", false},
-		// el mismo nombre en otro sitio
 		{"hangar", "5260", "OnePlayerSleep", true},
-		// subido a mano: no se sabe de donde salio
 		{"spigot", "34315", "vault", true},
 		{"spigot", "7", "borrado", false},
 	}

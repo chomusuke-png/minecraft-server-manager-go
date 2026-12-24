@@ -24,7 +24,6 @@ var worldTypes = []worldType{
 	{"amplified", i18n.Mark("Amplificado"), "minecraft:amplified", "amplified"},
 }
 
-// WorldTypeKeys son los tipos de mundo que se pueden elegir, en el orden del menu
 func WorldTypeKeys() []string {
 	keys := make([]string, len(worldTypes))
 	for i, wt := range worldTypes {
@@ -33,8 +32,6 @@ func WorldTypeKeys() []string {
 	return keys
 }
 
-// LevelType traduce un tipo de mundo ("normal", "flat", "large_biomes" o
-// "amplified") al valor de level-type que entiende esa version de Minecraft
 func LevelType(key, mcVersion string) (string, error) {
 	for _, wt := range worldTypes {
 		if wt.key == key {

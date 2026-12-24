@@ -11,7 +11,6 @@ var (
 	getUserDefaultLocaleName    = kernel32.NewProc("GetUserDefaultLocaleName")
 )
 
-// muiLanguageName pide los idiomas como nombres ("es-CL") y no como numeros
 const muiLanguageName = 0x8
 
 // detectSystemLocales usa los idiomas de la interfaz de windows, que son los que
@@ -28,8 +27,6 @@ func detectSystemLocales() []string {
 	return nil
 }
 
-// preferredUILanguages lee la lista de idiomas, que llega como cadenas
-// separadas por ceros y terminada con dos ceros
 func preferredUILanguages() []string {
 	var count, size uint32
 	if ok, _, _ := getUserPreferredUILanguages.Call(muiLanguageName, uintptr(unsafe.Pointer(&count)), 0, uintptr(unsafe.Pointer(&size))); ok == 0 || size == 0 {

@@ -16,7 +16,6 @@ var (
 	getDiskFreeSpaceEx   = kernel32.NewProc("GetDiskFreeSpaceExW")
 )
 
-// processMemoryCounters es PROCESS_MEMORY_COUNTERS de la API de Windows
 type processMemoryCounters struct {
 	cb                         uint32
 	pageFaultCount             uint32
@@ -60,7 +59,6 @@ func filetimeDuration(ft syscall.Filetime) time.Duration {
 	return time.Duration(int64(ft.HighDateTime)<<32|int64(ft.LowDateTime)) * 100
 }
 
-// memoryStatusEx es MEMORYSTATUSEX de la API de Windows
 type memoryStatusEx struct {
 	length               uint32
 	memoryLoad           uint32

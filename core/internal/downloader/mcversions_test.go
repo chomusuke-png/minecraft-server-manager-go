@@ -9,11 +9,11 @@ import (
 func TestCompareMCVersions(t *testing.T) {
 	cases := []struct {
 		a, b string
-		want int // signo
+		want int
 	}{
 		{"1.21.11", "1.21.9", 1},
 		{"1.21", "1.21.1", -1},
-		{"26.1", "1.21.11", 1}, // la numeracion por año va despues de la clasica
+		{"26.1", "1.21.11", 1},
 		{"26.3", "26.1.2", 1},
 		{"1.20.1", "1.20.1", 0},
 	}
@@ -48,7 +48,6 @@ func TestPaperMCVersionsFrom(t *testing.T) {
 	if !slices.Equal(versions.stable, []string{"26.3", "1.21.11", "1.21.10", "1.20.6", "1.20.1"}) {
 		t.Errorf("stable = %v", versions.stable)
 	}
-	// una rc no se sugiere pero se puede escribir
 	if !slices.Contains(versions.known, "26.3-rc-3") {
 		t.Errorf("known debería incluir la rc: %v", versions.known)
 	}
@@ -118,7 +117,6 @@ func TestMCVersionFromNeoForge(t *testing.T) {
 	}
 }
 
-// tiene que ser el inverso de neoForgeVersionPrefix
 func TestMCVersionFromNeoForgeCoincideConElPrefijo(t *testing.T) {
 	for _, neoForge := range []string{"21.1.77", "20.4.100", "26.1.2.5", "26.3.0.38-beta"} {
 		mcVersion, ok := mcVersionFromNeoForge(neoForge)
@@ -168,7 +166,6 @@ func TestPromptMCVersion(t *testing.T) {
 		{"escrita", "1.21.10\n", "", "1.21.10"},
 		{"una rc publicada se acepta", "26.3-rc-3\n", "", "26.3-rc-3"},
 		{"rechaza lo que no existe y vuelve a preguntar", "1.21.12\n1.21.11\n", "", "1.21.11"},
-		// sin la actual soportada, Enter no elige nada
 		{"actual no soportada exige escribir", "\n1.21.11\n", "1.12.2", "1.21.11"},
 	}
 
@@ -222,14 +219,11 @@ func TestClosestMCVersions(t *testing.T) {
 		input string
 		want  []string
 	}{
-		// prefiere la misma linea aunque la 26.1.1 este al lado en la lista
 		{"1.21.12", []string{"1.21.11", "1.21.10", "1.21.9"}},
 		{"1.21.8", []string{"1.21.11", "1.21.10", "1.21.9"}},
 		{"26.1.3", []string{"26.1.2", "26.1.1"}},
 		{"1.20.2", []string{"1.20.1"}},
-		// una linea que no existe usa la lista completa alrededor de donde caeria
 		{"1.19.4", []string{"1.21.9", "1.20.1", "1.7.10"}},
-		// sin formato de release se sugieren las mas recientes
 		{"latest", []string{"26.3", "26.2", "26.1.2"}},
 	}
 

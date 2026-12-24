@@ -39,8 +39,6 @@ func joinDescriptors(descriptors []string) string {
 	return i18n.S("%s y %s", strings.Join(translated[:last], ", "), translated[last])
 }
 
-// ChooseLoaderVersion pregunta que version del loader instalar
-// current es la que ya tiene la instancia y solo se ofrece al actualizar
 func ChooseLoaderVersion(reader *bufio.Reader, loaderType, mcVersion, current string) (string, error) {
 	if loaderType == "vanilla" {
 		return "", nil
@@ -63,8 +61,6 @@ func ChooseLoaderVersion(reader *bufio.Reader, loaderType, mcVersion, current st
 	return promptLoaderVersion(reader, label, available, current)
 }
 
-// loaderVersionResolvers tiene una entrada por cada loader con version propia,
-// o sea todos menos vanilla y arclight, que antes pregunta la base
 var loaderVersionResolvers = map[string]func(mcVersion string) (loaderVersions, error){
 	"paper":    paperVersions,
 	"fabric":   func(string) (loaderVersions, error) { return fabricVersions() },
@@ -89,8 +85,6 @@ func paperVersions(mcVersion string) (loaderVersions, error) {
 	return paperVersionsFrom(builds, mcVersion)
 }
 
-// paperVersionsFrom espera la lista tal cual la devuelve la API v3: de la build
-// mas nueva a la mas vieja
 func paperVersionsFrom(builds []PaperBuild, mcVersion string) (loaderVersions, error) {
 	if len(builds) == 0 {
 		return loaderVersions{}, i18n.Errorf("no se encontraron builds de Paper para la versión %s", mcVersion)
@@ -186,9 +180,8 @@ func isNeoForgePrerelease(version string) bool {
 	return strings.Contains(version, "-beta") || strings.Contains(version, "-alpha")
 }
 
-// versionChoices arma las opciones fijas del menu. Una misma version puede ser
-// la actual, la mas reciente y la estable a la vez: ahi se lista una sola vez
-// con los tres carteles
+// Una misma version puede ser la actual, la mas reciente y la estable a la vez:
+// ahi se lista una sola vez con los tres carteles
 func versionChoices(available loaderVersions, current string) []versionChoice {
 	var choices []versionChoice
 
@@ -229,7 +222,6 @@ func promptLoaderVersion(reader *bufio.Reader, label string, available loaderVer
 	i18n.Printf("  %d) Escribir una versión\n", customOption)
 	i18n.Printf("  %d) Cancelar\n", cancelOption)
 
-	// Enter elige la primera, que es la actual si se ofrece
 	enterHint := i18n.S("Enter elige %s", i18n.Translate(choices[0].descriptors[0]))
 	if choices[0].descriptors[0] == "la actual" {
 		enterHint = prompt.EnterKeepsCurrent
@@ -276,8 +268,6 @@ func promptCustomVersion(reader *bufio.Reader, label string, available loaderVer
 	return version, nil
 }
 
-// Install descarga el loader ya elegido y devuelve la version instalada junto a
-// los args de arranque, que solo traen Quilt, Forge y NeoForge
 func (d *Downloader) Install(loaderType, mcVersion, loaderVersion string) (string, []string, error) {
 	switch loaderType {
 	case "paper":

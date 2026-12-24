@@ -23,7 +23,7 @@ const (
 )
 
 // iconVersion cambia cuando cambia el icono, para que el navegador lo vuelva a
-// pedir. vacio si la instancia no tiene
+// pedir
 func iconVersion(dir string) string {
 	info, err := os.Stat(filepath.Join(dir, iconFile))
 	if err != nil || !info.Mode().IsRegular() {
@@ -48,8 +48,7 @@ func (s *Server) handleGetIcon(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", info.ModTime(), file)
 }
 
-// handleSetIcon recibe el PNG ya recortado por el panel. se revisa entero, para
-// no dejarle a Minecraft algo que no pueda leer
+// se revisa entero, para no dejarle a Minecraft algo que no pueda leer
 func (s *Server) handleSetIcon(w http.ResponseWriter, r *http.Request) {
 	summary, err := s.notBusy(r.PathValue("name"))
 	if err != nil {

@@ -8,19 +8,16 @@ import (
 	"path/filepath"
 )
 
-// Details es un plugin o mod con lo necesario para volver a conseguirlo
 type Details struct {
 	Kind    Kind   `json:"kind"`
 	File    string `json:"file"`
 	Enabled bool   `json:"enabled"`
-	// lo que declara de si mismo, vacio si no lo dice
 	Title   string `json:"title,omitempty"`
 	Version string `json:"version,omitempty"`
 	Size    int64  `json:"size"`
 	SHA256  string `json:"sha256"`
 }
 
-// DiskName es el nombre del archivo, con el .disabled si esta desactivado
 func (d Details) DiskName() string {
 	if d.Enabled {
 		return d.File
@@ -28,7 +25,6 @@ func (d Details) DiskName() string {
 	return d.File + DisabledSuffix
 }
 
-// Validate revisa que apunte a un .jar de una de las dos carpetas
 func (d Details) Validate() error {
 	if _, ok := ValidKind(string(d.Kind)); !ok {
 		return validName("")
@@ -36,7 +32,6 @@ func (d Details) Validate() error {
 	return validName(d.File)
 }
 
-// Describe lee todos los plugins o mods de una instancia
 func Describe(serverDir string, kind Kind) ([]Details, error) {
 	addons, err := List(serverDir, kind)
 	if err != nil {
@@ -61,7 +56,6 @@ func Describe(serverDir string, kind Kind) ([]Details, error) {
 	return found, nil
 }
 
-// Checksum es el sha256 de un archivo
 func Checksum(path string) (string, error) {
 	file, err := os.Open(path)
 	if err != nil {

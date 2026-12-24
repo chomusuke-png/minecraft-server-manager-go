@@ -20,7 +20,6 @@ func TestJavaMismatchSniffer(t *testing.T) {
 			true,
 		},
 		{
-			// Verificado con Forge 1.16.5 sobre Java 17.
 			"java nuevo para un loader pre-1.17",
 			"Exception in thread \"main\" java.lang.IllegalAccessError: class cpw.mods.modlauncher.SecureJarHandler cannot access class sun.security.util.ManifestEntryVerifier (in module java.base) because module java.base does not export sun.security.util to unnamed module",
 			true,

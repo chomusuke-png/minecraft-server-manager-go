@@ -6,8 +6,7 @@ import (
 )
 
 const (
-	pluginCacheAge = 5 * time.Minute
-	// cuantas busquedas distintas se guardan
+	pluginCacheAge  = 5 * time.Minute
 	pluginCacheSize = 200
 )
 
@@ -16,8 +15,7 @@ type pluginQuery struct {
 	page                    int
 }
 
-// pluginCache guarda las ultimas busquedas. Hangar tarda cerca de un segundo en
-// contestar cada una
+// Hangar tarda cerca de un segundo en contestar cada una
 type pluginCache struct {
 	mu      sync.Mutex
 	entries map[pluginQuery]*cachedSearch
@@ -31,8 +29,7 @@ type cachedSearch struct {
 	more bool
 }
 
-// get da la busqueda guardada, o la hace. los resultados son compartidos: quien
-// los cambie tiene que copiarlos
+// los resultados son compartidos: quien los cambie tiene que copiarlos
 func (c *pluginCache) get(query pluginQuery, search func() ([]pluginHit, bool, error)) ([]pluginHit, bool, error) {
 	c.mu.Lock()
 	entry := c.entries[query]

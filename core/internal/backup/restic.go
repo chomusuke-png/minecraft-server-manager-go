@@ -31,52 +31,37 @@ const (
 	CodeRestoreFailed      = "backup.restore_failed"
 )
 
-// Kind es por que se hizo una copia
 type Kind string
 
 const (
-	KindManual Kind = "manual"
-	// la que se hace sola antes de restaurar otra
+	KindManual        Kind = "manual"
 	KindBeforeRestore Kind = "before-restore"
-	// la que se hace sola antes de instalar otro servidor
 	KindBeforeInstall Kind = "before-install"
-	// la de una tarea programada
-	KindScheduled Kind = "scheduled"
+	KindScheduled     Kind = "scheduled"
 )
 
-// automatic son las que Clean puede borrar
 var automatic = []Kind{KindBeforeRestore, KindBeforeInstall, KindScheduled}
 
-// Copy es una copia guardada
 type Copy struct {
-	ID   string    `json:"id"`
-	Time time.Time `json:"time"`
-	Kind Kind      `json:"kind"`
-	Note string    `json:"note,omitempty"`
-	// Clean no la borra
-	Pinned bool `json:"pinned,omitempty"`
-	// el servidor que tenia la instancia
-	LoaderType    string `json:"loaderType,omitempty"`
-	MCVersion     string `json:"mcVersion,omitempty"`
-	LoaderVersion string `json:"loaderVersion,omitempty"`
-	// lo que ocupa restaurada, y lo que sumo al repositorio
-	Size  int64 `json:"size"`
-	Added int64 `json:"added"`
-	// los archivos que no se pudieron leer porque el servidor los tenia tomados
-	Skipped []string `json:"skipped,omitempty"`
+	ID            string    `json:"id"`
+	Time          time.Time `json:"time"`
+	Kind          Kind      `json:"kind"`
+	Note          string    `json:"note,omitempty"`
+	Pinned        bool      `json:"pinned,omitempty"`
+	LoaderType    string    `json:"loaderType,omitempty"`
+	MCVersion     string    `json:"mcVersion,omitempty"`
+	LoaderVersion string    `json:"loaderVersion,omitempty"`
+	Size          int64     `json:"size"`
+	Added         int64     `json:"added"`
+	Skipped       []string  `json:"skipped,omitempty"`
 }
 
-// Progress avisa cuantos bytes van de cuantos
 type Progress func(done, total int64)
 
-// Store son las copias de una instancia
 type Store struct {
-	// el ejecutable de restic
-	Binary string
-	// la carpeta de todas las copias, y la de esta instancia
-	Root string
-	Name string
-	// el nombre del .jar del servidor, que no se copia
+	Binary  string
+	Root    string
+	Name    string
 	JarName string
 }
 
@@ -84,20 +69,18 @@ func (s Store) repository() string {
 	return filepath.Join(s.Root, s.Name, "restic")
 }
 
-// Exists dice si ya se hizo alguna copia
 func (s Store) Exists() bool {
 	_, err := os.Stat(filepath.Join(s.repository(), "config"))
 	return err == nil
 }
 
-// Bytes es lo que ocupan todas las copias juntas
 func (s Store) Bytes() int64 {
 	total, _ := files.Size(s.repository())
 	return total
 }
 
-// Prepare deja listo el repositorio. la carpeta de las copias ya tiene que
-// existir: si es un disco externo desconectado no hay que empezar otras de cero
+// la carpeta de las copias ya tiene que existir: si es un disco externo
+// desconectado no hay que empezar otras de cero
 func (s Store) Prepare() error {
 	if info, err := os.Stat(s.Root); err != nil || !info.IsDir() {
 		return i18n.NewError(CodeFolderMissing, i18n.Params{"path": s.Root})
@@ -114,7 +97,6 @@ func (s Store) Prepare() error {
 
 var snapshotID = regexp.MustCompile(`^[0-9a-f]{8,64}$`)
 
-// find busca una copia por su ID completo
 func (s Store) find(id string) (Copy, error) {
 	missing := i18n.NewError(CodeNotFound, nil)
 	if !snapshotID.MatchString(id) {
@@ -141,7 +123,6 @@ type snapshot struct {
 	} `json:"summary"`
 }
 
-// List son las copias guardadas, la mas nueva primero
 func (s Store) List() ([]Copy, error) {
 	if !s.Exists() {
 		return []Copy{}, nil
@@ -165,7 +146,6 @@ func (s Store) List() ([]Copy, error) {
 	return copies, nil
 }
 
-// Delete borra una copia y libera lo que solo usaba ella
 func (s Store) Delete(id string) error {
 	if _, err := s.find(id); err != nil {
 		return err
@@ -179,8 +159,7 @@ func (s Store) forget(ids ...string) error {
 	return err
 }
 
-// Pin fija una copia para que Clean no la borre, o la suelta. restic la vuelve a
-// guardar con otro ID
+// restic la vuelve a guardar con otro ID
 func (s Store) Pin(id string, pinned bool) error {
 	found, err := s.find(id)
 	if err != nil || found.Pinned == pinned {
@@ -195,8 +174,6 @@ func (s Store) Pin(id string, pinned bool) error {
 	return err
 }
 
-// Clean borra las copias automaticas que sobran: quedan las ultimas keep de cada
-// tipo. las hechas a mano y las fijadas no se tocan. con keep 0 no borra nada
 func (s Store) Clean(keep int) error {
 	if keep <= 0 {
 		return nil
@@ -211,7 +188,6 @@ func (s Store) Clean(keep int) error {
 	return nil
 }
 
-// excess son las que borra Clean. copies viene con la mas nueva primero
 func excess(copies []Copy, keep int) []string {
 	var ids []string
 	seen := map[Kind]int{}
@@ -226,8 +202,6 @@ func excess(copies []Copy, keep int) []string {
 	return ids
 }
 
-// Changed dice si algun archivo de la instancia es mas nuevo que la ultima
-// copia. sirve con el servidor detenido
 func (s Store) Changed(dir string) (bool, error) {
 	copies, err := s.List()
 	if err != nil || len(copies) == 0 {
@@ -274,8 +248,8 @@ func (s Store) unlock() {
 	_, _ = s.run(context.Background(), runOptions{}, "unlock")
 }
 
-// Archive escribe una copia como .zip. ready se llama recien cuando ya se sabe
-// que existe, para poder responder con un error antes de empezar
+// ready se llama recien cuando ya se sabe que existe, para poder responder con un
+// error antes de empezar
 func (s Store) Archive(ctx context.Context, id string, ready func(Copy) io.Writer) error {
 	found, err := s.find(id)
 	if err != nil {
@@ -286,23 +260,18 @@ func (s Store) Archive(ctx context.Context, id string, ready func(Copy) io.Write
 }
 
 type runOptions struct {
-	// donde corre: las rutas de una copia son relativas a la instancia
-	dir   string
-	stdin io.Reader
-	// a donde va la salida. nil la devuelve
+	dir      string
+	stdin    io.Reader
 	out      io.Writer
 	progress Progress
-	// los archivos que no pudo leer. nil los toma como un error
-	skipped *[]string
+	skipped  *[]string
 }
 
-// message es una linea de restic con --json
 type message struct {
-	Type    string `json:"message_type"`
-	Message string `json:"message"`
-	Item    string `json:"item"`
-	Total   int64  `json:"total_bytes"`
-	// uno al guardar y el otro al restaurar
+	Type     string `json:"message_type"`
+	Message  string `json:"message"`
+	Item     string `json:"item"`
+	Total    int64  `json:"total_bytes"`
 	Done     int64  `json:"bytes_done"`
 	Restored int64  `json:"bytes_restored"`
 	Snapshot string `json:"snapshot_id"`
@@ -379,7 +348,6 @@ func readProgress(output io.Reader, progress Progress, kept *bytes.Buffer) {
 	_, _ = io.Copy(io.Discard, output)
 }
 
-// readFailures separa el motivo del fallo de los archivos que no pudo leer
 func readFailures(output []byte) (reason string, unread []string) {
 	for line := range strings.Lines(string(output)) {
 		line = strings.TrimSpace(line)

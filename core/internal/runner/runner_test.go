@@ -15,7 +15,6 @@ func testRunner() *Runner {
 	return New(&config.Config{JavaPath: "java", JarName: "server.jar", RAMGB: 4})
 }
 
-// Sin launch_args el arranque sigue siendo el clásico de -jar.
 func TestBuildJavaArgsJarLoader(t *testing.T) {
 	got := testRunner().buildJavaArgs(&instance.InstanceMeta{LoaderType: "paper"}, 6)
 
@@ -65,9 +64,6 @@ func TestBuildJavaArgsForgeWithoutUserJvmArgs(t *testing.T) {
 	}
 }
 
-// El sniffer tiene que reconocer las dos formas en que falla un Java equivocado, y
-// dejar pasar la salida intacta.
-// buildJavaArgs no debe mutar el meta que después se persiste en instance.json.
 func TestBuildJavaArgsDoesNotMutateMeta(t *testing.T) {
 	original := []string{"@user_jvm_args.txt", "@libraries/forge/win_args.txt", "nogui"}
 	meta := &instance.InstanceMeta{LoaderType: "forge", LaunchArgs: slices.Clone(original)}
@@ -153,8 +149,6 @@ func TestJavaRequirementUsaElJavaDeMojang(t *testing.T) {
 	}
 }
 
-// linesFor carga las respuestas en un canal cerrado, como el que alimenta
-// forwardStdin cuando ya no queda entrada
 func linesFor(answers ...string) <-chan string {
 	lines := make(chan string, len(answers))
 	for _, answer := range answers {

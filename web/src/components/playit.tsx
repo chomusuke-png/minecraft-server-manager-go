@@ -29,7 +29,6 @@ export function usePlayitStatus(every = 10000): PlayitStatus | null {
   return status
 }
 
-// PlayitClaim es el aviso para vincular el agente, solo mientras haga falta
 export function PlayitClaim({ status }: { status: PlayitStatus | null }) {
   const { t } = useTranslation()
   if (!status?.claimURL) return null

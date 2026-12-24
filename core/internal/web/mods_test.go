@@ -31,15 +31,12 @@ func modJar(id, version, environment string) []byte {
 }
 
 type fakeMod struct {
-	// en Modrinth, el ID; en CurseForge, el numero
 	id, title   string
 	environment string
 	needs       []string
 	corrupt     bool
-	// solo se baja con el navegador
-	external bool
-	// el ID que declara el .jar, si no es el del titulo
-	modID string
+	external    bool
+	modID       string
 }
 
 func (m fakeMod) jar(version string) []byte {
@@ -69,8 +66,6 @@ func serveMods(t *testing.T, mods []fakeMod, routes func(mux *http.ServeMux, bas
 
 func reply(w http.ResponseWriter, body any) { json.NewEncoder(w).Encode(body) }
 
-// fakeModrinthMods tiene de cada mod la version 2 y la 1, que es la que sale con
-// otra version de Minecraft
 func fakeModrinthMods(t *testing.T, panel *Server, asked *string, mods ...fakeMod) {
 	t.Helper()
 	url := serveMods(t, mods, func(mux *http.ServeMux, base func() string) {
@@ -170,7 +165,6 @@ func fakeCurseForge(t *testing.T, panel *Server, mods ...fakeMod) {
 			}
 			handle("GET /mods/"+mod.id, func(w http.ResponseWriter, _ *http.Request) { reply(w, map[string]any{"data": about(mod)}) })
 			handle("GET /mods/"+mod.id+"/files", func(w http.ResponseWriter, _ *http.Request) {
-				// el de NeoForge no sirve, y el que no dice nada es de Forge
 				reply(w, map[string]any{"data": []any{file(71, "1.21.1", "NeoForge"), file(72, "1.21.1"), file(73, "1.21.1", "Server", "Fabric")}, "pagination": page})
 			})
 		}
@@ -209,9 +203,7 @@ func TestInstallingAModBringsWhatItNeeds(t *testing.T) {
 	var facets string
 	fakeModrinthMods(t, panel, &facets,
 		fakeMod{id: "uno", title: "Uno", needs: []string{"dos", "tres"}},
-		// se necesitan entre si
 		fakeMod{id: "dos", title: "Dos", needs: []string{"uno"}},
-		// su .jar se llama distinto que la pagina, y ya lo subieron a mano
 		fakeMod{id: "tres", title: "Tres", modID: "biblioteca"},
 	)
 	os.MkdirAll(filepath.Join(dir, "mods"), 0755)
@@ -243,7 +235,6 @@ func TestInstallingAModBringsWhatItNeeds(t *testing.T) {
 	if job := c.installFrom(modsPath + "modrinth/uno/install"); jobError(job) != codeModInstalled {
 		t.Errorf("got %v", job)
 	}
-	// se sabe recien al leer el .jar
 	if job := c.installFrom(modsPath + "modrinth/tres/install"); jobError(job) != codeModInstalled {
 		t.Errorf("got %v", job)
 	}
@@ -262,7 +253,6 @@ func TestInstallingAModEnablesWhatItNeeds(t *testing.T) {
 		t.Errorf("got %v %s", job, modFiles(dir))
 	}
 
-	// a uno desactivado se le cambia la version sin activar nada
 	toggle("Dos-2+1.jar")
 	toggle("Uno-2+1.jar")
 	if job := c.installFrom(modsPath + "modrinth/uno/install?version=unov1"); job["state"] != "succeeded" || modFiles(dir) != "Dos-2+1.jar.disabled Uno-1+1.jar.disabled" {
@@ -304,7 +294,6 @@ func TestChoosingAModVersion(t *testing.T) {
 	if got := mod(); got["title"] != "Mod uno" || got["version"] != "1" || got["origin"].(map[string]any)["version"] != "unov1" {
 		t.Errorf("got %v", got)
 	}
-	// uno subido encima ya no es el que se bajo
 	c.upload("/api/instances/mia/addons/mods", "file", "Uno-1+1.jar", string(modJar("otro", "5", "")))
 	if got := mod(); got["origin"] != nil {
 		t.Errorf("got %v", got)
@@ -325,7 +314,6 @@ func TestModsThatCannotBeInstalledLeaveNothingBehind(t *testing.T) {
 			t.Errorf("%s: got %v", id, job)
 		}
 	}
-	// de otro servidor no se baja nada aunque Modrinth lo diga
 	panel.modSites[siteModrinth].(*modsites.Modrinth).CDN = "https://cdn.modrinth.com/data/"
 	if job := c.installFrom(modsPath + "modrinth/cliente/install"); jobError(job) != codeModInstallFailed {
 		t.Errorf("got %v", job)

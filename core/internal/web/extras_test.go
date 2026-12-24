@@ -57,7 +57,6 @@ func TestAddonsEndpoints(t *testing.T) {
 		t.Fatalf("Paper solo usa plugins: %v", body)
 	}
 
-	// con el servidor andando se puede subir, se carga al reiniciar
 	fake.states["mi_server"] = supervisor.StateRunning
 	status, body := c.upload("/api/instances/mi_server/addons/plugins", "file", "essentials.jar", "jar")
 	if status != http.StatusOK || len(body["plugins"].([]any)) != 1 {
@@ -219,7 +218,6 @@ func TestBulkAddons(t *testing.T) {
 	}
 	fake.setState("mia", supervisor.StateStopped)
 
-	// los que fallan no frenan al resto
 	status, body := bulk("delete", "no-esta.jar", "../../server.jar", "a.jar", "b.jar")
 	if status == http.StatusOK || errorCode(body) != codeAddonBulkFailed || body["error"].(map[string]any)["params"].(map[string]any)["files"] != "no-esta.jar, ../../server.jar" {
 		t.Errorf("got %d %v", status, body)

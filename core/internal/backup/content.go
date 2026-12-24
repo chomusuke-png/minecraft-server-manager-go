@@ -11,19 +11,16 @@ import (
 	"minecraft-manager/internal/schedule"
 )
 
-// las carpetas y archivos propios que se usan mientras se restaura
 const workPrefix = ".msm-"
 
 // lo que no hace falta guardar: registros, lo que esta atado a este arranque, y
 // el mapa de BlueMap, que pesa mucho y se vuelve a dibujar solo
 var neverCopied = []string{"bluemap", "logs", "crash-reports", "debug", "instance.lock", "msm_crash.json", "ngrok.yml", "ngrok.log", schedule.FileName, schedule.FileName + ".tmp"}
 
-// lo que vuelve a dejar el instalador del servidor
 var reinstalled = []string{"libraries", "versions", "cache", "bundler", ".fabric", ".quilt", ".mixin.out"}
 
-// copied dice si una entrada de la carpeta de la instancia va en las copias.
-// known es si se sabe que servidor es: si no, no se podria volver a instalar y
-// se guarda tambien
+// known es si se sabe que servidor es: si no, no se podria volver a instalar y se
+// guarda tambien
 func copied(name, jarName string, known bool) bool {
 	lower := strings.ToLower(name)
 	if strings.HasPrefix(lower, workPrefix) || slices.Contains(neverCopied, lower) || strings.HasPrefix(lower, "hs_err_pid") {
@@ -35,7 +32,6 @@ func copied(name, jarName string, known bool) bool {
 	return !slices.Contains(reinstalled, lower) && lower != strings.ToLower(jarName) && !strings.HasSuffix(lower, ".jar")
 }
 
-// topLevel son las entradas de la instancia que van en las copias
 func topLevel(dir, jarName string, known bool) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -50,8 +46,8 @@ func topLevel(dir, jarName string, known bool) ([]string, error) {
 	return names, nil
 }
 
-// sources es la lista que se le pasa a restic. omitted son las rutas que no se
-// guardan porque se pueden volver a bajar: de esas carpetas se listan los hijos
+// omitted son las rutas que no se guardan porque se pueden volver a bajar: de
+// esas carpetas se listan los hijos
 func sources(dir, jarName string, known bool, omitted []string) ([]string, error) {
 	names, err := topLevel(dir, jarName, known)
 	if err != nil {

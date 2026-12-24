@@ -6,8 +6,6 @@ import { ErrorAlert } from './ui'
 
 const checkDelayMs = 350
 
-// PortField es el campo de un puerto: avisa si ya esta usado, sin impedir
-// guardarlo, y tiene un dado que pone uno libre al azar
 export function PortField({
   id,
   label,
@@ -22,7 +20,7 @@ export function PortField({
   labelStyle?: CSSProperties
   value: string
   hint?: string
-  // pregunta por un puerto. sin puerto, da uno libre. tiene que ser estable
+  // tiene que ser estable
   load: (port?: number) => Promise<PortUse>
   onChange: (port: string) => void
 }) {
@@ -36,7 +34,6 @@ export function PortField({
   useEffect(() => {
     if (!valid) return
     let active = true
-    // si no se pudo averiguar, no se avisa
     const timer = setTimeout(() => void load(port).then((found) => active && setUse(found), () => undefined), checkDelayMs)
     return () => {
       active = false

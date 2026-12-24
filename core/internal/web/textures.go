@@ -7,8 +7,6 @@ import (
 	"minecraft-manager/internal/downloader"
 )
 
-// handleListTextures dice que bloques se pueden poner de fondo y si ya estan
-// descargados
 func (s *Server) handleListTextures(w http.ResponseWriter, r *http.Request) {
 	installed := !slices.ContainsFunc(downloader.BlockTextures, func(block string) bool {
 		return !fileExists(downloader.TexturePath(s.texturesDir, block))

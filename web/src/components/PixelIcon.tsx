@@ -1,7 +1,5 @@
 import atlas from '../assets/icons.png'
 
-// los iconos propios, en el orden del atlas: de izquierda a derecha y de arriba
-// a abajo. son de 9x9 puntos, dibujados para ir con Monocraft
 const icons = [
   ...(['start', 'stop', 'reload', 'console', 'power'] as const),
   ...(['upload', 'download', 'restore', 'trash', 'pencil'] as const),
@@ -10,7 +8,6 @@ const icons = [
   ...(['star', 'copy', 'check', 'puzzle', 'send', 'dice'] as const),
 ]
 
-// cuantos entran por lado. el atlas es cuadrado
 const perSide = 6
 
 // PixelIcon mide 18px: dos por punto, para que los bordes queden nitidos. el

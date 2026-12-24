@@ -4,8 +4,6 @@ import type { Addon, AddonAction } from '../api'
 import { PixelIcon } from '../components/PixelIcon'
 import { Modal } from '../components/ui'
 
-// AddonBulk es la barra para elegir todos los complementos de la lista y hacer
-// algo con los marcados
 export function AddonBulk({
   addons,
   selected,

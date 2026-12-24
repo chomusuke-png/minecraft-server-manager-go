@@ -17,9 +17,6 @@ import (
 	"minecraft-manager/internal/selfupdate"
 )
 
-// watchDownloads pasa a report el avance de las descargas que caen dentro de
-// alguna de las carpetas. "" acepta cualquier descarga. devuelve como dejar de
-// escuchar
 func watchDownloads(report func(JobProgress), dirs ...string) func() {
 	roots := make([]string, 0, len(dirs))
 	for _, dir := range dirs {
@@ -46,13 +43,11 @@ func watchDownloads(report func(JobProgress), dirs ...string) func() {
 	})
 }
 
-// addonView suma a un plugin o mod su version y de donde se instalo
 type addonView struct {
 	mods.Addon
 	Title   string `json:"title,omitempty"`
 	Version string `json:"version,omitempty"`
-	// mods.Origin o mods.ModOrigin
-	Origin any `json:"origin,omitempty"`
+	Origin  any    `json:"origin,omitempty"`
 }
 
 func pluginViews(dir string, list []mods.Addon) []addonView {
@@ -73,15 +68,12 @@ func pluginViews(dir string, list []mods.Addon) []addonView {
 }
 
 type addonsView struct {
-	Kinds   []mods.Kind `json:"kinds"`
-	Plugins []addonView `json:"plugins"`
-	Mods    []addonView `json:"mods"`
-	// si se pueden buscar plugins para esta instancia
-	PluginSearch bool `json:"pluginSearch"`
-	// que integracion usa cada .jar
+	Kinds        []mods.Kind       `json:"kinds"`
+	Plugins      []addonView       `json:"plugins"`
+	Mods         []addonView       `json:"mods"`
+	PluginSearch bool              `json:"pluginSearch"`
 	Integrations map[string]string `json:"integrations"`
-	// y mods
-	ModSearch bool `json:"modSearch"`
+	ModSearch    bool              `json:"modSearch"`
 }
 
 func (s *Server) handleListAddons(w http.ResponseWriter, r *http.Request) {
@@ -124,8 +116,7 @@ func addonKind(r *http.Request) (mods.Kind, error) {
 	return kind, nil
 }
 
-// handleUploadAddon recibe un .jar. se puede subir con el servidor andando:
-// se carga en el proximo reinicio
+// se puede subir con el servidor andando: se carga en el proximo reinicio
 func (s *Server) handleUploadAddon(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -236,8 +227,6 @@ func (s *Server) handleDeleteAddon(w http.ResponseWriter, r *http.Request) {
 	s.handleListAddons(w, r)
 }
 
-// handleBulkAddons hace lo mismo con varios .jar a la vez. si alguno falla
-// sigue con el resto, y al final dice cuales fueron
 func (s *Server) handleBulkAddons(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Action string   `json:"action"`
@@ -301,8 +290,6 @@ func (s *Server) handleGetProperties(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, entries)
 }
 
-// handleUpdateProperties cambia claves de server.properties. con el servidor
-// corriendo se aplica en el proximo arranque
 func (s *Server) handleUpdateProperties(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Changes map[string]string `json:"changes"`

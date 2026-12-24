@@ -5,8 +5,8 @@ import { useSession } from '../session'
 import { ErrorAlert } from './ui'
 import { useTextures } from './useTextures'
 
-// BackdropPicker elige el bloque del fondo. las texturas son de Mojang y no
-// vienen con el programa: un administrador las descarga una vez para todos
+// las texturas son de Mojang y no vienen con el programa: un administrador las
+// descarga una vez para todos
 export function BackdropPicker() {
   const { t } = useTranslation()
   const { admin } = useSession()

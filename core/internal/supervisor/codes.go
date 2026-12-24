@@ -1,7 +1,5 @@
 package supervisor
 
-// los codigos de los eventos y errores del supervisor. cada uno tiene su texto
-// en internal/i18n/locales, y un test revisa que no falte ninguno
 const (
 	CodeInstanceNotFound  = "instance.not_found"
 	CodeAlreadyRunning    = "server.already_running"

@@ -16,11 +16,9 @@ import (
 	"minecraft-manager/internal/prompt"
 )
 
-// la misma API que usa la pagina de descargas de Arclight
 const arclightFilesURL = "https://files.hypoglycemia.icu/v1/files/arclight/minecraft"
 
-// Arclight corre sobre Forge, NeoForge o Fabric segun la version de Minecraft.
-// Este es el orden en que se ofrecen cuando hay mas de uno
+// Arclight corre sobre Forge, NeoForge o Fabric segun la version de Minecraft
 var arclightBaseOrder = []string{"neoforge", "forge", "fabric"}
 
 var arclightBaseLabels = map[string]string{
@@ -45,8 +43,6 @@ func arclightVersionValue(base, build string) string {
 	return base + "-" + build
 }
 
-// ArclightBase es el loader sobre el que corre una version de Arclight, vacio si
-// no lo dice
 func ArclightBase(version string) string {
 	base, _, _ := splitArclightVersion(version)
 	return base
@@ -126,7 +122,6 @@ func promptArclightBase(reader *bufio.Reader, bases []string, current string) (s
 		return bases[0], nil
 	}
 
-	// Enter mantiene la base actual al actualizar, o elige la primera al crear
 	defaultOption, note, enterHint := 1, prompt.OriginDefault, prompt.EnterPicksDefault
 	if index := slices.Index(bases, current); index >= 0 {
 		defaultOption, note, enterHint = index+1, prompt.OriginCurrent, prompt.EnterKeepsCurrent
@@ -167,8 +162,8 @@ func arclightVersions(mcVersion, base string) (loaderVersions, error) {
 	return arclightVersionsFrom(base, stable, snapshot, mcVersion)
 }
 
-// arclightChannels trae los dos canales. Un canal sin publicaciones responde
-// 404, asi que eso cuenta como vacio y no como error
+// Un canal sin publicaciones responde 404, asi que eso cuenta como vacio y no
+// como error
 func arclightChannels(mcVersion, base string) (stable, snapshot []ArclightEntry, err error) {
 	channels := map[string]*[]ArclightEntry{"stable": &stable, "snapshot": &snapshot}
 	for channel, target := range channels {

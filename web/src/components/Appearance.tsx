@@ -20,14 +20,12 @@ import { BackdropPicker } from './BackdropPicker'
 import { PixelIcon } from './PixelIcon'
 import { LanguageSwitch } from './ui'
 
-// colores que se muestran como muestra en cada tarjeta de tema
 const swatchKeys = ['bg', 'sidebar', 'panel', 'grass', 'btn', 'accent'] as const
 
 export function AppearanceSettings() {
   const { t } = useTranslation()
   const [themes, setThemes] = useState(allThemes)
   const [chosen, setChosen] = useState(chosenThemeId)
-  // el que se ve: con el aleatorio va cambiando
   const [current, setCurrent] = useState(currentThemeId)
   const [favorites, setFavorites] = useState(favoriteThemes)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -73,7 +71,6 @@ export function AppearanceSettings() {
     const url = URL.createObjectURL(new Blob([exportTheme(selected, name)], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    // nombre de archivo sin acentos ni simbolos: "Océano" queda "oceano"
     const slug = name
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -198,7 +195,6 @@ export function AppearanceSettings() {
   )
 }
 
-// Rotation es cada cuanto cambia el tema aleatorio, y entre cuales
 function Rotation({ current, favorites }: { current: string; favorites: number }) {
   const { t } = useTranslation()
   const [seconds] = useState(rotationSeconds)

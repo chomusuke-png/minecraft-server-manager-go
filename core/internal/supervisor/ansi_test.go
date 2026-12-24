@@ -19,7 +19,6 @@ func TestColorsDoNotHideWhatALineSays(t *testing.T) {
 	}
 	waitClosed(t, h.sup.Wait("a"))
 
-	// la consola los guarda para pintarlos, el registro de la caida no
 	if !slices.ContainsFunc(h.sup.Logs("a", 0), func(line Line) bool { return line.Text == "\x1b[38;5;14mse cayo\x1b[m" }) {
 		t.Error("la consola perdio los colores")
 	}

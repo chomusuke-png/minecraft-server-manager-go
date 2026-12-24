@@ -48,9 +48,8 @@ func ensureServerJar(reader *bufio.Reader, dir string, cfg *config.Config, dl *d
 		return true
 	}
 
-	// Forge >= 1.17 no deja ningún jar ejecutable: la instancia está completa si
-	// tiene un comando de arranque persistido. Sin esto se re-preguntaría la
-	// descarga en cada inicio.
+	// Forge >= 1.17 no deja ningun jar ejecutable: sin esto se volveria a
+	// preguntar la descarga en cada inicio
 	if meta, err := instance.LoadMeta(dir); err == nil && len(meta.LaunchArgs) > 0 {
 		return true
 	}

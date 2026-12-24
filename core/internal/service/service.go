@@ -1,6 +1,3 @@
-// el paquete service tiene las operaciones sobre instancias sin ninguna
-// pregunta de por medio: reciben todo lo que necesitan ya decidido. el CLI las
-// usa despues de preguntar, y el panel web despues de leer el pedido
 package service
 
 import (
@@ -13,33 +10,20 @@ import (
 	"minecraft-manager/internal/properties"
 )
 
-// InstallRequest es lo que se pide instalar. lo que quede vacio se completa
-// igual que lo haria Enter en el CLI
 type InstallRequest struct {
-	LoaderType string
-	// vacio = la release mas reciente que soporte el loader
-	MCVersion string
-	// vacio = la estable, o la mas reciente si no hay estable
+	LoaderType    string
+	MCVersion     string
 	LoaderVersion string
-	// solo para Arclight y solo si LoaderVersion va vacio. vacio = la primera
-	// base disponible
-	ArclightBase string
-	// vacio = el de la instancia o el global si cumplen, si no uno de runtimes/
-	// o uno descargado de Adoptium
-	JavaPath string
+	ArclightBase  string
+	JavaPath      string
 }
 
-// Plan es una instalacion ya resuelta y validada, lista para aplicar
 type Plan struct {
 	LoaderType    string
 	MCVersion     string
 	LoaderVersion string
-	// vacio = resolverlo sin preguntar al aplicar
-	JavaPath string
-	// el Java que pide Mojang para la version. con JavaPath vacio, 0 significa
-	// consultarlo al aplicar. con JavaPath puesto se guarda tal cual, porque
-	// quien eligio el java ya lo consulto
-	JavaMajor int
+	JavaPath      string
+	JavaMajor     int
 }
 
 // las consultas a internet y la instalacion van por variables para que los
@@ -56,9 +40,8 @@ var (
 	}
 )
 
-// ResolveInstall completa y valida un pedido contra lo que publica cada
-// loader. si la API del loader no responde, la version de Minecraft se acepta
-// sin validar, igual que en el CLI
+// si la API del loader no responde, la version de Minecraft se acepta sin
+// validar, igual que en el CLI
 func ResolveInstall(req InstallRequest) (Plan, error) {
 	label, ok := downloader.LoaderLabel(req.LoaderType)
 	if !ok {
@@ -139,8 +122,6 @@ func resolveLoaderVersion(label string, req InstallRequest, mcVersion string) (s
 	return req.LoaderVersion, nil
 }
 
-// arclightBase sale de la version pedida (que ya trae la base adelante), de la
-// base pedida o, si no hay ninguna, de la primera que publique Arclight
 func arclightBase(req InstallRequest, mcVersion string) (string, error) {
 	base := req.ArclightBase
 	if req.LoaderVersion != "" {
@@ -166,10 +147,6 @@ func arclightBase(req InstallRequest, mcVersion string) (string, error) {
 	return "", i18n.NewError("arclight.base_unavailable", i18n.Params{"base": base, "mcVersion": mcVersion})
 }
 
-// ApplyInstall descarga e instala el plan en la instancia y lo guarda en su
-// instance.json, sin tocar la RAM ni el tunel.
-// globalJava es el java_path de config.json, para cuando la instancia no
-// tiene uno propio
 func ApplyInstall(dir string, plan Plan, globalJava string) (*instance.InstanceMeta, error) {
 	meta, err := instance.LoadMeta(dir)
 	if err != nil {
@@ -218,7 +195,6 @@ func ApplyInstall(dir string, plan Plan, globalJava string) (*instance.InstanceM
 	return meta, nil
 }
 
-// InstallServer es ResolveInstall seguido de ApplyInstall
 func InstallServer(dir string, req InstallRequest, globalJava string) (*instance.InstanceMeta, error) {
 	plan, err := ResolveInstall(req)
 	if err != nil {
@@ -227,20 +203,15 @@ func InstallServer(dir string, req InstallRequest, globalJava string) (*instance
 	return ApplyInstall(dir, plan, globalJava)
 }
 
-// Settings son los ajustes de una instancia que no requieren reinstalar.
-// los campos nil quedan como estaban
 type Settings struct {
-	// 0 = usar el global de config.json
 	RAMGB          *int
 	TunnelProvider *string
-	// hace falta para usar instance.DomainTunnel. vacio lo borra
-	Domain *string
-	// solo se aplica si la instancia ya tiene server.properties
-	Port *int
+	Domain         *string
+	Port           *int
 }
 
-// UpdateSettings valida y guarda los ajustes. no aplica nada si alguno es
-// invalido, para no dejar la instancia a medio cambiar
+// no aplica nada si alguno es invalido, para no dejar la instancia a medio
+// cambiar
 func UpdateSettings(dir string, settings Settings) (*instance.InstanceMeta, error) {
 	if settings.RAMGB != nil && *settings.RAMGB < 0 {
 		return nil, i18n.NewError("settings.ram_invalid", nil)

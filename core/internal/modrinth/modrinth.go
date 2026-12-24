@@ -1,4 +1,3 @@
-// Package modrinth busca y descarga plugins de Modrinth
 package modrinth
 
 import (
@@ -19,23 +18,19 @@ import (
 const (
 	defaultAPI = "https://api.modrinth.com/v2"
 	defaultCDN = "https://cdn.modrinth.com/data/"
-	// PageSize es cuantos resultados trae cada busqueda
-	PageSize = 20
+	PageSize   = 20
 )
 
-// los plugins que carga un servidor Paper o Arclight
 var pluginLoaders = []string{"paper", "spigot", "bukkit"}
 
 var identifier = regexp.MustCompile(`^[0-9A-Za-z]{1,16}$`)
 
-// ValidID dice si tiene la forma de un ID de proyecto o de version
 func ValidID(id string) bool {
 	return identifier.MatchString(id)
 }
 
 type Client struct {
-	API string
-	// de donde se aceptan descargas e iconos
+	API  string
 	CDN  string
 	http *http.Client
 }
@@ -44,7 +39,6 @@ func New() *Client {
 	return &Client{API: defaultAPI, CDN: defaultCDN, http: &http.Client{Timeout: 15 * time.Second}}
 }
 
-// Hit es un resultado de la busqueda
 type Hit struct {
 	ID          string `json:"project_id"`
 	Slug        string `json:"slug"`
@@ -55,7 +49,6 @@ type Hit struct {
 	Downloads   int64  `json:"downloads"`
 }
 
-// Page es la pagina del plugin para abrir en el navegador
 func (h Hit) Page() string {
 	return "https://modrinth.com/plugin/" + url.PathEscape(h.Slug)
 }
@@ -70,7 +63,6 @@ type Project struct {
 	Title string `json:"title"`
 }
 
-// File es un archivo de una version
 type File struct {
 	URL     string `json:"url"`
 	Name    string `json:"filename"`
@@ -81,8 +73,6 @@ type File struct {
 	} `json:"hashes"`
 }
 
-// Dependency es algo que usa una version. Project puede venir vacio si no esta
-// en Modrinth
 type Dependency struct {
 	Project string `json:"project_id"`
 	File    string `json:"file_name"`
@@ -90,23 +80,20 @@ type Dependency struct {
 }
 
 type Version struct {
-	ID      string    `json:"id"`
-	Project string    `json:"project_id"`
-	Name    string    `json:"version_number"`
-	Created time.Time `json:"date_published"`
-	// release, beta o alpha
+	ID           string       `json:"id"`
+	Project      string       `json:"project_id"`
+	Name         string       `json:"version_number"`
+	Created      time.Time    `json:"date_published"`
 	Channel      string       `json:"version_type"`
 	MCVersions   []string     `json:"game_versions"`
 	Files        []File       `json:"files"`
 	Dependencies []Dependency `json:"dependencies"`
 }
 
-// Supports dice si declara funcionar en esa version de Minecraft
 func (v Version) Supports(mcVersion string) bool {
 	return slices.Contains(v.MCVersions, mcVersion)
 }
 
-// Jar es el plugin, sin los archivos de mas que pueda traer la version
 func (v Version) Jar() (File, bool) {
 	isJar := func(file File) bool { return strings.EqualFold(path.Ext(file.Name), ".jar") }
 	index := slices.IndexFunc(v.Files, func(file File) bool { return file.Primary && isJar(file) })
@@ -144,8 +131,6 @@ func list(values ...string) string {
 	return string(data)
 }
 
-// Search busca plugins para una version de Minecraft. sin texto, del mas
-// descargado al menos. deja afuera los que solo sirven en el cliente
 func (c *Client) Search(text, mcVersion string, offset int) (Results, error) {
 	loaders := make([]string, len(pluginLoaders))
 	for i, loader := range pluginLoaders {
@@ -167,20 +152,16 @@ func (c *Client) Search(text, mcVersion string, offset int) (Results, error) {
 	return results, c.get("/search", query, &results)
 }
 
-// Project trae un proyecto por su ID
 func (c *Client) Project(id string) (Project, error) {
 	var project Project
 	return project, c.get("/project/"+url.PathEscape(id), nil, &project)
 }
 
-// Projects trae varios de una vez
 func (c *Client) Projects(ids []string) ([]Project, error) {
 	var projects []Project
 	return projects, c.get("/projects", url.Values{"ids": {list(ids...)}}, &projects)
 }
 
-// Versions lista todas las versiones que son plugins, de la mas nueva a la mas
-// vieja. con mcVersion, solo las que la declaran
 func (c *Client) Versions(id, mcVersion string) ([]Version, error) {
 	query := url.Values{"loaders": {list(pluginLoaders...)}, "include_changelog": {"false"}}
 	if mcVersion != "" {
@@ -190,14 +171,11 @@ func (c *Client) Versions(id, mcVersion string) ([]Version, error) {
 	return versions, c.get("/project/"+url.PathEscape(id)+"/version", query, &versions)
 }
 
-// Version trae una version por su ID
 func (c *Client) Version(id string) (Version, error) {
 	var version Version
 	return version, c.get("/version/"+url.PathEscape(id), nil, &version)
 }
 
-// Latest elige la version para una version de Minecraft: la estable mas nueva,
-// o la mas nueva que haya si ninguna es estable. ok es falso si no hay ninguna
 func (c *Client) Latest(id, mcVersion string) (version Version, ok bool, err error) {
 	versions, err := c.Versions(id, mcVersion)
 	if err != nil || len(versions) == 0 {
@@ -207,7 +185,6 @@ func (c *Client) Latest(id, mcVersion string) (version Version, ok bool, err err
 	return versions[max(0, stable)], true, nil
 }
 
-// Fetch baja un archivo y comprueba que sea el que publico Modrinth
 func (c *Client) Fetch(file File, destination string) error {
 	if !strings.HasPrefix(file.URL, c.CDN) || file.Hashes.SHA512 == "" {
 		return i18n.Errorf("Modrinth devolvió una descarga que no se puede verificar: %s", file.URL)

@@ -18,7 +18,6 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// taskNeeds es lo que hay que poder hacer a mano para programarlo
 var taskNeeds = map[schedule.Action]permission{
 	schedule.ActionBackup:  permBackups,
 	schedule.ActionRestart: permRestart,
@@ -31,28 +30,25 @@ const (
 	taskTick = 2 * time.Second
 	// si la maquina estuvo suspendida, una de las 4:00 no corre a las 9:00
 	taskLateness = 10 * time.Minute
-	// cuanto espera una tarea a que termine otra cosa, como una copia larga
 	taskPatience = 30 * time.Minute
 )
 
-// taskRunner hace lo programado cuando llega la hora. las tareas se leen del
-// disco en cada vuelta: solo se acuerda de cuando le toca a cada una
+// las tareas se leen del disco en cada vuelta: solo se acuerda de cuando le toca
+// a cada una
 type taskRunner struct {
 	s        *Server
 	patience time.Duration
 
 	mu      sync.Mutex
 	pending map[taskKey]*pendingTask
-	// las de una misma instancia van de a una
-	turns map[string]*sync.Mutex
+	turns   map[string]*sync.Mutex
 }
 
 type taskKey struct{ instance, id string }
 
 type pendingTask struct {
-	task schedule.Task
-	due  time.Time
-	// el ultimo aviso que se dio en el chat, por cuanto faltaba
+	task    schedule.Task
+	due     time.Time
 	warned  time.Duration
 	running bool
 }
@@ -61,7 +57,6 @@ func newTaskRunner(s *Server) *taskRunner {
 	return &taskRunner{s: s, patience: taskPatience, pending: map[taskKey]*pendingTask{}, turns: map[string]*sync.Mutex{}}
 }
 
-// RunTasks hace lo programado de todas las instancias hasta que se cancele
 func (s *Server) RunTasks(ctx context.Context) {
 	ticker := time.NewTicker(taskTick)
 	defer ticker.Stop()
@@ -75,7 +70,6 @@ func (s *Server) RunTasks(ctx context.Context) {
 	}
 }
 
-// firstDue es cuando corre. una atrasada va enseguida, pero antes avisa
 func firstDue(task schedule.Task, now time.Time) time.Time {
 	due := task.Next(now)
 	if soonest := now.Add(time.Duration(task.Warn) * time.Minute); task.Every > 0 && due.Before(soonest) {
@@ -131,8 +125,6 @@ func (t *taskRunner) tick(ctx context.Context, now time.Time) {
 	}
 }
 
-// warn avisa en el chat cuanto falta: con la anticipacion elegida, un minuto
-// antes y diez segundos antes
 func (t *taskRunner) warn(name string, next *pendingTask, now time.Time) {
 	left := next.due.Sub(now)
 	ahead := time.Duration(next.task.Warn) * time.Minute
@@ -153,8 +145,6 @@ func (t *taskRunner) warn(name string, next *pendingTask, now time.Time) {
 	_ = t.s.servers.Send(name, "say "+warning(next.task, left))
 }
 
-// warning es el aviso para el chat. en uno propio, {tiempo} o {time} se cambia
-// por lo que falta
 func warning(task schedule.Task, left time.Duration) string {
 	unit, count := "seconds", int(left.Round(time.Second)/time.Second)
 	if left > 90*time.Second {
@@ -169,7 +159,6 @@ func warning(task schedule.Task, left time.Duration) string {
 	return i18n.T(task.Language, "task."+string(task.Action)+"_in", i18n.Params{"time": remaining})
 }
 
-// run hace una tarea y anota como le fue
 func (t *taskRunner) run(ctx context.Context, key taskKey, task schedule.Task, due time.Time) {
 	t.mu.Lock()
 	turn := t.turns[key.instance]
@@ -193,7 +182,6 @@ func (t *taskRunner) run(ctx context.Context, key taskKey, task schedule.Task, d
 		_, _ = schedule.Update(instance.Dir(key.instance), func(plan *schedule.Plan) error {
 			current := plan.Find(key.id)
 			if current == nil {
-				// la borraron mientras corria
 				return os.ErrNotExist
 			}
 			current.Last = &result
@@ -215,7 +203,6 @@ func (t *taskRunner) run(ctx context.Context, key taskKey, task schedule.Task, d
 	next.due = firstDue(task, now)
 }
 
-// perform hace lo de la tarea. sin estado es que ya no habia que hacerla
 func (t *taskRunner) perform(ctx context.Context, name string, task schedule.Task) (schedule.State, error) {
 	s := t.s
 	for deadline := time.Now().Add(t.patience); ; {
@@ -295,7 +282,6 @@ func (t *taskRunner) backup(name string, task schedule.Task, live bool) (schedul
 	return schedule.StateDone, nil
 }
 
-// next es cuando corre una tarea, o la hora cero si esta apagada
 func (t *taskRunner) next(name string, task schedule.Task) time.Time {
 	if !task.Enabled {
 		return time.Time{}
@@ -318,7 +304,6 @@ func (t *taskRunner) nextBackup(name string, plan schedule.Plan) time.Time {
 	return soonest
 }
 
-// taskView es una tarea como la ve el panel
 type taskView struct {
 	schedule.Task
 	Next time.Time `json:"next,omitzero"`
@@ -348,7 +333,6 @@ func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
 	s.respondTasks(w, summary.Name, plan)
 }
 
-// changeTasks cambia las tareas de la instancia de la request
 func (s *Server) changeTasks(w http.ResponseWriter, r *http.Request, change func(*schedule.Plan) error) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -370,8 +354,6 @@ func canSchedule(r *http.Request, action schedule.Action) error {
 	return nil
 }
 
-// readTask lee la tarea que manda el panel. los datos que lleva el programa los
-// pone quien la guarda
 func readTask(w http.ResponseWriter, r *http.Request) (schedule.Task, error) {
 	var body struct {
 		Action  schedule.Action `json:"action"`

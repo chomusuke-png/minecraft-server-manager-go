@@ -25,7 +25,6 @@ var resticSHA256 = map[string]string{
 	"linux_arm64.bz2":   "1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef",
 }
 
-// BinaryName es como se llama restic en este sistema
 func BinaryName() string {
 	if runtime.GOOS == "windows" {
 		return "restic.exe"
@@ -36,7 +35,6 @@ func BinaryName() string {
 // una descarga a la vez, aunque la pidan varias instancias
 var installing sync.Mutex
 
-// Install baja restic de su pagina de GitHub, si todavia no esta en path
 func Install(path string) error {
 	installing.Lock()
 	defer installing.Unlock()

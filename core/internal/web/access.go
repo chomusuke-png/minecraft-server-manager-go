@@ -8,19 +8,14 @@ import (
 	"minecraft-manager/internal/i18n"
 )
 
-// permission es algo que un usuario puede hacer sobre una instancia. los
-// administradores los tienen todos en todas
 type permission string
 
 const (
-	// permView lo da cualquier rol: ver que la instancia existe, si esta
-	// encendida y su direccion. no se elige
 	permView permission = "instance.view"
 
-	permStart   permission = "server.start"
-	permStop    permission = "server.stop"
-	permRestart permission = "server.restart"
-	// permStats son los jugadores, el consumo y los eventos
+	permStart       permission = "server.start"
+	permStop        permission = "server.stop"
+	permRestart     permission = "server.restart"
 	permStats       permission = "stats.view"
 	permConsoleRead permission = "console.read"
 	permConsoleSend permission = "console.send"
@@ -39,23 +34,18 @@ const (
 	// permEditFiles permite dejar un plugin, asi que tambien corre codigo
 	permEditFiles permission = "files.manage"
 	permBackups   permission = "backups.create"
-	// permRestore tambien borra copias
-	permRestore permission = "backups.manage"
-	// permTasks deja programar solo lo que ya puede hacer a mano
-	permTasks  permission = "tasks.manage"
-	permDelete permission = "instance.delete"
+	permRestore   permission = "backups.manage"
+	permTasks     permission = "tasks.manage"
+	permDelete    permission = "instance.delete"
 )
 
-// permissionInfo es un permiso como se ofrece al armar un rol
 type permissionInfo struct {
 	ID permission `json:"id"`
 	// sin este otro no se podria usar, asi que viene incluido
 	Requires permission `json:"requires,omitempty"`
-	// equivale a darle el control de esta maquina
-	RunsCode bool `json:"runsCode,omitempty"`
+	RunsCode bool       `json:"runsCode,omitempty"`
 }
 
-// grantable son los permisos que puede llevar un rol, en el orden del panel
 var grantable = []permissionInfo{
 	{ID: permStart},
 	{ID: permStop},
@@ -77,7 +67,6 @@ var grantable = []permissionInfo{
 	{ID: permDelete},
 }
 
-// allPermissions es lo que tiene un administrador
 var allPermissions = withView(grantable)
 
 func withView(infos []permissionInfo) []permission {
@@ -88,7 +77,6 @@ func withView(infos []permissionInfo) []permission {
 	return all
 }
 
-// identity es quien hace la request, con los permisos que tenia al empezarla
 type identity struct {
 	username   string
 	admin      bool
@@ -96,7 +84,6 @@ type identity struct {
 	instances  map[string][]permission
 }
 
-// permissions son los permisos sobre una instancia, vacio si no tiene acceso
 func (id identity) permissions(instance string) []permission {
 	if id.admin {
 		return allPermissions
@@ -110,16 +97,13 @@ func (id identity) can(instance string, wanted permission) bool {
 
 type identityKey struct{}
 
-// who es el usuario de una request que ya paso por access
 func who(r *http.Request) identity {
 	id, _ := r.Context().Value(identityKey{}).(identity)
 	return id
 }
 
-// access dice quien puede usar una ruta
 type access struct {
-	level accessLevel
-	// solo con accessInstance: lo que hay que poder hacer en {name}
+	level      accessLevel
 	permission permission
 }
 
@@ -127,7 +111,6 @@ type accessLevel int
 
 const (
 	accessPublic accessLevel = iota
-	// accessSelf es la cuenta propia: sirve aunque falte cambiar la contraseña
 	accessSelf
 	accessUser
 	accessInstance
@@ -145,7 +128,6 @@ func on(wanted permission) access {
 	return access{level: accessInstance, permission: wanted}
 }
 
-// guard revisa la sesion y los permisos antes de pasarle la request al handler
 func (s *Server) guard(rule access, next http.HandlerFunc) http.HandlerFunc {
 	if rule.level == accessPublic {
 		return next

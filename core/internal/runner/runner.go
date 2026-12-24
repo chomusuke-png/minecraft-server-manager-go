@@ -105,7 +105,7 @@ func forwardStdin(lines chan<- string) {
 
 // resolveJava elige el runtime de la instancia y avisa si no coincide con lo que
 // pide la versión, para que un UnsupportedClassVersionError crudo no sea la
-// primera pista. El bool es true solo si se pudo comprobar que no cumple.
+// primera pista
 func (r *Runner) resolveJava(meta *instance.InstanceMeta) (string, bool) {
 	javaPath := r.cfg.JavaPath
 	if meta.JavaPath != "" {
@@ -133,10 +133,8 @@ func (r *Runner) resolveJava(meta *instance.InstanceMeta) (string, bool) {
 	return javaPath, false
 }
 
-// fixMismatchedJava ofrece conseguir un runtime compatible antes de arrancar,
-// cuando ya se sabe que el actual no cumple, en vez de esperar a que el servidor
-// se caiga. Si dice que no o cancela se arranca igual con el que tiene, por si
-// sabe que le sirve. Devuelve true si cambio el runtime
+// Si dice que no o cancela se arranca igual con el que tiene, por si sabe que le
+// sirve
 func (r *Runner) fixMismatchedJava(instanceDir string, meta *instance.InstanceMeta, stdinLines <-chan string) bool {
 	if !askYesNo(askFromStdinLines(stdinLines), "[?] ¿Conseguir uno compatible antes de arrancar?") {
 		logx.Info("Se arranca con el Java actual.")
@@ -150,7 +148,7 @@ func (r *Runner) fixMismatchedJava(instanceDir string, meta *instance.InstanceMe
 }
 
 // askYesNo es prompt.YesNo sobre un AskLine, porque el runner ya le cedio
-// os.Stdin a forwardStdin. Sin respuesta se asume que no
+// os.Stdin a forwardStdin
 func askYesNo(ask java.AskLine, question string) bool {
 	for {
 		answer, ok := ask(i18n.Translate(question) + " (y/n): ")
@@ -167,9 +165,6 @@ func askYesNo(ask java.AskLine, question string) bool {
 	}
 }
 
-// offerJavaFix ofrece conseguir el runtime correcto cuando el arranque falló por
-// una incompatibilidad de Java, y persiste la elección. Devuelve true si algo
-// cambió y vale la pena reintentar ya, sin esperar los 10 segundos.
 func (r *Runner) offerJavaFix(instanceDir string, meta *instance.InstanceMeta, javaPath string, sawMismatch bool, stdinLines <-chan string) bool {
 	requirement := javaRequirement(meta)
 	if requirement.Min == 0 {
@@ -191,10 +186,9 @@ func (r *Runner) offerJavaFix(instanceDir string, meta *instance.InstanceMeta, j
 	return r.repairJava(instanceDir, meta, requirement, stdinLines)
 }
 
-// replaceMissingJava ofrece otro runtime cuando la ruta configurada ya no
-// existe, antes de arrancar: pasa cuando el JDK se actualiza solo y cambia de
-// carpeta, o cuando se movio la carpeta del programa. Devuelve false si no hay
-// con que arrancar
+// replaceMissingJava ofrece otro runtime cuando la ruta configurada ya no existe,
+// antes de arrancar: pasa cuando el JDK se actualiza solo y cambia de carpeta, o
+// cuando se movio la carpeta del programa
 func (r *Runner) replaceMissingJava(instanceDir string, meta *instance.InstanceMeta, javaPath string, stdinLines <-chan string) bool {
 	logx.Warn("No se encuentra el Java configurado: '%s'.", javaPath)
 	logx.Detail("Puede que se haya actualizado a otra carpeta o que se haya movido el programa.")
@@ -215,7 +209,6 @@ func (r *Runner) replaceMissingJava(instanceDir string, meta *instance.InstanceM
 	return r.repairJava(instanceDir, meta, requirement, stdinLines)
 }
 
-// repairJava consigue un runtime que cumpla y lo guarda en instance.json
 func (r *Runner) repairJava(instanceDir string, meta *instance.InstanceMeta, requirement java.Requirement, stdinLines <-chan string) bool {
 	resolved, err := java.Repair(askFromStdinLines(stdinLines), requirement)
 	if err != nil {
@@ -230,9 +223,8 @@ func (r *Runner) repairJava(instanceDir string, meta *instance.InstanceMeta, req
 	return true
 }
 
-// askFromStdinLines lee del canal que alimenta forwardStdin. Es seguro usarlo
-// antes de arrancar el servidor o después de que terminó, porque ahí nadie más
-// está consumiendo el canal.
+// Es seguro usarlo antes de arrancar el servidor o después de que terminó, porque
+// ahí nadie más está consumiendo el canal
 func askFromStdinLines(lines <-chan string) java.AskLine {
 	return func(promptText string) (string, bool) {
 		fmt.Print(i18n.Translate(promptText))

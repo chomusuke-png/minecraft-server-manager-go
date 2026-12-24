@@ -20,8 +20,6 @@ var (
 	hatColor  = color.NRGBA{10, 20, 30, 255}
 )
 
-// skin tiene la cara de un color y, encima, un sombrero que tapa la primera
-// fila. con full el sombrero tapa todo
 func skin(height int, full bool) []byte {
 	img := image.NewNRGBA(image.Rect(0, 0, 64, height))
 	for y := range 8 {
@@ -53,7 +51,6 @@ func fakeMojang(t *testing.T, texture []byte) (*Client, *atomic.Int32) {
 		}
 	})
 	mux.HandleFunc("GET /profile/abc", func(w http.ResponseWriter, _ *http.Request) {
-		// la direccion no se usa: solo el nombre del final
 		value := base64.StdEncoding.EncodeToString([]byte(`{"textures": {"SKIN": {"url": "http://otro.sitio/texture/abc123"}}}`))
 		w.Write([]byte(`{"properties": [{"name": "textures", "value": "` + value + `"}]}`))
 	})
@@ -89,7 +86,6 @@ func TestHead(t *testing.T) {
 		if at(0) != each.top || at(5) != skinColor {
 			t.Errorf("%s: got %v %v", name, at(0), at(5))
 		}
-		// los nombres no distinguen mayusculas, y no se vuelve a preguntar
 		if _, err := client.Head("", "steve"); err != nil || asked.Load() != 1 {
 			t.Errorf("%s: %v, %d consultas", name, err, asked.Load())
 		}
@@ -133,7 +129,6 @@ func TestPlayersWithoutHead(t *testing.T) {
 	if _, err := client.Head("", "Roto"); err == nil || err == ErrNoHead {
 		t.Errorf("got %v", err)
 	}
-	// una imagen que no es una skin
 	broken, _ := fakeMojang(t, []byte("no es un png"))
 	if _, err := broken.Head("", "Steve"); err == nil {
 		t.Error("deberia fallar")
@@ -156,7 +151,6 @@ func skinFile(texture string) string {
 	return `{"value": "` + value + `", "signature": "x"}`
 }
 
-// los archivos son como los que escribe SkinsRestorer 15.12.7
 func TestRestoredSkin(t *testing.T) {
 	dir := t.TempDir()
 	const plugin = "plugins/SkinsRestorer/"
@@ -172,7 +166,6 @@ func TestRestoredSkin(t *testing.T) {
 	player("11111111-0000-4000-8000-000000000004", `null`)
 	player("11111111-0000-4000-8000-000000000005", `{"identifier": "../../../secreto", "type": "CUSTOM"}`)
 	write(t, dir, "secreto.customskin", skinFile("bad0"))
-	// sin cuenta premium, y todavia no esta en ninguna lista
 	player(offlineID("Pirata"), `{"identifier": "mi_skin", "type": "CUSTOM"}`)
 
 	for name, want := range map[string]string{
@@ -186,7 +179,6 @@ func TestRestoredSkin(t *testing.T) {
 		t.Errorf("sin el plugin: got %q", got)
 	}
 
-	// se usa esa en vez de la de la cuenta, tambien para uno de Bedrock
 	client, asked := fakeMojang(t, skin(64, false))
 	client.Textures = strings.TrimSuffix(client.Textures, "texture/") + "restored/"
 	if _, err := client.Head(dir, ".Bedrock"); err != nil || asked.Load() != 0 {
@@ -195,7 +187,6 @@ func TestRestoredSkin(t *testing.T) {
 }
 
 func TestOfflineID(t *testing.T) {
-	// el que calcula Java con UUID.nameUUIDFromBytes
 	if got := offlineID("Notch"); got != "b50ad385-829d-3141-a216-7e7d7539ba7f" {
 		t.Errorf("got %s", got)
 	}

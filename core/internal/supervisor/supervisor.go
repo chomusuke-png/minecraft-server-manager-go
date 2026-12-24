@@ -1,7 +1,5 @@
-// el paquete supervisor mantiene vivos varios servidores a la vez dentro del
-// mismo proceso: los arranca, les manda comandos, guarda su consola, los
-// reinicia si se caen y avisa de todo con eventos. no pregunta nada: lo que
-// necesita decidir una persona vuelve como error con codigo
+// no pregunta nada: lo que necesita decidir una persona vuelve como error con
+// codigo
 package supervisor
 
 import (
@@ -38,11 +36,9 @@ const (
 	StateRunning    State = "running"
 	StateStopping   State = "stopping"
 	StateRestarting State = "restarting"
-	// se cayo y no se va a reiniciar solo
-	StateCrashed State = "crashed"
+	StateCrashed    State = "crashed"
 )
 
-// Event es algo que paso en un servidor, con codigo para traducirlo
 type Event struct {
 	Time     time.Time   `json:"time"`
 	Instance string      `json:"instance"`
@@ -50,20 +46,18 @@ type Event struct {
 	Params   i18n.Params `json:"params,omitempty"`
 }
 
-// Message es el evento como texto, en un idioma
 func (e Event) Message(language string) string {
 	return i18n.T(language, e.Code, e.Params)
 }
 
-// Line es una linea de la consola del servidor. Seq crece de a uno por
-// servidor, para pedir solo lo que falta despues de reconectar
+// Seq crece de a uno por servidor, para pedir solo lo que falta despues de
+// reconectar
 type Line struct {
 	Seq  uint64    `json:"seq"`
 	Time time.Time `json:"time"`
 	Text string    `json:"text"`
 }
 
-// Notice es lo que reciben los suscriptores: un evento o una linea de consola
 type Notice struct {
 	Instance string
 	Event    *Event
@@ -72,32 +66,24 @@ type Notice struct {
 
 type TunnelStatus struct {
 	Provider string `json:"provider"`
-	// vacio si el tunel no esta activo o si la direccion la maneja el
-	// proveedor, como en Playit
-	Address string `json:"address,omitempty"`
+	Address  string `json:"address,omitempty"`
 }
 
-// Status es la foto de un servidor en un momento
 type Status struct {
-	Name      string       `json:"name"`
-	State     State        `json:"state"`
-	PID       int          `json:"pid,omitempty"`
-	StartedAt time.Time    `json:"started_at,omitzero"`
-	Restarts  int          `json:"restarts"`
-	Port      int          `json:"port,omitempty"`
-	Tunnel    TunnelStatus `json:"tunnel"`
-	// los conectados, en el orden en que entraron
-	Players    []string `json:"players"`
-	MaxPlayers int      `json:"max_players,omitempty"`
-	// lo que usa el proceso de Java, medido cada statsEvery. 0 si no corre o
-	// el sistema no deja medirlo
-	MemoryBytes uint64  `json:"memory_bytes,omitempty"`
-	CPUPercent  float64 `json:"cpu_percent"`
-	// la ultima caida, hasta que alguien lo vuelva a iniciar a mano
-	Crash *Crash `json:"crash,omitempty"`
+	Name        string       `json:"name"`
+	State       State        `json:"state"`
+	PID         int          `json:"pid,omitempty"`
+	StartedAt   time.Time    `json:"started_at,omitzero"`
+	Restarts    int          `json:"restarts"`
+	Port        int          `json:"port,omitempty"`
+	Tunnel      TunnelStatus `json:"tunnel"`
+	Players     []string     `json:"players"`
+	MaxPlayers  int          `json:"max_players,omitempty"`
+	MemoryBytes uint64       `json:"memory_bytes,omitempty"`
+	CPUPercent  float64      `json:"cpu_percent"`
+	Crash       *Crash       `json:"crash,omitempty"`
 }
 
-// StartOptions cambia las comprobaciones antes de arrancar
 type StartOptions struct {
 	// arrancar aunque el java no cumpla lo que pide la version, como deja hacer
 	// el CLI para quien sabe que igual le sirve
@@ -125,7 +111,6 @@ type Supervisor struct {
 	playitMu    sync.Mutex
 	playitUsers int
 
-	// todo lo que sigue se reemplaza en los tests
 	command      func(dir, javaPath string, args []string) *exec.Cmd
 	readStats    func(pid int) (procstats.Sample, error)
 	statsEvery   time.Duration
@@ -158,12 +143,9 @@ type server struct {
 	stopRequested bool
 	crashes       []time.Time
 	crash         *Crash
-	// si el aviso tambien quedo en el disco
-	crashSaved bool
-	// se cierra al pedir detenerlo, para cortar la espera antes de reiniciar
-	wake chan struct{}
-	// se cierra cuando termina todo, tunel incluido
-	done chan struct{}
+	crashSaved    bool
+	wake          chan struct{}
+	done          chan struct{}
 
 	logs   []Line
 	seq    uint64
@@ -203,9 +185,8 @@ func javaCommand(dir, javaPath string, args []string) *exec.Cmd {
 	return cmd
 }
 
-// consoleArgs hacen que la consola hable en UTF-8. sin ellos Java usa en Windows
-// la codificacion del sistema, y las tildes llegan rotas. hasta Java 18 la
-// propiedad de la salida empezaba con sun
+// sin ellos Java usa en Windows la codificacion del sistema, y las tildes llegan
+// rotas. hasta Java 18 la propiedad de la salida empezaba con sun
 var consoleArgs = []string{
 	"-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dstdin.encoding=UTF-8",
 	"-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8",
@@ -219,9 +200,6 @@ type plan struct {
 	tunnel   string
 }
 
-// Start revisa que la instancia se pueda arrancar y la arranca en segundo
-// plano. lo que impide arrancar vuelve como *i18n.Error; lo que pase despues
-// llega como evento
 func (s *Supervisor) Start(name string, opts StartOptions) error {
 	summary, err := instance.Get(name)
 	if err != nil {
@@ -284,8 +262,6 @@ func (s *Supervisor) Start(name string, opts StartOptions) error {
 	return nil
 }
 
-// check es lo que el CLI pregunta antes de arrancar, pero acá cada problema
-// vuelve como error para que lo resuelva quien llamo
 func (s *Supervisor) check(summary instance.Summary, opts StartOptions) (plan, error) {
 	name := summary.Name
 	cfg := s.store.Get()
@@ -336,7 +312,6 @@ func (s *Supervisor) run(srv *server, p plan, instanceLock *lock.Lock) {
 	done, wake := srv.done, srv.wake
 	s.mu.Unlock()
 	defer close(done)
-	// se suelta despues del tunel y antes de avisar que termino del todo
 	defer instanceLock.Release()
 
 	s.prepare(s, srv.name, srv.dir, p.meta)
@@ -430,12 +405,9 @@ type runResult struct {
 	exitErr      error
 	exitCode     int
 	javaMismatch bool
-	// si llego a terminar de cargar
-	ready bool
-	// el informe de caida que dejo, si dejo uno
-	report string
-	// la ultima linea de consola de antes de este intento
-	firstLine uint64
+	ready        bool
+	report       string
+	firstLine    uint64
 }
 
 // la linea con que Minecraft avisa que termino de cargar, igual en vanilla,
@@ -542,9 +514,7 @@ func (s *Supervisor) readOutput(srv *server, reader io.Reader, modKeys []string)
 	_, _ = io.Copy(io.Discard, reader)
 }
 
-// las lineas con que Minecraft avisa que alguien entro o salio, en vanilla,
-// Paper, Fabric y Forge: "[12:00:00 INFO]: Steve joined the game". los nombres
-// con punto son los de Bedrock que entran por Geyser
+// los nombres con punto son los de Bedrock que entran por Geyser
 var playerLine = regexp.MustCompile(`\]: \.?([A-Za-z0-9_.]{1,20}) (joined|left) the game$`)
 
 func (s *Supervisor) trackPlayers(srv *server, text string) {
@@ -571,7 +541,6 @@ func (s *Supervisor) trackPlayers(srv *server, text string) {
 	s.emit(srv.name, code, i18n.Params{"player": name})
 }
 
-// watchStats mide la CPU y la memoria del proceso hasta que termina
 func (s *Supervisor) watchStats(srv *server, pid int, exited <-chan struct{}) {
 	previous, err := s.readStats(pid)
 	if err != nil {
@@ -643,8 +612,6 @@ func (s *Supervisor) finish(srv *server, state State, code string, params i18n.P
 	s.emit(srv.name, code, params)
 }
 
-// Stop pide un apagado prolijo: manda "stop" para que guarde el mundo, y si no
-// termina a tiempo lo cierra a la fuerza. no espera, para eso esta Wait
 func (s *Supervisor) Stop(name string) error {
 	s.mu.Lock()
 	srv := s.servers[name]
@@ -690,16 +657,13 @@ func (s *Supervisor) Stop(name string) error {
 	return nil
 }
 
-// sendStop manda "stop" y cierra la entrada. Paper guarda el mundo pero no
-// termina mientras su consola siga esperando lineas: sin el EOF el proceso
-// queda vivo hasta que lo mata el timeout
+// Paper guarda el mundo pero no termina mientras su consola siga esperando
+// lineas: sin el EOF el proceso queda vivo hasta que lo mata el timeout
 func sendStop(stdin io.WriteCloser) {
 	_, _ = io.WriteString(stdin, "stop\n")
 	_ = stdin.Close()
 }
 
-// Wait devuelve un canal que se cierra cuando el servidor termino del todo.
-// si no esta corriendo ya viene cerrado
 func (s *Supervisor) Wait(name string) <-chan struct{} {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -711,8 +675,6 @@ func (s *Supervisor) Wait(name string) <-chan struct{} {
 	return closed
 }
 
-// Restart detiene el servidor si esta corriendo, espera a que termine y lo
-// vuelve a arrancar
 func (s *Supervisor) Restart(name string, opts StartOptions) error {
 	if err := s.Stop(name); err != nil {
 		var translatable *i18n.Error
@@ -724,7 +686,6 @@ func (s *Supervisor) Restart(name string, opts StartOptions) error {
 	return s.Start(name, opts)
 }
 
-// StopAll detiene todos los servidores y espera a que terminen, hasta timeout
 func (s *Supervisor) StopAll(timeout time.Duration) {
 	s.mu.Lock()
 	var names []string
@@ -748,7 +709,6 @@ func (s *Supervisor) StopAll(timeout time.Duration) {
 	}
 }
 
-// Send escribe un comando en la consola del servidor, como si se tipeara ahi
 func (s *Supervisor) Send(name, command string) error {
 	command = strings.TrimSpace(command)
 	if command == "" || strings.ContainsAny(command, "\r\n") {
@@ -777,7 +737,6 @@ func (s *Supervisor) Send(name, command string) error {
 	return err
 }
 
-// Status es el estado de un servidor. uno que nunca se arranco esta detenido
 func (s *Supervisor) Status(name string) Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -801,7 +760,6 @@ func (s *Supervisor) Status(name string) Status {
 	return status
 }
 
-// Statuses son los estados de todos los servidores que se arrancaron alguna vez
 func (s *Supervisor) Statuses() []Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -832,7 +790,6 @@ func (srv *server) status() Status {
 	return status
 }
 
-// Logs son las lineas de consola con Seq mayor a after, las mas viejas primero
 func (s *Supervisor) Logs(name string, after uint64) []Line {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -849,7 +806,6 @@ func (s *Supervisor) Logs(name string, after uint64) []Line {
 	return lines
 }
 
-// Events son los ultimos eventos de un servidor, los mas viejos primero
 func (s *Supervisor) Events(name string) []Event {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -860,9 +816,8 @@ func (s *Supervisor) Events(name string) []Event {
 	return append([]Event(nil), srv.events...)
 }
 
-// Subscribe recibe todos los eventos y lineas de consola de todos los
-// servidores. si quien escucha no da abasto se le saltan avisos en vez de
-// trabar a los servidores. cancel deja de escuchar y cierra el canal
+// si quien escucha no da abasto se le saltan avisos en vez de trabar a los
+// servidores
 func (s *Supervisor) Subscribe() (notices <-chan Notice, cancel func()) {
 	ch := make(chan Notice, subscriberSize)
 

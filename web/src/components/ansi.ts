@@ -16,7 +16,6 @@ export interface AnsiPiece {
 }
 
 interface State {
-  // un numero es uno de los 8 colores, que cambian con el brillo
   color?: number | string
   strong?: boolean
   dim?: boolean
@@ -27,7 +26,6 @@ interface State {
 
 const hex = (...parts: number[]) => '#' + parts.map((part) => Math.min(255, part || 0).toString(16).padStart(2, '0')).join('')
 
-// la paleta de 256: 16 fijos, un cubo de 6x6x6 y una escala de grises
 function indexed(index: number): string {
   if (index < 8) return normal[index]
   if (index < 16) return bright[index - 8]
@@ -77,8 +75,6 @@ function styleOf(state: State): CSSProperties | undefined {
   return Object.keys(style).length > 0 ? style : undefined
 }
 
-// parseAnsi separa una linea en trozos con su estilo. lo que no es de color se
-// descarta
 export function parseAnsi(text: string): AnsiPiece[] {
   const pieces: AnsiPiece[] = []
   let state: State = {}

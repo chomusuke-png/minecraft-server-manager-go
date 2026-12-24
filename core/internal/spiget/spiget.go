@@ -1,6 +1,5 @@
-// Package spiget busca y descarga plugins de SpigotMC. ese sitio no deja que
-// los programas busquen ni descarguen, asi que se usa Spiget, una copia publica
-// que mantiene la comunidad
+// SpigotMC no deja que los programas busquen ni descarguen, asi que se usa
+// Spiget, una copia publica que mantiene la comunidad
 package spiget
 
 import (
@@ -21,9 +20,7 @@ import (
 const (
 	defaultAPI = "https://api.spiget.org/v2"
 	defaultCDN = "https://cdn.spiget.org/file/spiget-resources/"
-	// PageSize es cuantos resultados trae cada busqueda, antes de descartar los
-	// que no sirven
-	PageSize = 20
+	PageSize   = 20
 
 	maxIconBytes = 64 << 10
 )
@@ -43,15 +40,13 @@ func New() *Client {
 }
 
 type Resource struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-	Tag  string `json:"tag"`
-	// las versiones de Minecraft que declara el autor
-	Tested []string `json:"testedVersions"`
-	// se baja del sitio de su autor
-	External  bool  `json:"external"`
-	Premium   bool  `json:"premium"`
-	Downloads int64 `json:"downloads"`
+	ID        int      `json:"id"`
+	Name      string   `json:"name"`
+	Tag       string   `json:"tag"`
+	Tested    []string `json:"testedVersions"`
+	External  bool     `json:"external"`
+	Premium   bool     `json:"premium"`
+	Downloads int64    `json:"downloads"`
 	File      struct {
 		Type string `json:"type"`
 	} `json:"file"`
@@ -61,13 +56,11 @@ type Resource struct {
 	Icon struct {
 		Data string `json:"data"`
 	} `json:"icon"`
-	// la ultima
 	Version struct {
 		ID int `json:"id"`
 	} `json:"version"`
 }
 
-// Version es una version publicada en SpigotMC
 type Version struct {
 	ID       int    `json:"id"`
 	Name     string `json:"name"`
@@ -76,18 +69,15 @@ type Version struct {
 
 const fields = "id,name,tag,testedVersions,external,premium,downloads,file,category,icon,version"
 
-// Page es la pagina del plugin para abrir en el navegador
 func (r Resource) Page() string {
 	return "https://www.spigotmc.org/resources/" + strconv.Itoa(r.ID) + "/"
 }
 
-// VersionURL baja una version desde el navegador. SpigotMC no deja que lo haga
-// un programa, y Spiget solo guarda la ultima
+// SpigotMC no deja que lo haga un programa, y Spiget solo guarda la ultima
 func (r Resource) VersionURL(id int) string {
 	return r.Page() + "download?version=" + strconv.Itoa(id)
 }
 
-// IconURL es el icono incrustado, o vacio si no tiene
 func (r Resource) IconURL() string {
 	data, err := base64.StdEncoding.DecodeString(r.Icon.Data)
 	if err != nil || len(data) == 0 || len(data) > maxIconBytes {
@@ -100,8 +90,7 @@ func (r Resource) IconURL() string {
 	return "data:" + kind + ";base64," + r.Icon.Data
 }
 
-// Supports dice si declara funcionar en esa version de Minecraft. SpigotMC
-// casi siempre anota solo la principal: 1.21 vale por 1.21.1
+// SpigotMC casi siempre anota solo la principal: 1.21 vale por 1.21.1
 func (r Resource) Supports(mcVersion string) bool {
 	major := mcVersion
 	if parts := strings.Split(mcVersion, "."); len(parts) > 2 {
@@ -134,8 +123,6 @@ func (c *Client) get(path string, query url.Values, target any) error {
 	return i18n.Errorf("la API respondió con estado %d", response.StatusCode)
 }
 
-// Search busca plugins gratuitos por nombre, del mas descargado al menos. page
-// empieza en 0. more dice si hay otra pagina
 func (c *Client) Search(text string, page int) (resources []Resource, more bool, err error) {
 	path := "/resources/free"
 	query := url.Values{
@@ -160,7 +147,6 @@ func (c *Client) Search(text string, page int) (resources []Resource, more bool,
 	return resources, len(found) == PageSize, nil
 }
 
-// Resource trae un plugin por su ID
 func (c *Client) Resource(id int) (Resource, error) {
 	var resource Resource
 	err := c.get("/resources/"+strconv.Itoa(id), url.Values{"fields": {fields}}, &resource)
@@ -168,7 +154,6 @@ func (c *Client) Resource(id int) (Resource, error) {
 	return resource, err
 }
 
-// Versions lista las versiones, de la mas nueva a la mas vieja
 func (c *Client) Versions(id, page int) (versions []Version, more bool, err error) {
 	query := url.Values{
 		"size": {strconv.Itoa(PageSize)}, "page": {strconv.Itoa(page + 1)}, "sort": {"-releaseDate"}, "fields": {"id,name,releaseDate"},
@@ -177,8 +162,8 @@ func (c *Client) Versions(id, page int) (versions []Version, more bool, err erro
 	return versions, len(versions) == PageSize, err
 }
 
-// Fetch baja la ultima version. va directo a la copia de Spiget: el enlace de
-// la API puede llevar a cualquier otro sitio
+// va directo a la copia de Spiget: el enlace de la API puede llevar a cualquier
+// otro sitio
 func (c *Client) Fetch(id int, destination string) error {
 	return httpx.Download(c.CDN+strconv.Itoa(id)+".jar", destination)
 }

@@ -15,7 +15,6 @@ import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSizes } from '../components/useDiskSize'
 import { useStream } from '../stream'
 
-// desde que porcentaje de la maquina arden los totales de CPU y RAM
 const burnsAt = 80
 const machineEveryMs = 10000
 
@@ -26,7 +25,6 @@ export function Dashboard() {
   const [search, setSearch] = useState('')
   const { admin } = useSession()
   const playit = usePlayitStatus()
-  // lo que usa la maquina con todos sus programas, no solo los servidores
   const [machine, setMachine] = useState({ cpuPercent: 0, memoryPercent: 0 })
 
   useEffect(() => {
@@ -152,8 +150,6 @@ export function Dashboard() {
   )
 }
 
-// Stat es un total de los servidores. machine es a cuanto esta la maquina
-// entera, o 0 si no se sabe: arde si llega a burnsAt
 function Stat({ label, value, color, detail, machine = 0 }: { label: string; value: string; color?: string; detail?: string; machine?: number }) {
   const { t } = useTranslation()
   const burning = machine >= burnsAt

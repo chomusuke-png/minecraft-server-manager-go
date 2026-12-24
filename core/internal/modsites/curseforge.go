@@ -14,9 +14,8 @@ import (
 )
 
 const (
-	curseMinecraft = 432
-	curseMods      = 6
-	// de cuantas en cuantas se piden las versiones: es lo mas que devuelve
+	curseMinecraft     = 432
+	curseMods          = 6
 	curseFilesPage     = 50
 	curseSortDownloads = 6
 	curseRelease       = 1
@@ -25,23 +24,18 @@ const (
 	curseRequired      = 3
 )
 
-// los numeros con que CurseForge llama a cada loader, y como los escribe en
-// cada archivo
 var (
 	curseLoaderIDs   = map[string]int{"forge": 1, "fabric": 4, "quilt": 5, "neoforge": 6}
 	curseLoaderNames = []string{"forge", "fabric", "quilt", "neoforge"}
 )
 
-// ErrCurseForgeKey es que CurseForge no acepto la clave
 var ErrCurseForgeKey = i18n.Static("CurseForge no aceptó la clave")
 
 // CurseForge pide una clave, que es de cada uno y no se puede repartir con el
 // programa: sale de la configuracion
 type CurseForge struct {
-	API string
-	// de donde se aceptan descargas
-	CDN []string
-	// y de donde los iconos
+	API   string
+	CDN   []string
 	Icons string
 	Key   func() string
 	http  *http.Client
@@ -114,7 +108,6 @@ func (m curseMod) page() string {
 	return "https://www.curseforge.com/minecraft/mc-mods/" + url.PathEscape(m.Slug)
 }
 
-// curseLoaders es el filtro de loaders: uno solo o una lista
 func curseLoaders(query url.Values, loaders []string) {
 	ids := make([]string, len(loaders))
 	for i, loader := range loaders {
@@ -188,8 +181,7 @@ type curseFile struct {
 	ServerPack bool `json:"isServerPack"`
 }
 
-// loads dice si alguno de los loaders lo carga. los archivos viejos no dicen de
-// cual son: esos eran todos de Forge
+// los archivos viejos no dicen de cual son: esos eran todos de Forge
 func (f curseFile) loads(loaders []string) bool {
 	declared := false
 	for _, tag := range f.GameVersions {

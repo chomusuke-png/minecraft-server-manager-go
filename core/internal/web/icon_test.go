@@ -50,7 +50,6 @@ func TestInstanceIcon(t *testing.T) {
 	if status != http.StatusOK || body["icon"] == nil {
 		t.Fatalf("got %d %v", status, body)
 	}
-	// lo ve cualquiera que tenga acceso
 	resp, err := viewer.http.Get(c.base + "/api/instances/mia/icon")
 	if err != nil {
 		t.Fatal(err)

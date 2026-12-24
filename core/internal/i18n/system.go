@@ -2,16 +2,10 @@ package i18n
 
 import "strings"
 
-// Fallback es el idioma que se usa cuando el del sistema no esta traducido,
-// igual que en el panel web
 const Fallback = "en"
 
-// systemLocales son los idiomas del sistema en orden de preferencia, como los
-// informa cada plataforma ("es-CL", "es_CL.UTF-8"). es variable para los tests
 var systemLocales = detectSystemLocales
 
-// SystemLanguage es el primero de los idiomas del sistema que esta traducido, o
-// Fallback si ninguno lo esta
 func SystemLanguage() string {
 	for _, locale := range systemLocales() {
 		if language, ok := matchLocale(locale); ok {
@@ -21,8 +15,7 @@ func SystemLanguage() string {
 	return Fallback
 }
 
-// matchLocale pasa un locale del sistema ("es_CL.UTF-8@euro", "en-US") a un
-// idioma disponible. "C" y "POSIX" no dicen ningun idioma
+// "C" y "POSIX" no dicen ningun idioma
 func matchLocale(locale string) (string, bool) {
 	locale = strings.TrimSpace(locale)
 	if cut := strings.IndexAny(locale, ".@"); cut >= 0 {

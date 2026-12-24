@@ -4,15 +4,11 @@ import { type AddonKind, api, type Instance, type Job, type PluginOrigin } from 
 const jobEveryMs = 700
 
 export interface PluginTarget extends PluginOrigin {
-  // Modrinth tiene de los dos
   kind: AddonKind
   title: string
-  // su pagina, si se sabe
   url?: string
 }
 
-// usePluginInstall instala un plugin o mod y sigue la descarga hasta que termina.
-// onDone se llama cuando quedo instalado
 export function usePluginInstall(instance: Instance, onDone: (target: PluginTarget) => void) {
   const [job, setJob] = useState<Job | null>(null)
   const [target, setTarget] = useState<PluginTarget | null>(null)

@@ -5,10 +5,8 @@ import es from './locales/es.json'
 
 export const languages = ['es', 'en'] as const
 export type Language = (typeof languages)[number]
-// "system" sigue el idioma del sistema (el que informa el navegador)
 export type LanguagePreference = Language | 'system'
 
-// cada integracion trae los suyos en su carpeta
 const catalogs = import.meta.glob<Record<string, string>>('./integrations/*/locales/*.json', { eager: true, import: 'default' })
 
 function textsOf(language: Language, own: Record<string, string>) {
@@ -18,14 +16,12 @@ function textsOf(language: Language, own: Record<string, string>) {
 
 const storageKey = 'msm.language'
 
-// si el sistema esta en un idioma que el panel no tiene, se usa ingles
 export const fallbackLanguage: Language = 'en'
 
 function isLanguage(value: string | null | undefined): value is Language {
   return (languages as readonly string[]).includes(value ?? '')
 }
 
-// el primero de los idiomas del sistema que el panel tenga, en su orden de preferencia
 export function systemLanguage(): Language {
   const preferred = navigator.languages?.length ? navigator.languages : [navigator.language]
   for (const tag of preferred) {
@@ -35,7 +31,6 @@ export function systemLanguage(): Language {
   return fallbackLanguage
 }
 
-// sin nada guardado se sigue el sistema
 export function languagePreference(): LanguagePreference {
   const saved = localStorage.getItem(storageKey)
   return isLanguage(saved) ? saved : 'system'
@@ -63,7 +58,6 @@ export function setLanguagePreference(preference: LanguagePreference) {
   void i18n.changeLanguage(resolve(preference))
 }
 
-// si el usuario cambia el idioma del sistema con el panel abierto, se sigue el cambio
 window.addEventListener('languagechange', () => {
   if (languagePreference() === 'system') void i18n.changeLanguage(systemLanguage())
 })

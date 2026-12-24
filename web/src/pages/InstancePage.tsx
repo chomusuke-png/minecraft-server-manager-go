@@ -30,7 +30,6 @@ import { PlayersTab } from './PlayersTab'
 import { TasksTab } from './TasksTab'
 
 type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'backups' | 'tasks' | 'settings'
-// con que permisos se ve cada pestaña: alcanza con uno
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
   ['players', ['stats.view']],
@@ -43,7 +42,6 @@ const tabs: [Tab, Permission[]][] = [
   ['settings', ['instance.settings', 'instance.tunnel', 'properties.edit', 'instance.delete']],
 ]
 
-// los errores de Java que se arreglan consiguiendo otro runtime
 const javaCodes = ['java.missing', 'java.incompatible', 'server.java_mismatch']
 
 export function InstancePage() {
@@ -55,9 +53,7 @@ export function InstancePage() {
   const [lines, setLines] = useState<Line[]>([])
   const [events, setEvents] = useState<ServerEvent[]>([])
   const [javaProblem, setJavaProblem] = useState<string | null>(null)
-  // los ID de las integraciones que suman una pestaña, o null si no se sabe todavia
   const [extraTabs, setExtraTabs] = useState<string[] | null>(null)
-  // el ID de la que tiene la ventana abierta desde su pestaña
   const [managing, setManaging] = useState<string | null>(null)
   const closeManaging = useCallback(() => setManaging(null), [])
 
@@ -271,8 +267,6 @@ function Header({
   )
 }
 
-// Readiness muestra lo que falta para poder arrancar, en orden, con el boton
-// que lo resuelve
 function Readiness({
   instance,
   javaProblem,
@@ -366,7 +360,6 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
   const [command, setCommand] = useState('')
   const [error, setError] = useState<unknown>(null)
   const active = isActive(instance.status.state)
-  // el ID de la integracion que tiene la ventana abierta
   const [integration, setIntegration] = useState<string | null>(null)
   const closeIntegration = useCallback(() => setIntegration(null), [])
 
@@ -566,8 +559,6 @@ function InstallTab({ instance }: { instance: Instance }) {
   )
 }
 
-// InstanceSettings junta en una pagina lo que se cambia de una instancia, cada
-// parte con su permiso
 function InstanceSettings({ instance, onSaved }: { instance: Instance; onSaved: (instance: Instance) => void }) {
   return (
     <>
@@ -685,8 +676,8 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
   )
 }
 
-// DeleteInstance es una franja al final de Ajustes. el nombre se pide en una
-// ventana, para que no haya un formulario de borrar siempre a la vista
+// el nombre se pide en una ventana, para que no haya un formulario de borrar
+// siempre a la vista
 function DeleteInstance({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -760,8 +751,7 @@ function DiskSize({ instance }: { instance: Instance }) {
   )
 }
 
-// WorldDetails muestra lo que dice el mundo, segun lo ultimo que guardo el
-// servidor. se vuelve a pedir al arrancar y al detenerse, que es cuando guarda
+// se vuelve a pedir al arrancar y al detenerse, que es cuando guarda
 function WorldDetails({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const [world, setWorld] = useState<WorldInfo | null>(null)
@@ -811,7 +801,6 @@ function WorldDetails({ instance }: { instance: Instance }) {
   )
 }
 
-// MemoryBar es la RAM que usa el proceso contra la que tiene asignada
 export function MemoryBar({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const assigned = instance.effectiveRamGB * 1024 * 1024 * 1024

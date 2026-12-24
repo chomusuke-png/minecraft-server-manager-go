@@ -22,7 +22,6 @@ func TestBackgroundTextures(t *testing.T) {
 		os.WriteFile(downloader.TexturePath(dir, downloader.FireTexture), []byte("fuego"), 0644)
 		return os.WriteFile(downloader.TexturePath(dir, "secreto"), nil, 0644)
 	}
-	// sin cookies: la pantalla de inicio de sesion tambien las usa
 	get := func(block string) (int, string, http.Header) {
 		t.Helper()
 		response, err := http.Get(c.base + "/api/textures/" + block)

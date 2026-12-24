@@ -23,22 +23,16 @@ const crashTailLines = 300
 
 const maxReasonLength = 300
 
-// Crash es la ultima caida de un servidor
 type Crash struct {
-	Time   time.Time   `json:"time"`
-	Code   string      `json:"code"`
-	Params i18n.Params `json:"params,omitempty"`
-	// no se va a reiniciar solo
-	Final bool `json:"final"`
-	// el informe que dejo Minecraft o Java, relativo a la instancia
-	Report string `json:"report,omitempty"`
-	// lo que dice el informe que paso
-	Reason string `json:"reason,omitempty"`
-	HasLog bool   `json:"has_log"`
-	// los mods que parecen ser solo de cliente y no se desactivaron solos
-	Suspects []Suspect `json:"suspects,omitempty"`
-	// Code y Params como texto. lo completa quien lo muestra, en su idioma
-	Message string `json:"message,omitempty"`
+	Time     time.Time   `json:"time"`
+	Code     string      `json:"code"`
+	Params   i18n.Params `json:"params,omitempty"`
+	Final    bool        `json:"final"`
+	Report   string      `json:"report,omitempty"`
+	Reason   string      `json:"reason,omitempty"`
+	HasLog   bool        `json:"has_log"`
+	Suspects []Suspect   `json:"suspects,omitempty"`
+	Message  string      `json:"message,omitempty"`
 }
 
 type storedCrash struct {
@@ -60,22 +54,16 @@ func hasCrash(dir string) bool {
 	return err == nil
 }
 
-// write dice si se pudo guardar. si no, el aviso igual se ve hasta cerrar el
-// panel
+// si no, el aviso igual se ve hasta cerrar el panel
 func (stored storedCrash) write(dir string) bool {
 	data, err := json.MarshalIndent(stored, "", "    ")
 	return err == nil && os.WriteFile(filepath.Join(dir, crashFile), data, 0644) == nil
 }
 
-// ForgetCrash borra el aviso de caida, cuando alguien vuelve a iniciar el
-// servidor a mano
 func ForgetCrash(dir string) {
 	_ = os.Remove(filepath.Join(dir, crashFile))
 }
 
-// CrashLog es lo que hay para leer de la ultima caida: el informe si se puede
-// abrir, o si no el final de la consola. source es el archivo de donde sale,
-// vacio si es la consola
 func CrashLog(dir string) (source, text string, ok bool) {
 	stored, ok := readCrash(dir)
 	if !ok {
@@ -89,8 +77,6 @@ func CrashLog(dir string) (source, text string, ok bool) {
 	return "", strings.Join(stored.Tail, "\n"), len(stored.Tail) > 0
 }
 
-// findReport busca el informe de caida que se escribio desde since: el de
-// Minecraft, o el de Java si se cayo la propia maquina virtual
 func findReport(dir string, since time.Time) string {
 	// el disco puede redondear la fecha hacia abajo
 	since = since.Add(-2 * time.Second)
@@ -110,11 +96,6 @@ func findReport(dir string, since time.Time) string {
 	return found
 }
 
-// reportReason saca del informe de Minecraft la descripcion y la excepcion:
-//
-//	Description: Exception in server tick loop
-//
-//	java.lang.IllegalStateException: Failed to initialize server
 func reportReason(dir, report string) string {
 	file, err := os.Open(filepath.Join(dir, filepath.FromSlash(report)))
 	if err != nil {
@@ -144,7 +125,6 @@ func reportReason(dir, report string) string {
 	return reason
 }
 
-// noteCrash guarda la caida y la deja en el estado del servidor
 func (s *Supervisor) noteCrash(srv *server, result runResult, code string, params i18n.Params, suspects []Suspect) {
 	stored := storedCrash{Crash: Crash{Time: time.Now(), Code: code, Params: params, Report: result.report, Suspects: suspects}}
 	if result.report != "" {
@@ -152,7 +132,6 @@ func (s *Supervisor) noteCrash(srv *server, result runResult, code string, param
 	}
 
 	s.mu.Lock()
-	// solo lo que salio en este intento
 	first, _ := slices.BinarySearchFunc(srv.logs, result.firstLine, func(line Line, seq uint64) int {
 		if line.Seq <= seq {
 			return -1
@@ -170,8 +149,6 @@ func (s *Supervisor) noteCrash(srv *server, result runResult, code string, param
 	stored.write(srv.dir)
 }
 
-// giveUp deja el servidor caido hasta que alguien lo inicie a mano, con el
-// motivo definitivo en el aviso
 func (s *Supervisor) giveUp(srv *server, code string, params i18n.Params) {
 	stored, ok := readCrash(srv.dir)
 

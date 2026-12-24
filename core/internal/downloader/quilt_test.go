@@ -6,7 +6,6 @@ import (
 )
 
 func TestQuiltVersionsFrom(t *testing.T) {
-	// el listado general viene de la mas nueva a la mas vieja
 	all := []QuiltLoader{
 		{Version: "0.31.0-beta.1"},
 		{Version: "0.30.1"},
@@ -14,7 +13,6 @@ func TestQuiltVersionsFrom(t *testing.T) {
 		{Version: "0.30.0"},
 		{Version: "0.16.1-beta.1"},
 	}
-	// el filtrado por version de Minecraft no respeta ese orden
 	supported := map[string]bool{
 		"0.30.0":        true,
 		"0.31.0-beta.1": true,

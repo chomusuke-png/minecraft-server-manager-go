@@ -5,9 +5,6 @@ import (
 	"minecraft-manager/internal/web"
 )
 
-// Passwd es el comando "msm passwd <usuario>": le pone una contraseña temporal
-// a una cuenta del panel, para cuando un administrador olvido la suya. devuelve
-// el codigo de salida
 func Passwd(args []string) int {
 	if len(args) != 1 {
 		logx.Error("Uso: msm passwd <usuario>")

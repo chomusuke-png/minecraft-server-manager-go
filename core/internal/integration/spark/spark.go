@@ -1,5 +1,5 @@
-// Package spark maneja spark, que mide el rendimiento del servidor. se le mandan
-// comandos por la consola y se lee lo que contesta ahi, que siempre es en ingles
+// se le mandan comandos por la consola y se lee lo que contesta ahi, que siempre
+// es en ingles
 package spark
 
 import (
@@ -34,15 +34,13 @@ const (
 	CodeBusy     = "spark.busy"
 )
 
-// durations son los segundos que se puede medir. con menos de 30 sale poco
-// preciso, y con 10 spark no quiere
+// con menos de 30 sale poco preciso, y con 10 spark no quiere
 var durations = []int{30, 60, 300}
 
 // lagTick es lo que tiene que durar un tick para contar como lag, en ms: con mas
 // de eso no se llega a 20 por segundo
 const lagTick = "50"
 
-// Spark implementa integration.Integration
 type Spark struct {
 	finder        integration.Finder
 	answerTimeout time.Duration
@@ -85,17 +83,14 @@ func (*Spark) BuiltIn(instanceDir string) bool {
 type State struct {
 	Running bool     `json:"running"`
 	Profile *Profile `json:"profile"`
-	// del mas nuevo al mas viejo
 	Reports []Report `json:"reports"`
 }
 
-// Profile es la medicion en curso
 type Profile struct {
-	// segundos que faltan. no estan si se empezo a mano sin decir cuanto
-	Left    int64 `json:"left"`
-	Seconds int64 `json:"seconds"`
-	// si ya termino y esta subiendo el informe
-	Uploading bool `json:"uploading"`
+	// no estan si se empezo a mano sin decir cuanto
+	Left      int64 `json:"left"`
+	Seconds   int64 `json:"seconds"`
+	Uploading bool  `json:"uploading"`
 
 	started time.Time
 }
@@ -104,8 +99,7 @@ type Report struct {
 	Time    time.Time `json:"time"`
 	Seconds int64     `json:"seconds,omitempty"`
 	URL     string    `json:"url,omitempty"`
-	// donde quedo si no se pudo subir
-	File string `json:"file,omitempty"`
+	File    string    `json:"file,omitempty"`
 }
 
 func (s *Spark) State(target integration.Target) (any, error) {
@@ -116,7 +110,6 @@ func (s *Spark) State(target integration.Target) (any, error) {
 	return readState(target.Servers.Logs(target.Name, 0), status.StartedAt, time.Now()), nil
 }
 
-// lo que escribe en la consola
 const (
 	sayRunning   = "Profiler is now running!"
 	sayTimed     = "The results will be automatically returned after the profiler has been running for "
@@ -133,7 +126,6 @@ const (
 
 var reportURL = regexp.MustCompile(`^https?://\S+$`)
 
-// readState arma la medicion y los informes con lo que dijo desde que arranco
 func readState(lines []supervisor.Line, since, now time.Time) State {
 	state := State{Running: true, Reports: []Report{}}
 	// despues de decir que se subio, la linea siguiente es la direccion
@@ -183,7 +175,6 @@ func readState(lines []supervisor.Line, since, now time.Time) State {
 
 var minutesSeconds = regexp.MustCompile(`^(?:(\d+)m)? ?(?:(\d+)s)?`)
 
-// seconds lee "5m 30s"
 func seconds(text string) int64 {
 	match := minutesSeconds.FindStringSubmatch(text)
 	minutes, _ := strconv.ParseInt(match[1], 10, 64)
@@ -191,7 +182,6 @@ func seconds(text string) int64 {
 	return minutes*60 + rest
 }
 
-// Watch avisa cuando hay un informe nuevo
 func (*Spark) Watch(_, line string) *integration.Alert {
 	if !strings.Contains(line, sayUploaded) || !strings.HasPrefix(integration.Message(line), sayUploaded) {
 		return nil
@@ -244,8 +234,6 @@ func (s *Spark) Run(target integration.Target, action string, input json.RawMess
 	return nil, i18n.NewError(CodeInvalid, nil)
 }
 
-// ask manda un comando y le pasa a done cada linea nueva, hasta que diga que ya
-// esta
 func (s *Spark) ask(target integration.Target, command string, done func(text string) bool) error {
 	last := integration.LastSeq(target)
 	if err := target.Servers.Send(target.Name, command); err != nil {
@@ -262,27 +250,21 @@ func (s *Spark) ask(target integration.Target, command string, done func(text st
 	return i18n.NewError(CodeNoAnswer, nil)
 }
 
-// Reading es como anda el servidor en un momento
 type Reading struct {
-	TPS TPS `json:"tps"`
-	// lo que tarda cada tick en el ultimo minuto. falta donde spark no lo puede
-	// medir
-	Tick *Tick `json:"tick"`
-	// en porcentaje, los ultimos 10 segundos: todo el equipo y solo este servidor
+	TPS        TPS     `json:"tps"`
+	Tick       *Tick   `json:"tick"`
 	SystemCPU  float64 `json:"systemCpu"`
 	ProcessCPU float64 `json:"processCpu"`
 
 	after string
 }
 
-// TPS son los ticks por segundo de los ultimos 10 segundos, 5 minutos y 15
 type TPS struct {
 	Now       float64 `json:"now"`
 	Minutes5  float64 `json:"minutes5"`
 	Minutes15 float64 `json:"minutes15"`
 }
 
-// Tick son milisegundos
 type Tick struct {
 	Median float64 `json:"median"`
 	Max    float64 `json:"max"`
@@ -291,7 +273,7 @@ type Tick struct {
 var numberPattern = regexp.MustCompile(`\d+(?:\.\d+)?`)
 
 // read junta los datos de spark tps, que vienen cada uno en la linea que sigue a
-// su titulo. el ultimo es el CPU de este servidor
+// su titulo
 func (r *Reading) read(text string) bool {
 	for _, title := range []string{"TPS from last", "Tick durations", "CPU usage from last"} {
 		if strings.HasPrefix(text, title) {

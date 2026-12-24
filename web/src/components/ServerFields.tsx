@@ -2,8 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { LoaderIcon } from './LoaderIcon'
 import type { ServerChoiceState } from './useServerChoice'
 
-// ServerFields son los campos para elegir el servidor, en el asistente y en
-// la pestana de instalacion
 export function ServerFields({ state }: { state: ServerChoiceState }) {
   const { t } = useTranslation()
   const { loaders, loader, setLoader, mcList, mcVersion, setMcVersion, bases, base, setBase, versions, loaderVersion, setLoaderVersion, loadingVersions, unsupportedMc } = state

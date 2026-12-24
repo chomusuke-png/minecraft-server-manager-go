@@ -8,8 +8,7 @@ import './style.css'
 
 const refreshMs = 5000
 
-// BlueMapTab muestra el mapa, que sirve BlueMap. va en un marco aislado: no puede
-// tocar el panel ni usar la sesion
+// va en un marco aislado: no puede tocar el panel ni usar la sesion
 export function BlueMapTab({ instance, onManage }: IntegrationTabProps) {
   const { t, i18n } = useTranslation()
   const [page, setPage] = useState<BlueMapPage | null>(null)
@@ -32,7 +31,6 @@ export function BlueMapTab({ instance, onManage }: IntegrationTabProps) {
     return () => clearInterval(timer)
   }, [load, state])
 
-  // se pide de nuevo si se apago y volvio
   const ready = page?.phase === 'ready'
   useEffect(() => {
     if (!ready) return

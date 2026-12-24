@@ -31,7 +31,6 @@ func TestAddonLifecycle(t *testing.T) {
 		t.Error("deberia quedar como .disabled")
 	}
 
-	// activarlo a mano lo protege del escaneo de mods de cliente
 	if err := SetEnabled(dir, KindMods, "zoom.jar", true); err != nil {
 		t.Fatal(err)
 	}

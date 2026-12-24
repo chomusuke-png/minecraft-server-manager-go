@@ -110,8 +110,6 @@ func selectInstanceFlow(reader *bufio.Reader, cfg *config.Config, version string
 	return result.path, result.action
 }
 
-// printHeader muestra el nombre del proyecto con la version del ejecutable
-// alineada al margen derecho, y el autor debajo
 func printHeader(version string) {
 	if version == "" {
 		version = "dev"
@@ -143,8 +141,6 @@ func printInstances(instances []string) {
 	printInstanceTable(instances, "  ")
 }
 
-// printInstanceTable imprime la tabla numerada de instancias, con el
-// encabezado de columnas alineado sobre la primera de ellas
 func printInstanceTable(instances []string, indent string) {
 	header, rows := instance.FormatInstanceTable(instances)
 	numberWidth := len(strconv.Itoa(len(instances)))

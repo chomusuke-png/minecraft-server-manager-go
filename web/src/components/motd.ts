@@ -58,12 +58,9 @@ export interface MotdPart {
   italic: boolean
   underline: boolean
   strike: boolean
-  // el que cambia de letras todo el tiempo
   magic: boolean
 }
 
-// parseMotd separa el texto en partes con su formato, como lo muestra el juego:
-// un color nuevo apaga la negrita y lo demas
 export function parseMotd(text: string): MotdPart[] {
   const plain = { color: undefined as string | undefined, bold: false, italic: false, underline: false, strike: false, magic: false }
   const parts: MotdPart[] = []
@@ -89,8 +86,6 @@ export function parseMotd(text: string): MotdPart[] {
   return parts
 }
 
-// lo que ocupa cada letra en la fuente del juego, en pixeles y con su espacio.
-// las que no estan miden 6
 const widths: Record<string, number> = {}
 for (const [width, chars] of [
   [2, "!',.:;i|¡"],
@@ -102,10 +97,8 @@ for (const [width, chars] of [
   for (const char of chars) widths[char] = width
 }
 
-// el ancho que le queda al mensaje en la lista de servidores
 export const motdWidth = 271
 
-// lineWidths mide cada linea como la dibuja el juego. la negrita suma uno por letra
 export function lineWidths(text: string): number[] {
   const lines = [0]
   for (const part of parseMotd(text)) {
@@ -126,7 +119,6 @@ export function centerMotd(text: string): string {
   return lines.map((line, index) => (line ? ' '.repeat(Math.max(0, Math.round((motdWidth - measured[index]) / 2 / widths[' ']))) + line : line)).join('\n')
 }
 
-// uncenterMotd reconoce un mensaje centrado asi, para editarlo sin los espacios
 export function uncenterMotd(text: string): { text: string; centered: boolean } {
   const trimmed = trimLines(text).join('\n')
   return trimmed !== text && centerMotd(trimmed) === text ? { text: trimmed, centered: true } : { text, centered: false }

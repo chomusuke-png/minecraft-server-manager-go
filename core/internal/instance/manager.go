@@ -38,8 +38,6 @@ func GetAvailableInstances() ([]string, error) {
 	return instances, nil
 }
 
-// CreateInstance pregunta el nombre, la RAM y el tunel, y crea la instancia
-// con eso ya guardado en su instance.json
 func CreateInstance(reader *bufio.Reader, defaultRAMGB int) (string, error) {
 	name, ok := prompt.Loop(reader, "\n[?] Nombre para la nueva instancia (sin espacios): ", func(input string) (string, bool, string) {
 		if err := ValidateName(input); err != nil {
@@ -110,10 +108,8 @@ func DeleteInstance(reader *bufio.Reader, instancePath string) error {
 	return nil
 }
 
-// instanceColumns son los encabezados de la tabla de instancias del menu
 var instanceColumns = []string{i18n.Mark("NOMBRE"), "MINECRAFT", "LOADER", i18n.Mark("VERSION"), "RAM", i18n.Mark("PUERTO"), i18n.Mark("TUNEL")}
 
-// FormatInstanceTable arma la tabla de instancias
 func FormatInstanceTable(names []string) (string, []string) {
 	cells := make([][]string, 0, len(names))
 	for _, name := range names {
@@ -144,8 +140,6 @@ func FormatInstanceTable(names []string) (string, []string) {
 	return joinColumns(columns, widths), rows
 }
 
-// instanceCells lee los datos de una instancia y devuelve el valor de cada
-// columna, con "-" en los que todavia no existen
 func instanceCells(name string) []string {
 	summary := summaryOf(name)
 	loader, version, loaderVersion, ram := "-", "-", "-", "-"
@@ -175,8 +169,6 @@ func instanceCells(name string) []string {
 	return []string{name, version, loader, loaderVersion, ram, port, summary.Tunnel()}
 }
 
-// joinColumns pega los valores de una fila rellenando cada uno hasta el ancho
-// de su columna, sin dejar espacios al final de la linea
 func joinColumns(values []string, widths []int) string {
 	var row strings.Builder
 	for i, value := range values {
@@ -192,7 +184,6 @@ func joinColumns(values []string, widths []int) string {
 }
 
 func PromptRAMUpdate(reader *bufio.Reader, current int) int {
-	// 0 es usar el valor global de config.json
 	promptText := i18n.Translate("[?] RAM asignada en GB") + prompt.Default(prompt.OriginCurrent, current) + ": "
 	if current == 0 {
 		promptText = i18n.Mark("[?] RAM asignada en GB [global de config.json]: ")
@@ -207,7 +198,6 @@ func PromptRAMUpdate(reader *bufio.Reader, current int) int {
 	})
 }
 
-// tunnelProviders es el orden en que se numeran los tuneles en los menus
 var tunnelProviders = []struct {
 	value string
 	label string
@@ -234,8 +224,6 @@ func PromptTunnelProviderUpdate(reader *bufio.Reader, current string) string {
 	return promptTunnel(reader, current)
 }
 
-// promptTunnel marca la recomendada y, al actualizar, la actual. Enter elige
-// la actual si hay, o la recomendada al crear
 func promptTunnel(reader *bufio.Reader, current string) string {
 	labels := make([]string, len(tunnelProviders))
 	notes := make([]string, len(tunnelProviders))

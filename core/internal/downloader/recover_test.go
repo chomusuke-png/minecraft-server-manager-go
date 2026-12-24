@@ -14,7 +14,6 @@ func neoForgeArgsPath(version string) string {
 	return filepath.ToSlash(filepath.Join("libraries", "net", "neoforged", "neoforge", version, argsFileName()))
 }
 
-// el run.bat que genera el instalador, apuntando al args file dado
 func writeRunScript(t *testing.T, dir, argsFile string) {
 	t.Helper()
 	windowsPath := filepath.FromSlash(argsFile)
@@ -37,7 +36,6 @@ func TestDetectInstalledLoaderForgeDesdeElScript(t *testing.T) {
 		t.Errorf("got (%q, %q, %q), want (forge, 1.20.1, 47.3.0)", detected.LoaderType, detected.MCVersion, detected.LoaderVersion)
 	}
 
-	// el mismo comando que arma resolveForgeLikeLaunch despues de instalar
 	want := []string{"@user_jvm_args.txt", "@" + argsFile, "nogui"}
 	if !slices.Equal(detected.LaunchArgs, want) {
 		t.Errorf("LaunchArgs = %q, want %q", detected.LaunchArgs, want)
@@ -82,7 +80,6 @@ func TestDetectInstalledLoaderPrefiereLaVersionDelArgsFile(t *testing.T) {
 
 func TestDetectInstalledLoaderNoAdivinaConVariosArgsFiles(t *testing.T) {
 	dir := t.TempDir()
-	// restos de una actualizacion y sin script que diga cual es la actual
 	writeFile(t, filepath.Join(dir, forgeArgsPath("1.20.1-47.2.0")), "viejo")
 	writeFile(t, filepath.Join(dir, forgeArgsPath("1.20.1-47.3.0")), "nuevo")
 
@@ -145,7 +142,6 @@ func TestNeoForgeMCVersion(t *testing.T) {
 		{"21.0.167", "1.21"},
 		{"20.4.237", "1.20.4"},
 		{"20.4.80-beta", "1.20.4"},
-		// numeracion por año
 		{"26.3.0.33-beta", "26.3"},
 		{"26.1.2.43-beta", "26.1.2"},
 		{"26.1.0.0-alpha.1+snapshot-1", "26.1"},

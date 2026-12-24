@@ -40,7 +40,6 @@ func TestOwnDomain(t *testing.T) {
 	if _, body := c.do("POST", "/api/instances", map[string]any{"name": "otra", "tunnel": "domain"}); errorCode(body) != "settings.domain_missing" {
 		t.Errorf("got %v", body)
 	}
-	// el asistente muestra los registros antes de crearla
 	if _, body := c.do("GET", "/api/catalog/domain?domain=nueva.ejemplo.com&port=25570", nil); len(body["records"].([]any)) != 2 {
 		t.Errorf("got %v", body)
 	}

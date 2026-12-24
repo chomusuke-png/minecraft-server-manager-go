@@ -15,7 +15,6 @@ import (
 
 const tasksPath = "/api/instances/mia/tasks"
 
-// saveTask deja una tarea en el disco, como si se hubiera creado hace un rato
 func saveTask(t *testing.T, task schedule.Task) {
 	t.Helper()
 	task.Enabled, task.Language = true, "es"
@@ -36,7 +35,6 @@ func lastResult(t *testing.T) *schedule.Result {
 	return plan.Tasks[0].Last
 }
 
-// settle espera a que termine lo que lanzo una vuelta
 func settle(t *testing.T, panel *Server) {
 	t.Helper()
 	for range 200 {
@@ -140,7 +138,6 @@ func TestTasksSkipWhatDoesNotApply(t *testing.T) {
 	if got := run(schedule.Task{Action: schedule.ActionCommand, Command: "say hola"}); got != schedule.StateDone || !slices.Contains(servers.commands, "mia: say hola") {
 		t.Errorf("got %q %v", got, servers.commands)
 	}
-	// el servidor no confirma que guardo
 	if got := run(schedule.Task{Action: schedule.ActionBackup}); got != schedule.StateFailed || lastResult(t).Error == "" {
 		t.Errorf("got %q", got)
 	}
@@ -152,7 +149,6 @@ func TestALateHourIsNotRun(t *testing.T) {
 	now := time.Date(2026, 12, 23, 3, 0, 0, 0, time.Local)
 	saveTask(t, schedule.Task{ID: "c", Action: schedule.ActionCommand, Command: "say hola", At: "04:00"})
 	panel.tasks.tick(context.Background(), now)
-	// la maquina estuvo suspendida
 	panel.tasks.tick(context.Background(), now.Add(6*time.Hour))
 	settle(t, panel)
 	if len(servers.commands) != 0 {
@@ -187,7 +183,6 @@ func TestTasksAPI(t *testing.T) {
 		t.Errorf("got %d", status)
 	}
 
-	// programar algo pide poder hacerlo a mano, y tambien cambiar lo de otro
 	other := c.user("ana", map[string]any{"mia": c.role("Tareas", permTasks, permRestart)})
 	command := map[string]any{"action": "command", "command": "op ana", "enabled": true, "every": 60}
 	restart := map[string]any{"action": "restart", "enabled": true, "at": "04:00", "warn": 5}

@@ -20,10 +20,6 @@ import (
 // contenido de archivos y la marca del programa
 var notForTranslation = map[string]bool{}
 
-// cliKeys junta todos los textos del CLI que pasan por la traduccion: los
-// formatos de logx, lo que va a i18n.S, Printf, Errorf, Translate, Println,
-// Mark y Static, las preguntas y los mensajes de error de prompt.Loop y las
-// constantes del paquete prompt
 func cliKeys(t *testing.T) map[string][]string {
 	t.Helper()
 	root := ".."
@@ -85,14 +81,12 @@ func cliKeys(t *testing.T) map[string][]string {
 						add(arg, node.Pos())
 					}
 				case pkg == "i18n" && (name == "NewError" || name == "Wrap"):
-					// usan codigos del catalogo del panel, no texto
 				case pkg == "i18n" && len(node.Args) > 0:
 					add(node.Args[0], node.Pos())
 				case pkg == "prompt" && (name == "Loop" || name == "LoopDefault" || name == "YesNo") && len(node.Args) > 1:
 					add(node.Args[1], node.Pos())
 					collectErrorMessages(node.Args[len(node.Args)-1], add)
 				case pkg == "" && (name == "choose" || name == "askYesNo") && len(node.Args) > 1:
-					// java y runner preguntan con su propio AskLine
 					add(node.Args[1], node.Pos())
 				}
 			}
@@ -106,8 +100,6 @@ func cliKeys(t *testing.T) map[string][]string {
 	return keys
 }
 
-// collectErrorMessages toma el tercer valor de cada return de la funcion que
-// valida la respuesta: es el mensaje que prompt.Loop muestra si no sirve
 func collectErrorMessages(expr ast.Expr, add func(ast.Expr, token.Pos)) {
 	fn, ok := expr.(*ast.FuncLit)
 	if !ok {
@@ -133,8 +125,6 @@ func callName(call *ast.CallExpr) (pkg, name string) {
 	return "", ""
 }
 
-// stringValue lee un literal o una suma de literales, como los mensajes largos
-// partidos en varias lineas
 func stringValue(expr ast.Expr) (string, bool) {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
@@ -161,8 +151,6 @@ func stringValue(expr ast.Expr) (string, bool) {
 
 var word = regexp.MustCompile(`[A-Za-zÁÉÍÓÚáéíóúñÑ]`)
 
-// hasWords descarta formatos sin texto, como "%v" o "%s: %s". una sola letra
-// ya cuenta: "%s y %s" y " (%s a %s)" se traducen
 func hasWords(text string) bool {
 	return word.MatchString(regexp.MustCompile(`%[-+# 0-9.*\[\]]*[a-zA-Z]`).ReplaceAllString(text, ""))
 }

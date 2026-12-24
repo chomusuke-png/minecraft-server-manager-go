@@ -10,8 +10,6 @@ import { ErrorAlert } from '../components/ui'
 import { useSession } from '../session'
 import { useStream } from '../stream'
 
-// SettingsPage tiene lo de cada uno para todos, y la configuracion del programa
-// solo para los administradores
 export function SettingsPage() {
   const { t } = useTranslation()
   const { username, admin } = useSession()

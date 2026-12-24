@@ -38,7 +38,6 @@ func TestPlayers(t *testing.T) {
 	}, "DataVersion": 3955}`, dir, "world", "stats", steve+".json")
 	seen := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	os.Chtimes(file, seen, seen)
-	// 1.16 llamaba distinto al tiempo jugado
 	save(t, `{"stats": {"minecraft:custom": {"minecraft:play_one_minute": 40}}}`, dir, "world", "stats", alex+".json")
 	save(t, `{}`, dir, "world", "stats", other+".json")
 	save(t, `{"sta`, dir, "world", "stats", "44444444-4444-4444-8444-444444444444.json")
@@ -76,7 +75,6 @@ func TestPlayers(t *testing.T) {
 		}
 	}
 
-	// 26.1 en adelante van en players
 	save(t, `{"stats": {"minecraft:custom": {"minecraft:play_time": 6000}}}`, dir, "world", "players", "stats", steve+".json")
 	if players, _ := Players(dir); len(players) != 3 || players[0].PlayTime != 300 {
 		t.Errorf("got %+v", players)

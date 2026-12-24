@@ -20,7 +20,6 @@ type fakeInstall struct {
 	version   string
 }
 
-// stubNetwork reemplaza todo lo que sale a internet por respuestas fijas
 func stubNetwork(t *testing.T) *fakeInstall {
 	t.Helper()
 	oldMC, oldLoader, oldBases, oldArclight := mcVersionsFor, loaderVersionsFor, arclightBasesFor, arclightVersionsFor

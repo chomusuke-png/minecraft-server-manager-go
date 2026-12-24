@@ -11,12 +11,10 @@ import './style.css'
 interface Task {
   world: string
   state: 'running' | 'paused' | 'done'
-  // faltan en una recien empezada
   shape?: string
   radius?: number
   chunks: number
   percent: number
-  // segundos que faltan y chunks por segundo, mientras corre
   left?: number
   rate?: number
 }
@@ -35,22 +33,18 @@ interface Answer {
 }
 
 const refreshMs = 2000
-// cuanto se espera el primer avance antes de mostrar lo que contesto Chunky
 const startMs = 8000
 const minRadius = 16
 const maxRadius = 100000
 const maxCenter = 30000000
-// lo que ocupa un chunk en el disco, en promedio. es la misma cuenta que hace
-// Chunky para avisar si no va a caber
+// es la misma cuenta que hace Chunky para avisar si no va a caber
 const bytesPerChunk = 7031
 
-// ChunkyWindow genera el mundo por adelantado con Chunky y muestra su avance
 export function ChunkyWindow({ instance, onClose }: IntegrationWindowProps) {
   const { t } = useTranslation()
   const [state, setState] = useState<ChunkyState | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
-  // lo ultimo que se empezo, hasta que aparezca su avance
   const [started, setStarted] = useState<(Answer & { world: string; late: boolean }) | null>(null)
   const { name } = instance
 

@@ -31,12 +31,10 @@ func ValidateName(name string) error {
 	return nil
 }
 
-// Dir es la carpeta de una instancia, sin revisar si existe
 func Dir(name string) string {
 	return filepath.Join(InstancesRootDir, name)
 }
 
-// Create crea la carpeta de la instancia con su instance.json inicial
 func Create(name string, meta InstanceMeta) (string, error) {
 	if err := ValidateName(name); err != nil {
 		return "", err
@@ -55,7 +53,6 @@ func Create(name string, meta InstanceMeta) (string, error) {
 	return path, nil
 }
 
-// Remove borra la instancia completa: mundo, configuracion y todo lo demas
 func Remove(name string) error {
 	if err := ValidateName(name); err != nil {
 		return err
@@ -72,17 +69,13 @@ func Remove(name string) error {
 	return nil
 }
 
-// Summary es lo que se sabe de una instancia sin arrancarla
 type Summary struct {
 	Name string
 	Dir  string
-	// nil si la instancia no tiene instance.json o no se pudo leer
 	Meta *InstanceMeta
-	// 0 si todavia no tiene server.properties
 	Port int
 }
 
-// Tunnel es el tunel efectivo, con el default para las que no guardaron uno
 func (s Summary) Tunnel() string {
 	if s.Meta != nil && s.Meta.TunnelProvider != "" {
 		return s.Meta.TunnelProvider
@@ -90,7 +83,6 @@ func (s Summary) Tunnel() string {
 	return DefaultTunnel
 }
 
-// Get lee una instancia por nombre
 func Get(name string) (Summary, error) {
 	if err := ValidateName(name); err != nil {
 		return Summary{}, err
@@ -102,7 +94,6 @@ func Get(name string) (Summary, error) {
 	return summaryOf(name), nil
 }
 
-// List devuelve todas las instancias, en el mismo orden que el menu del CLI
 func List() ([]Summary, error) {
 	names, err := GetAvailableInstances()
 	if err != nil {
@@ -127,7 +118,6 @@ func summaryOf(name string) Summary {
 	return summary
 }
 
-// ValidTunnel dice si el proveedor de tunel es uno de los que se saben lanzar
 func ValidTunnel(provider string) bool {
 	for _, known := range tunnelProviders {
 		if known.value == provider {

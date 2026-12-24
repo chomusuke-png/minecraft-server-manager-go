@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 import { type LanguagePreference, languagePreference, languages, setLanguagePreference, systemLanguage } from '../i18n'
 
-// statusLook es como se ve cada estado: el color del texto y el de la lampara
 const statusLook: Record<string, { color: string; lamp: string }> = {
   running: { color: 'var(--green)', lamp: '#ffd36a' },
   starting: { color: 'var(--yellow)', lamp: '#d98a2b' },
@@ -43,8 +42,7 @@ export function ErrorAlert({ error }: { error: unknown }) {
   )
 }
 
-// lista desplegable y no botones, para que quepa igual con mas idiomas. la
-// primera opcion sigue el idioma del sistema y dice cual detecto
+// lista desplegable y no botones, para que quepa igual con mas idiomas
 export function LanguageSwitch({ id, className = 'field lang-switch' }: { id?: string; className?: string }) {
   const { t } = useTranslation()
   const [preference, setPreference] = useState<LanguagePreference>(languagePreference)
@@ -79,7 +77,6 @@ export function Modal({
 }: {
   title: string
   wide?: boolean
-  // a la derecha del titulo
   actions?: ReactNode
   onClose: () => void
   children: ReactNode
@@ -119,15 +116,13 @@ export function Modal({
 
 const avatarColors = ['#55ff55', '#55ffff', '#ffff55', '#ff55ff', '#ffaa00', '#5555ff', '#ff5555']
 
-// avatarColor le da a cada jugador siempre el mismo color
 function avatarColor(name: string): string {
   let hash = 0
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return avatarColors[hash % avatarColors.length]
 }
 
-// PlayerAvatar es el cuadrado de color con la inicial del jugador. Floodgate
-// le pone un prefijo a los de Bedrock, que no cuenta como inicial
+// Floodgate le pone un prefijo a los de Bedrock, que no cuenta como inicial
 export function PlayerAvatar({ name, size = 24 }: { name: string; size?: number }) {
   const initial = name.replace(/^[.*]/, '').charAt(0).toUpperCase()
   return (

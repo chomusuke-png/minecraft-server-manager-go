@@ -20,7 +20,6 @@ func TestArclightVersionsFrom(t *testing.T) {
 		arclightEntry("1.0.5-1a8925b1", "2024-03-14T20:13:22.756Z"),
 		arclightEntry("1.0.4-aaaaaaa", "2024-01-10T10:00:00Z"),
 	}
-	// la snapshot es mas nueva que cualquier estable
 	snapshot := []ArclightEntry{
 		arclightEntry("1.0.6-SNAPSHOT-5dc8683", "2026-09-15T04:37:28.469Z"),
 		arclightEntry("1.0.6-SNAPSHOT-6de9fec", "2026-05-07T12:22:44.712Z"),
@@ -126,7 +125,6 @@ func TestPromptArclightBase(t *testing.T) {
 	if _, err := promptArclightBase(readerFor("4\n"), bases, ""); !errors.Is(err, ErrCancelled) {
 		t.Errorf("cancelar = %v, want ErrCancelled", err)
 	}
-	// con una sola base no pregunta
 	if got, _ := promptArclightBase(readerFor(""), []string{"forge"}, ""); got != "forge" {
 		t.Errorf("una sola base = %q, want forge", got)
 	}

@@ -10,11 +10,8 @@ import (
 	"strings"
 )
 
-// Culprit es un mod que hizo caer el servidor por usar clases que solo existen
-// en el cliente
 type Culprit struct {
-	Jar string
-	// falso si el registro apunta a mas de un mod y no se sabe cual fue
+	Jar  string
 	Sure bool
 }
 
@@ -27,7 +24,6 @@ var clientClassError = regexp.MustCompile(
 		`|(?:NoClassDefFoundError|ClassNotFoundException): (?:net[/.]minecraft[/.]client|com[/.]mojang[/.]blaze3d|org[/.]lwjgl)[/.]`)
 
 var (
-	// los titulos de cada mod en los informes de Forge y NeoForge
 	sectionTitle = regexp.MustCompile(`^-- (?:MOD|Mod loading issue for:) (\S+) --$`)
 	sectionFile  = regexp.MustCompile(`(?i)^\s*Mod file: .*?([^/\\]+\.jar)`)
 	// "Oculus (oculus) has failed to load correctly" y "provided by 'sodium'"
@@ -43,9 +39,8 @@ var (
 )
 
 type jarInfo struct {
-	name string
-	ids  []string
-	// los que necesita si o si para cargar en un servidor
+	name     string
+	ids      []string
 	requires []string
 }
 
@@ -97,7 +92,6 @@ func readJarInfo(path string) jarInfo {
 	return jar
 }
 
-// NeededBy devuelve los mods activos que no cargan sin este
 func NeededBy(serverDir, jarName string) []string {
 	jars := enabledJars(serverDir)
 	at := slices.IndexFunc(jars, func(jar jarInfo) bool { return jar.name == jarName })
@@ -113,14 +107,10 @@ func NeededBy(serverDir, jarName string) []string {
 	return needed
 }
 
-// Protected dice si esta en mods_whitelist.txt
 func Protected(serverDir, jarName string) bool {
 	return loadWhitelist(serverDir)[normalizeModName(jarName)]
 }
 
-// ClientCulprits busca los mods que hicieron caer el servidor por ser solo de
-// cliente. report es el informe de la caida, si hubo, y console lo que mostro
-// la consola en ese intento
 func ClientCulprits(serverDir, report string, console []string) []Culprit {
 	reportLines := strings.Split(strings.ReplaceAll(report, "\r\n", "\n"), "\n")
 	hasError := func(lines []string) bool { return slices.ContainsFunc(lines, clientClassError.MatchString) }
@@ -134,9 +124,8 @@ func ClientCulprits(serverDir, report string, console []string) []Culprit {
 	return findCulprits(lines, &jarIndex{dir: filepath.Join(serverDir, string(KindMods)), jars: enabledJars(serverDir)})
 }
 
-// lastError devuelve el ultimo error de la consola. los anteriores no cuentan:
-// un mod puede registrar un error, o Mixin avisar que falta una clase del
-// cliente, y seguir cargando sin problema
+// los anteriores no cuentan: un mod puede registrar un error, o Mixin avisar que
+// falta una clase del cliente, y seguir cargando sin problema
 func lastError(console []string) []string {
 	var last, block []string
 	quiet := false
@@ -176,7 +165,6 @@ func findCulprits(lines []string, index *jarIndex) []Culprit {
 		culprits = append(culprits, Culprit{Jar: jar, Sure: sure})
 	}
 
-	// de quien esta hablando el registro
 	owner := ""
 	for i, line := range lines {
 		if strings.HasPrefix(line, "-- ") {
@@ -193,7 +181,6 @@ func findCulprits(lines []string, index *jarIndex) []Culprit {
 			continue
 		}
 
-		// el primer mod de la traza es el que nombro la clase
 		direct := ""
 		for _, frame := range lines[i+1:] {
 			if !stackFrame.MatchString(frame) {
@@ -290,8 +277,7 @@ func (index *jarIndex) byClass(class string) string {
 	return index.classes[strings.ReplaceAll(class, ".", "/")]
 }
 
-// workingFile guarda los mods con los que el servidor llego a encender. si uno
-// de esos agrega bloques, sacarlo los borraria del mundo
+// si uno de esos agrega bloques, sacarlo los borraria del mundo
 const workingFile = "msm_mods.json"
 
 func jarKeys(jar jarInfo) []string {
@@ -319,7 +305,6 @@ func loadWorking(serverDir string) (keys []string, known bool) {
 	return keys, true
 }
 
-// RememberWorking anota que el servidor encendio con estos mods
 func RememberWorking(serverDir string, keys []string) {
 	before, known := loadWorking(serverDir)
 	if !known && len(keys) == 0 {
@@ -336,14 +321,11 @@ func RememberWorking(serverDir string, keys []string) {
 	}
 }
 
-// ForgetWorking borra lo anotado, para cuando el servidor corre sin que nadie
-// lleve la cuenta
 func ForgetWorking(serverDir string) {
 	_ = os.Remove(filepath.Join(serverDir, workingFile))
 }
 
-// MayHaveWorked dice si el servidor pudo haber encendido con este mod. sin
-// nada anotado no se sabe, asi que es que si
+// sin nada anotado no se sabe, asi que es que si
 func MayHaveWorked(serverDir, jarName string) bool {
 	keys, known := loadWorking(serverDir)
 	if !known {
@@ -353,7 +335,6 @@ func MayHaveWorked(serverDir, jarName string) bool {
 	return slices.ContainsFunc(jarKeys(jar), func(key string) bool { return slices.Contains(keys, key) })
 }
 
-// EnabledMod es el .jar activo del mod con ese ID, vacio si no esta
 func EnabledMod(serverDir, id string) string {
 	for _, jar := range enabledJars(serverDir) {
 		if slices.Contains(jar.ids, id) {

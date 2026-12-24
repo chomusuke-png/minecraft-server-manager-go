@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// una linea real de playit --stdout, con sus colores
 const playitLine = "\x1b[2m2026-09-27T06:34:57.085877Z\x1b[0m \x1b[32m INFO\x1b[0m \x1b[2mplayit_cli::ui\x1b[0m\x1b[2m:\x1b[0m Visit link to setup https://playit.gg/claim/0faa22a6d3\n"
 
 const playitLineClean = "2026-09-27T06:34:57.085877Z  INFO playit_cli::ui: Visit link to setup https://playit.gg/claim/0faa22a6d3\n"
@@ -27,8 +26,6 @@ func TestAnsiStripperSecuenciaPartidaEntreEscrituras(t *testing.T) {
 	var out bytes.Buffer
 	stripper := &ansiStripper{w: &out}
 
-	// cortado a mitad de cada secuencia posible: despues de ESC, despues de ESC[
-	// y en medio de los parametros
 	for _, chunk := range []string{"antes \x1b", "[3", "2mverde\x1b[", "0m despues"} {
 		if _, err := stripper.Write([]byte(chunk)); err != nil {
 			t.Fatal(err)

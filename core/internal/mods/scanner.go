@@ -16,8 +16,6 @@ type FabricModMetadata struct {
 	Environment string `json:"environment"`
 }
 
-// DisableClientMods desactiva los mods que solo sirven en el cliente y
-// devuelve cuantos desactivo
 func DisableClientMods(serverDir string) int {
 	modsDir := filepath.Join(serverDir, "mods")
 
@@ -93,8 +91,7 @@ func disableMod(modFilePath string) bool {
 	return true
 }
 
-// QuiltModMetadata es la parte de quilt.mod.json que dice de que lado corre el
-// mod. Quilt usa "dedicated_server" donde Fabric usa "server"
+// Quilt usa "dedicated_server" donde Fabric usa "server"
 type QuiltModMetadata struct {
 	Minecraft struct {
 		Environment string `json:"environment"`

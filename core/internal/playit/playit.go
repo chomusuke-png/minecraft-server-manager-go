@@ -22,7 +22,7 @@ var (
 )
 
 // Headless hace que playit arranque sin ventana y con su salida en playit.log,
-// como lo necesita el panel web. en Linux siempre es asi
+// como lo necesita el panel web
 var Headless bool
 
 type registry struct {

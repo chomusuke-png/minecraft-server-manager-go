@@ -16,7 +16,6 @@ func TestDetectSystemLocalesFollowsGettextOrder(t *testing.T) {
 	if got := detectSystemLocales(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, quiero %v", got, want)
 	}
-	// fr no esta traducido, asi que gana es
 	if got := SystemLanguage(); got != "es" {
 		t.Fatalf("idioma: got %q", got)
 	}

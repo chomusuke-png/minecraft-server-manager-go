@@ -10,16 +10,14 @@ import (
 )
 
 var (
-	ansiSequence = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
-	// formato de playit --stdout: <fecha> <nivel> <modulo>: <mensaje>
+	ansiSequence  = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
 	playitLogLine = regexp.MustCompile(`^\S+\s+(TRACE|DEBUG|INFO|WARN|ERROR)\s+\S+?:\s(.*)$`)
 	claimURL      = regexp.MustCompile(`https://playit\.gg/claim/\S+`)
 	tunnelCount   = regexp.MustCompile(`(\d+) tunnels? registered`)
 	digits        = regexp.MustCompile(`[0-9]+`)
 )
 
-// consoleFilter decide que lineas de playit llegan a la consola del server. Con
-// --stdout playit escribe su estado cada pocos segundos y las sesiones UDP, y
+// Con --stdout playit escribe su estado cada pocos segundos y las sesiones UDP, y
 // todo eso tapaba la consola de minecraft; el log sigue guardando todo
 type consoleFilter struct {
 	w       io.Writer
@@ -43,8 +41,8 @@ func newConsoleFilter(w io.Writer) *consoleFilter {
 	}
 }
 
-// Write junta la salida hasta tener lineas completas. Devuelve len(p) por lo
-// mismo que ansiStripper: una escritura corta cortaria tambien el log
+// Devuelve len(p) por lo mismo que ansiStripper: una escritura corta cortaria
+// tambien el log
 func (f *consoleFilter) Write(p []byte) (int, error) {
 	f.pending = append(f.pending, p...)
 	for {
@@ -64,7 +62,6 @@ func (f *consoleFilter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// filter devuelve lo que hay que mostrar por la linea, o "" para descartarla
 func (f *consoleFilter) filter(rawLine string) string {
 	line := strings.TrimRight(ansiSequence.ReplaceAllString(rawLine, ""), "\r")
 	if strings.TrimSpace(line) == "" {

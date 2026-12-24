@@ -19,7 +19,6 @@ func code(err error) string {
 	return ""
 }
 
-// tree arma una instancia con un secreto en la carpeta de al lado
 func tree(t *testing.T) string {
 	t.Helper()
 	base := t.TempDir()
@@ -105,7 +104,6 @@ func TestReadAndWriteText(t *testing.T) {
 		t.Errorf("deberia conservar los saltos de linea de Windows: %q", saved.Content)
 	}
 
-	// el servidor lo cambio mientras estaba abierto en el panel
 	os.Chtimes(filepath.Join(dir, "server.properties"), time.Time{}, saved.Modified.Add(time.Second))
 	if _, err := WriteText(dir, "server.properties", "piso", saved.Modified); code(err) != CodeChanged {
 		t.Errorf("got %v", err)
@@ -136,7 +134,6 @@ func TestSaveDoesNotOverwriteUnlessAsked(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(dir, "Bukkit.yml")); string(got) != "2" {
 		t.Errorf("got %q", got)
 	}
-	// una carpeta nunca se reemplaza por un archivo
 	if err := Save(dir, "", "world", strings.NewReader("x"), true); code(err) != CodeExists {
 		t.Errorf("got %v", err)
 	}

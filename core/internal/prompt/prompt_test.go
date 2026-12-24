@@ -136,7 +136,6 @@ func TestOptionsAlineaLasNotas(t *testing.T) {
 	}
 }
 
-// las etiquetas con acentos se alinean por caracteres, no por bytes
 func TestOptionsCuentaCaracteresNoBytes(t *testing.T) {
 	got := Options("", []string{"Pacífico", "Difícil"}, []string{"a", "b"})
 	want := "1) Pacífico   — a\n2) Difícil    — b\n"

@@ -11,19 +11,16 @@ import (
 
 const mojangAssetsURL = "https://resources.download.minecraft.net/"
 
-// gameLanguages son los archivos de idioma del juego que usa cada idioma del
-// panel. ingles no tiene, porque ahi el nombre sale del mismo ID
+// ingles no tiene, porque ahi el nombre sale del mismo ID
 var gameLanguages = map[string]string{"es": "es_mx"}
 
 const (
-	// lo que se espera a que bajen antes de seguir sin ellos
-	gameNamesWait = 4 * time.Second
-	// si fallo, cuanto falta para volver a probar
+	gameNamesWait  = 4 * time.Second
 	gameNamesRetry = 10 * time.Minute
 )
 
-// GameNames son los nombres oficiales de bloques, items y mobs. son de Mojang,
-// asi que se bajan de sus servidores la primera vez que hacen falta
+// son de Mojang, asi que se bajan de sus servidores la primera vez que hacen
+// falta
 type GameNames struct {
 	mu    sync.Mutex
 	books map[string]*nameBook
@@ -36,8 +33,6 @@ type nameBook struct {
 	failed time.Time
 }
 
-// In son los nombres en un idioma del panel, por su clave del juego. es nil si
-// no hacen falta o si todavia no se pudieron bajar
 func (g *GameNames) In(language string) map[string]string {
 	file := gameLanguages[language]
 	if file == "" {
@@ -83,7 +78,6 @@ func (g *GameNames) book(language, file string) *nameBook {
 	return book
 }
 
-// fetchGameNames baja un archivo de idioma de la ultima version del juego
 func fetchGameNames(file string) (map[string]string, error) {
 	var manifest MojangManifest
 	if err := getJSON(mojangManifestURL, &manifest); err != nil {
@@ -117,9 +111,6 @@ func fetchGameNames(file string) (map[string]string, error) {
 	return names, nil
 }
 
-// GameName es como se llama un ID en names. kinds son los tipos donde buscarlo,
-// como "block". si no esta, los del juego se leen del ID: "minecraft:iron_ore"
-// pasa a "Iron ore". los de los mods quedan como vienen
 func GameName(names map[string]string, id string, kinds ...string) string {
 	for _, kind := range kinds {
 		if name := names[kind+"."+strings.ReplaceAll(id, ":", ".")]; name != "" {

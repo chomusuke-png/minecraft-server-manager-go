@@ -7,7 +7,6 @@ import (
 	"minecraft-manager/internal/world"
 )
 
-// handleWorld devuelve los datos del mundo que muestra la consola
 func (s *Server) handleWorld(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {

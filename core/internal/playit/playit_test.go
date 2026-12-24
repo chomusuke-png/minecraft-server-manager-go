@@ -33,7 +33,6 @@ func TestRemovePIDNotPresent(t *testing.T) {
 	}
 }
 
-// un PID gigante y poco probable no deberia estar vivo en ningun SO
 const definitelyDeadPID = 999999999
 
 func TestPruneDeadRemovesDeadClients(t *testing.T) {

@@ -39,13 +39,10 @@ func TestPortUse(t *testing.T) {
 	check(c, mine+"25570", "instance", "otra")
 	check(c, mine+"8080", "program", "")
 	check(c, mine+"25571", "", "")
-	// no puede saber que existe
 	check(ana, mine+"25570", "instance", "")
-	// la del asistente
 	check(c, "/api/catalog/port?port=25565", "instance", "mia")
 	check(c, "/api/catalog/port?port=25565&instance=mia", "", "")
 
-	// detenida, si algo atiende en su puerto es otro programa. encendida, es ella
 	busy[25565] = true
 	check(c, mine+"25565", "program", "")
 	fake.setState("mia", supervisor.StateRunning)

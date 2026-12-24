@@ -19,13 +19,10 @@ const (
 	codeIntegrationMissing  = "integration.missing"
 )
 
-// newIntegrations son las que trae el programa, en el orden del panel. para
-// sumar una basta con agregarla aca: lo demas va en su carpeta
 func newIntegrations() []integration.Integration {
 	return []integration.Integration{chunky.New(), luckperms.New(), spark.New(), bluemap.New()}
 }
 
-// integrationErrors son los codigos de error de todas, como statusFor
 var integrationErrors = func() map[string]int {
 	all := map[string]int{}
 	for _, item := range newIntegrations() {
@@ -43,7 +40,6 @@ func (s *Server) findIntegration(id string) (integration.Integration, error) {
 	return nil, i18n.NewError(codeIntegrationNotFound, nil)
 }
 
-// integrationJars dice que integracion usa cada .jar de una instancia
 func (s *Server) integrationJars(dir string) map[string]string {
 	jars := map[string]string{}
 	for _, item := range s.integrations {
@@ -54,8 +50,7 @@ func (s *Server) integrationJars(dir string) map[string]string {
 	return jars
 }
 
-// handleListIntegrations dice cuales se pueden usar en una instancia, en el orden
-// del panel. va aparte de los complementos porque pide otro permiso
+// va aparte de los complementos porque pide otro permiso
 func (s *Server) handleListIntegrations(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -71,8 +66,6 @@ func (s *Server) handleListIntegrations(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]any{"integrations": ids})
 }
 
-// integrationTarget busca la integracion y la instancia, y comprueba que se pueda
-// usar ahi
 func (s *Server) integrationTarget(r *http.Request) (integration.Integration, integration.Target, error) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -121,7 +114,6 @@ func (s *Server) handleIntegrationAction(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, answer)
 }
 
-// watchLine le pasa a cada integracion lo que escribe un servidor
 func (s *Server) watchLine(name, line string) *integration.Alert {
 	for _, item := range s.integrations {
 		if alert := item.Watch(instance.Dir(name), line); alert != nil {

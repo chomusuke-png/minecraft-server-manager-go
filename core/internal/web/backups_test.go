@@ -20,15 +20,13 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// fakeBackups guarda en memoria lo que se le pidio, sin restic
 type fakeBackups struct {
-	store    backup.Store
-	copies   []backup.Copy
-	options  []backup.CreateOptions
-	manifest backup.Manifest
-	restored []string
-	onCreate func()
-	// lo que se conservo en cada limpieza
+	store     backup.Store
+	copies    []backup.Copy
+	options   []backup.CreateOptions
+	manifest  backup.Manifest
+	restored  []string
+	onCreate  func()
 	cleaned   []int
 	unchanged bool
 }
@@ -174,7 +172,6 @@ func TestBackupRunningServerPausesSaving(t *testing.T) {
 		t.Errorf("got %v, durante %d", servers.commands, during)
 	}
 
-	// se apago mientras se copiaba
 	fake.copies, servers.commands = nil, nil
 	fake.onCreate = func() { _ = servers.Stop("mia") }
 	job := backupJob(t, c, "POST", "/api/instances/mia/backups", "failed", nil)
@@ -329,7 +326,6 @@ func TestInstallingAnotherServerBacksUpFirst(t *testing.T) {
 		t.Errorf("sin copia no se instala: %v", job)
 	}
 
-	// una recien creada no tiene nada que copiar
 	if _, err := instance.Create("nueva", instance.InstanceMeta{}); err != nil {
 		t.Fatal(err)
 	}

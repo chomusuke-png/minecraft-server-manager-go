@@ -3,7 +3,6 @@ import { integrations } from '.'
 import { api, type Instance } from '../api'
 import { can } from '../session'
 
-// PlayerTool es lo que una integracion sabe de los jugadores
 export interface PlayerTool {
   id: string
   tags: Map<string, string[]>
@@ -11,9 +10,7 @@ export interface PlayerTool {
 
 const none: PlayerTool[] = []
 
-// usePlayerTools junta lo que las integraciones muestran de cada jugador. esta
-// vacio si el servidor no corre o si no se pueden usar. pedirlo deja unas lineas en
-// la consola, asi que no se repite solo
+// pedirlo deja unas lineas en la consola, asi que no se repite solo
 export function usePlayerTools(instance: Instance) {
   const [tools, setTools] = useState(none)
   const [version, setVersion] = useState(0)

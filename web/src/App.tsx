@@ -96,7 +96,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
 
   useEffect(() => {
-    // actualizar el programa es cosa del administrador
     if (admin) api.updateInfo().then(setUpdate, () => undefined)
   }, [admin])
 

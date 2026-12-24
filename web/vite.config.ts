@@ -10,15 +10,14 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // en desarrollo la API la sirve "msm serve" en el 8080. el panel rechaza
-      // las requests con Origin de otro sitio, y el de Vite es otro puerto
+      // el panel rechaza las requests con Origin de otro sitio, y el de Vite es
+      // otro puerto
       '/api': {
         target: 'http://127.0.0.1:8080',
         configure: (proxy) => {
           proxy.on('proxyReq', (request) => request.removeHeader('origin'))
         },
       },
-      // las paginas de las integraciones, como el mapa de BlueMap
       '/embed': 'http://127.0.0.1:8080',
     },
   },

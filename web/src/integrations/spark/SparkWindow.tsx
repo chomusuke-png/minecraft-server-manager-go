@@ -38,7 +38,6 @@ const verdictLook: Record<Verdict, { alert: string; color: string }> = {
   slow: { alert: 'alert alert-error', color: '#ffc4bc' },
 }
 
-// SparkWindow muestra como anda el servidor y mide que lo frena, con spark
 export function SparkWindow({ instance, onClose }: IntegrationWindowProps) {
   const { t } = useTranslation()
   const [state, setState] = useState<SparkState | null>(null)

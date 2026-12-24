@@ -57,21 +57,18 @@ const (
 )
 
 type pluginHit struct {
-	Source      string `json:"source"`
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Author      string `json:"author,omitempty"`
-	Icon        string `json:"icon,omitempty"`
-	URL         string `json:"url"`
-	Downloads   int64  `json:"downloads"`
-	Installed   bool   `json:"installed"`
-	// la version instalada, si la declara
+	Source           string `json:"source"`
+	ID               string `json:"id"`
+	Title            string `json:"title"`
+	Description      string `json:"description"`
+	Author           string `json:"author,omitempty"`
+	Icon             string `json:"icon,omitempty"`
+	URL              string `json:"url"`
+	Downloads        int64  `json:"downloads"`
+	Installed        bool   `json:"installed"`
 	InstalledVersion string `json:"installedVersion,omitempty"`
-	// si declara funcionar en la version de Minecraft del servidor
-	Compatible bool `json:"compatible"`
-	// solo se baja del sitio de su autor
-	External bool `json:"external"`
+	Compatible       bool   `json:"compatible"`
+	External         bool   `json:"external"`
 }
 
 type pluginResults struct {
@@ -79,7 +76,6 @@ type pluginResults struct {
 	More bool        `json:"more"`
 }
 
-// installedPlugins son los plugins de una instancia y de donde salieron
 type installedPlugins struct {
 	byName  map[string]mods.Plugin
 	origins map[string]mods.Origin
@@ -89,10 +85,9 @@ func readInstalled(dir string) installedPlugins {
 	return installedPlugins{mods.InstalledPlugins(dir), mods.Origins(dir)}
 }
 
-// find busca el plugin de una pagina. primero por de donde se instalo, porque
-// el titulo puede no ser su nombre: Simple Voice Chat se llama voicechat. por el
-// titulo solo si no se sabe, o si salio de otro sitio: en uno mismo hay varios
-// que se llaman igual
+// primero por de donde se instalo, porque el titulo puede no ser su nombre:
+// Simple Voice Chat se llama voicechat. por el titulo solo si no se sabe, o si
+// salio de otro sitio: en uno mismo hay varios que se llaman igual
 func (p installedPlugins) find(source, id, title string) (mods.Plugin, bool) {
 	for name, origin := range p.origins {
 		if plugin, ok := p.byName[name]; ok && origin.Source == source && string(origin.ID) == id {
@@ -107,7 +102,6 @@ func (p installedPlugins) find(source, id, title string) (mods.Plugin, bool) {
 	return plugin, ok
 }
 
-// handleSearchPlugins busca en uno de los sitios, el de ?source=
 func (s *Server) handleSearchPlugins(w http.ResponseWriter, r *http.Request) {
 	summary, err := pluginInstance(r)
 	if err != nil {
@@ -195,7 +189,6 @@ func (s *Server) searchSpigot(text, mcVersion string, page int) ([]pluginHit, bo
 	return hits, more, nil
 }
 
-// pluginProject lee de la ruta de que plugin se habla
 func pluginProject(r *http.Request) (source, id string, err error) {
 	source, id = r.PathValue("source"), r.PathValue("project")
 	if source != sourceHangar && source != sourceModrinth && source != sourceSpigot {
@@ -207,7 +200,6 @@ func pluginProject(r *http.Request) (source, id string, err error) {
 	return source, id, nil
 }
 
-// validPluginID revisa el ID de un proyecto o de una version de ese sitio
 func validPluginID(source, id string) bool {
 	if source == sourceModrinth {
 		return modrinth.ValidID(id)
@@ -217,19 +209,15 @@ func validPluginID(source, id string) bool {
 }
 
 type pluginVersion struct {
-	ID   string    `json:"id"`
-	Name string    `json:"name"`
-	Date time.Time `json:"date"`
-	// "Beta", "Snapshot". vacio en las estables
-	Channel string `json:"channel,omitempty"`
+	ID      string    `json:"id"`
+	Name    string    `json:"name"`
+	Date    time.Time `json:"date"`
+	Channel string    `json:"channel,omitempty"`
 	// SpigotMC no dice que declara cada version, solo el plugin entero
-	Compatible bool `json:"compatible"`
-	// donde bajarla con el navegador, si el panel no puede
-	URL string `json:"url,omitempty"`
+	Compatible bool   `json:"compatible"`
+	URL        string `json:"url,omitempty"`
 }
 
-// handlePluginVersions lista las versiones de un plugin para elegir una. con
-// all=1 van tambien las que no declaran la version de Minecraft del servidor
 func (s *Server) handlePluginVersions(w http.ResponseWriter, r *http.Request) {
 	summary, err := pluginInstance(r)
 	if err != nil {
@@ -282,7 +270,6 @@ func (s *Server) modrinthVersions(project string, mcVersion string, all bool, pa
 	if all {
 		filter = ""
 	}
-	// Modrinth las manda todas juntas
 	found, err := s.modrinth.Versions(project, filter)
 	if err != nil {
 		return nil, false, err
@@ -323,18 +310,15 @@ func (s *Server) spigotVersions(project string, _ string, _ bool, page int) ([]p
 	return versions, more, nil
 }
 
-// pluginRequest es lo que se pidio instalar
 type pluginRequest struct {
 	summary instance.Summary
 	source  string
 	project string
-	// vacia es la mas nueva que sirva. si se elige una, reemplaza a la instalada
 	version string
 }
 
-// handleInstallPlugin baja un plugin y lo que necesita. como al subir uno, se
-// puede con el servidor andando: se carga en el proximo reinicio. cambiar la
-// version de uno instalado pide detenerlo
+// como al subir uno, se puede con el servidor andando: se carga en el proximo
+// reinicio
 func (s *Server) handleInstallPlugin(w http.ResponseWriter, r *http.Request) {
 	summary, err := pluginInstance(r)
 	if err != nil {
@@ -371,8 +355,6 @@ func (s *Server) handleInstallPlugin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// placePlugin guarda el plugin pedido. si ya estaba, solo lo cambia cuando se
-// eligio una version
 func (s *Server) placePlugin(request pluginRequest, installed map[string]mods.Plugin, plugin mods.Plugin, path, name string) error {
 	dir := request.summary.Dir
 	old, found := installed[strings.ToLower(plugin.Name)]
@@ -399,7 +381,6 @@ func (s *Server) placePlugin(request pluginRequest, installed map[string]mods.Pl
 	return mods.ReplacePlugin(dir, old, name, file)
 }
 
-// installPlugin baja un plugin de Hangar o Modrinth con lo que necesite
 func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) error {
 	dir, site := request.summary.Dir, s.pluginSource(request.source)
 	known := readInstalled(dir)
@@ -436,7 +417,6 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 	origins := map[string]mods.Origin{}
 	// si estaba desactivado, lo que necesita se deja como esta
 	staysOff := false
-	// primero las dependencias
 	for i := len(chosen) - 1; i >= 0; i-- {
 		name, plugin := filepath.Base(paths[i]), mods.ReadPlugin(paths[i])
 		if plugin.Name == "" {
@@ -489,8 +469,8 @@ func savePlugin(dir, path, name string) error {
 
 var unsafeFileChars = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
 
-// installSpigotPlugin baja un plugin de SpigotMC. ahi no figura que otros
-// necesita ni un checksum: se mira el archivo antes de guardarlo
+// en SpigotMC no figura que otros necesita ni un checksum: se mira el archivo
+// antes de guardarlo
 func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgress)) error {
 	dir := request.summary.Dir
 	id, _ := strconv.Atoi(request.project)
@@ -547,14 +527,11 @@ func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgr
 	return mods.RememberOrigins(dir, map[string]mods.Origin{plugin.Name: {Source: sourceSpigot, ID: mods.SiteID(request.project)}})
 }
 
-// chosenPlugin es un plugin con la version que se va a instalar
 type chosenPlugin struct {
 	project string
 	release pluginRelease
 }
 
-// resolvePlugins elige la version del plugin y las de todo lo que necesita y no
-// esta instalado. el pedido va primero. needed son los .jar de lo que ya estaba
 func resolvePlugins(site pluginSource, request pluginRequest, installed installedPlugins) (chosen []chosenPlugin, needed []string, err error) {
 	project, mcVersion := request.project, request.summary.Meta.MCVersion
 	title, err := site.title(project)

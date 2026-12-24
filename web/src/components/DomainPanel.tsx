@@ -12,7 +12,6 @@ const stepColor: Record<DomainStep['state'], string> = {
   unknown: 'var(--gold)',
 }
 
-// DomainPanel es la guia para una instancia que ya tiene su dominio guardado
 export function DomainPanel({ instance }: { instance: Instance }) {
   const { t } = useTranslation()
   return (
@@ -30,9 +29,8 @@ export function DomainPanel({ instance }: { instance: Instance }) {
   )
 }
 
-// DomainGuide dice que registros crear para que un dominio lleve al servidor, y
-// si ya funcionan. los pide una sola vez: si cambia el dominio o el puerto hay
-// que montarla de nuevo, con otra key
+// los pide una sola vez: si cambia el dominio o el puerto hay que montarla de
+// nuevo, con otra key
 export function DomainGuide({ load, onCheck }: { load: () => Promise<DomainRecords>; onCheck: () => Promise<DomainCheck> }) {
   const { t } = useTranslation()
   const [records, setRecords] = useState<DomainRecords | null>(null)

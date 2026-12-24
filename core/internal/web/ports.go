@@ -23,8 +23,8 @@ const (
 
 const portDialTimeout = 250 * time.Millisecond
 
-// portBusy dice si algun programa de este equipo atiende en ese puerto. se prueba
-// entrando, porque abrirlo haria saltar el aviso del firewall de Windows
+// se prueba entrando, porque abrirlo haria saltar el aviso del firewall de
+// Windows
 func portBusy(port int) bool {
 	answers := make(chan bool, 2)
 	for _, host := range []string{"127.0.0.1", "::1"} {
@@ -45,16 +45,11 @@ const (
 )
 
 type portView struct {
-	Port int `json:"port"`
-	// quien lo usa, vacio si esta libre
-	UsedBy string `json:"usedBy,omitempty"`
-	// si es una instancia, cual. vacio si quien pregunta no la puede ver
+	Port     int    `json:"port"`
+	UsedBy   string `json:"usedBy,omitempty"`
 	Instance string `json:"instance,omitempty"`
 }
 
-// handlePort dice si el puerto de ?port= esta libre para una instancia. sin el
-// parametro, elige uno libre al azar. en el asistente la instancia puede no
-// existir todavia
 func (s *Server) handlePort(w http.ResponseWriter, r *http.Request) {
 	self := r.PathValue("name")
 	if self == "" {

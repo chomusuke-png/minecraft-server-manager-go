@@ -1,10 +1,7 @@
 import { currentLanguage } from './i18n'
 
-// los tipos espejan las respuestas de internal/web
-
 export type State = 'stopped' | 'starting' | 'running' | 'stopping' | 'restarting' | 'crashed'
 
-// instance.view lo da cualquier rol; el resto se elige al armarlo
 export type Permission =
   | 'instance.view'
   | 'server.start'
@@ -34,16 +31,13 @@ export interface Role {
 
 export interface PermissionInfo {
   id: Permission
-  // viene incluido, porque sin el no se podria usar
   requires?: Permission
-  // equivale a darle el control de la maquina
   runsCode?: boolean
 }
 
 export interface Me {
   username: string
   admin: boolean
-  // tiene una contraseña temporal: hasta cambiarla no puede hacer nada mas
   mustChange: boolean
   version: string
 }
@@ -52,19 +46,15 @@ export interface User {
   username: string
   admin: boolean
   mustChange: boolean
-  // el ID del rol en cada instancia
   instances: Record<string, string>
 }
 
-// el ID del rol en cada instancia. vacio es sin acceso
 export type Grants = Record<string, string>
 
-// la ultima caida. sin permiso de leer la consola llega sin motivo ni registro
 export interface Crash {
   time: string
   code: string
   message: string
-  // no se va a reiniciar solo
   final: boolean
   report?: string
   reason?: string
@@ -72,7 +62,6 @@ export interface Crash {
   suspects?: Suspect[]
 }
 
-// un mod que parece ser solo de cliente y no se desactivo solo
 export interface Suspect {
   mod: string
   why: 'unsure' | 'worked' | 'needed' | 'protected' | 'limit' | 'failed'
@@ -100,7 +89,6 @@ export interface ApiErrorBody {
   message: string
 }
 
-// Alert es algo que noto una integracion, como que Chunky termino
 export interface Alert {
   instance: string
   code: string
@@ -118,8 +106,6 @@ export interface Job {
   finished_at?: string
 }
 
-// WorldInfo son los datos del mundo. days y played (en segundos) son null si no
-// hay mundo, y seed solo viene para quien puede editar server.properties
 export interface WorldInfo {
   days: number | null
   played: number | null
@@ -128,8 +114,6 @@ export interface WorldInfo {
   seed?: string
 }
 
-// PlayerSummary es alguien que entro alguna vez al mundo. name esta vacio si no
-// se sabe de quien es, y playTime va en segundos
 export interface PlayerSummary {
   uuid: string
   name: string
@@ -142,7 +126,6 @@ export interface PlayerSummary {
 
 export type StatGroup = 'mined' | 'crafted' | 'used' | 'broken' | 'killed' | 'killed_by'
 
-// PlayerDetail lleva en counters los contadores del juego tal como los guarda
 export interface PlayerDetail extends PlayerSummary {
   counters: Record<string, number>
   top: Record<StatGroup, { id: string; name: string; count: number }[]>
@@ -156,21 +139,16 @@ export interface Instance {
   ramGB: number
   effectiveRamGB: number
   tunnel: 'playit' | 'ngrok' | 'domain' | 'none'
-  // con que se entra cuando tunnel es domain
   domain?: string
   port?: number
-  // solo si puede instalar: es una ruta de la maquina del panel
   javaPath?: string
   installed: boolean
   propertiesReady: boolean
   eulaAccepted: boolean
   status: Status
   job?: Job
-  // otro proceso la esta usando, como el menu de consola
   lockedBy?: 'cli' | 'panel'
-  // lo que puede hacer en ella la cuenta que esta usando el panel
   permissions: Permission[]
-  // cambia cuando cambia el icono; no viene si no tiene
   icon?: string
 }
 
@@ -209,7 +187,6 @@ export interface PropertiesForm {
   maxPlayers: number
   onlineMode: boolean
   port: number
-  // vacia deja que Minecraft elija una al azar
   seed?: string
 }
 
@@ -220,7 +197,6 @@ export interface ServerChoice {
   arclightBase: string
 }
 
-// un registro que hay que crear en el DNS del dominio
 export interface DomainRecord {
   type: 'A' | 'SRV'
   name: string
@@ -232,9 +208,7 @@ export interface DomainRecord {
 
 export interface PortUse {
   port: number
-  // quien lo usa. no viene si esta libre
   usedBy?: 'instance' | 'program'
-  // que instancia, si se la puede ver
   instance?: string
 }
 
@@ -245,7 +219,6 @@ export interface DomainRecords {
 
 export interface DomainStep {
   state: 'ok' | 'missing' | 'wrong' | 'proxied' | 'stopped' | 'unknown'
-  // lo que se encontro
   found?: string
 }
 
@@ -264,10 +237,8 @@ export interface PlayitStatus {
   tunnels: number
 }
 
-// los bloques que se pueden poner de fondo
 export interface Textures {
   installed: boolean
-  // falta si se descargaron con una version anterior
   fire: boolean
   blocks: string[]
 }
@@ -279,7 +250,6 @@ export interface Settings {
   systemLanguage: string
   disableUpdateCheck: boolean
   ngrokTokenSet: boolean
-  // vacia usa la de siempre
   backupsPath: string
   defaultBackupsPath: string
   curseForgeKeySet: boolean
@@ -301,7 +271,6 @@ export interface Addon {
 
 export type PluginSource = 'hangar' | 'modrinth' | 'spigot' | 'curseforge'
 
-// de donde se instalo un plugin o mod
 export interface PluginOrigin {
   source: PluginSource
   id: string
@@ -321,10 +290,8 @@ export interface Addons {
   kinds: AddonKind[]
   plugins: PluginAddon[]
   mods: PluginAddon[]
-  // si se pueden buscar plugins para esta instancia, y mods
   pluginSearch: boolean
   modSearch: boolean
-  // que integracion usa cada .jar
   integrations: Record<string, string>
 }
 
@@ -339,9 +306,7 @@ export interface PluginHit {
   downloads: number
   installed: boolean
   installedVersion?: string
-  // si declara funcionar en la version del servidor
   compatible: boolean
-  // solo se baja del sitio de su autor
   external: boolean
 }
 
@@ -351,16 +316,13 @@ export interface PluginVersion {
   date: string
   channel?: string
   compatible: boolean
-  // solo se sabe en los mods bajados del buscador
   installed?: boolean
-  // donde bajarla con el navegador, si el panel no puede
   url?: string
 }
 
 export interface PluginResults {
   hits: PluginHit[]
   more: boolean
-  // solo en CurseForge, si no se pudo buscar por la clave
   curseforge?: 'no_key' | 'bad_key'
 }
 
@@ -377,61 +339,48 @@ export interface FileText {
   modified: string
 }
 
-// una copia de la instancia
 export interface Backup {
   id: string
   time: string
   kind: 'manual' | 'before-restore' | 'before-install' | 'scheduled'
   note?: string
-  // no se borra sola
   pinned?: boolean
   loaderType?: string
   mcVersion?: string
   loaderVersion?: string
-  // lo que ocupa restaurada, y lo que sumo a las que ya habia
   size: number
   added: number
-  // archivos que el servidor tenia tomados y no se pudieron leer
   skipped?: string[]
 }
 
 export interface Backups {
   backups: Backup[]
   bytes: number
-  // cuantas automaticas se conservan de cada tipo. 0 es todas
   keep: number
-  // cuando toca la proxima programada
   next?: string
 }
 
 export type TaskAction = 'backup' | 'restart' | 'start' | 'stop' | 'command'
 
-// TaskInput lleva every (en minutos) o at ("04:30", en la hora de la maquina del
-// panel), nunca los dos
 export interface TaskInput {
   action: TaskAction
   command?: string
   enabled: boolean
   every?: number
   at?: string
-  // 0 es domingo. vacio es todos los dias
   days?: number[]
-  // con cuantos minutos de anticipacion se avisa en el chat
   warn?: number
-  // lo que dice el aviso. vacio es el de siempre
   message?: string
 }
 
 export interface Task extends TaskInput {
   id: string
-  // no viene si esta desactivada
   next?: string
   last?: { time: string; state: 'done' | 'failed' | 'not-running' | 'already-running' | 'unchanged' | 'busy'; error?: string }
 }
 
 export interface Tasks {
   tasks: Task[]
-  // la zona horaria de la maquina del panel, en minutos
   utcOffset: number
 }
 
@@ -442,7 +391,6 @@ export interface BackupAddon {
   title?: string
   version?: string
   size: number
-  // si va en la copia, o se vuelve a bajar al restaurar
   saved: boolean
 }
 
@@ -491,8 +439,6 @@ export class ApiError extends Error {
   }
 }
 
-// cuando una request responde que hace falta sesion, o cambiar una contraseña
-// temporal, la app vuelve a revisar con quien esta
 let onUnauthorized: () => void = () => {}
 export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
@@ -505,7 +451,6 @@ function withLanguage(path: string): string {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
-  // archivos: van tal cual, y el navegador les pone su Content-Type
   const isForm = body instanceof FormData || body instanceof Blob
   try {
     response = await fetch(withLanguage(path), {
@@ -574,9 +519,7 @@ export const api = {
   instance: (name: string) => request<Instance>('GET', `/api/instances/${encode(name)}`),
   createInstance: (name: string, ramGB: number, tunnel: string, domain = '') =>
     request<Instance>('POST', '/api/instances', { name, ramGB, tunnel, domain }),
-  // si un puerto esta libre o, sin decir cual, uno libre al azar
   port: (name: string, port?: number) => request<PortUse>('GET', `/api/instances/${encode(name)}/port${port ? `?port=${port}` : ''}`),
-  // los de una instancia que todavia no existe
   newPort: (port?: number) => request<PortUse>('GET', `/api/catalog/port${port ? `?port=${port}` : ''}`),
   newDomainRecords: (domain: string, port: number) => request<DomainRecords>('GET', `/api/catalog/domain?domain=${encode(domain)}&port=${port}`),
   checkNewDomain: (domain: string, port: number) => request<DomainCheck>('POST', `/api/catalog/domain/check?domain=${encode(domain)}&port=${port}`),
@@ -584,7 +527,6 @@ export const api = {
     request<void>('DELETE', `/api/instances/${encode(name)}`, { confirm }),
   updateSettings: (name: string, settings: { ramGB?: number; tunnel?: string; domain?: string; port?: number }) =>
     request<Instance>('PATCH', `/api/instances/${encode(name)}/settings`, settings),
-  // con properties y acceptEula la instancia queda lista para arrancar al terminar
   install: (name: string, body: ServerChoice & { properties?: PropertiesForm; acceptEula?: boolean; skipBackup?: boolean }) =>
     request<Job>('POST', `/api/instances/${encode(name)}/install`, body),
   repairJava: (name: string) => request<Job>('POST', `/api/instances/${encode(name)}/java/repair`),
@@ -667,13 +609,10 @@ export const api = {
   updateProperties: (name: string, changes: Record<string, string>) =>
     request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
   players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
-  // el ID de las que se pueden usar
   integrations: (name: string) => request<{ integrations: string[] }>('GET', `/api/instances/${encode(name)}/integrations`),
-  // que devuelve cada una lo sabe su ventana
   integration: <T>(name: string, id: string) => request<T>('GET', `/api/instances/${encode(name)}/integrations/${encode(id)}`),
   runIntegration: <T>(name: string, id: string, action: string, input: object) =>
     request<T>('POST', `/api/instances/${encode(name)}/integrations/${encode(id)}/${encode(action)}`, input),
-  // las que suman una pestaña, y lo que hay en ella. lo ve quien ve los jugadores
   integrationTabs: (name: string) => request<{ tabs: string[] }>('GET', `/api/instances/${encode(name)}/tabs`),
   integrationTab: <T>(name: string, id: string) => request<T>('GET', `/api/instances/${encode(name)}/tabs/${encode(id)}`),
   openIntegrationTab: (name: string, id: string) => request<{ url: string }>('POST', `/api/instances/${encode(name)}/tabs/${encode(id)}/open`),
@@ -689,14 +628,13 @@ export const api = {
   downloadTool: (tool: 'playit' | 'ngrok' | 'textures') => request<Job>('POST', `/api/tools/${tool}/download`),
 }
 
-// checkSession avisa si la sesion ya no vale. el stream no dice por que se corto
+// el stream no dice por que se corto
 export function checkSession() {
   api.me().catch((err) => {
     if (err instanceof ApiError && err.code === 'auth.required') onUnauthorized()
   })
 }
 
-// streamURL es la URL de los avisos en vivo, con el idioma de los mensajes
 export function streamURL(): string {
   return withLanguage('/api/stream')
 }

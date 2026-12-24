@@ -27,7 +27,6 @@ func TestInstanceSize(t *testing.T) {
 	if got := size(); got != before {
 		t.Errorf("recien medida no deberia recorrerla otra vez: %v", got)
 	}
-	// un cambio desde el panel se ve al toque
 	if status, body := c.do("DELETE", "/api/instances/mia/files?path=mundo.dat", nil); status != http.StatusNoContent {
 		t.Fatalf("got %d %v", status, body)
 	}

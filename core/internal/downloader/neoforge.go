@@ -51,10 +51,9 @@ func (d *Downloader) DownloadNeoForge(version string, neoForgeVersion string) (s
 	return neoForgeVersion, launchArgs, nil
 }
 
-// neoForgeVersionPrefix deriva el prefijo con el que NeoForge numera sus
-// versiones para una version de Minecraft. Hasta la 1.21.x usaba tres numeros,
-// asi que 1.X.Y es "X.Y."; con la numeracion por año usa cuatro, y 26.D.P es
-// "26.D.P." con el patch en 0 si falta: 26.3 es "26.3.0." y 26.1.2 es "26.1.2."
+// Hasta la 1.21.x usaba tres numeros, asi que 1.X.Y es "X.Y."; con la numeracion
+// por año usa cuatro, y 26.D.P es "26.D.P." con el patch en 0 si falta: 26.3 es
+// "26.3.0." y 26.1.2 es "26.1.2."
 func neoForgeVersionPrefix(mcVersion string) (string, bool) {
 	parts := strings.Split(strings.TrimSpace(mcVersion), ".")
 	if len(parts) < 2 {
@@ -72,7 +71,6 @@ func neoForgeVersionPrefix(mcVersion string) (string, bool) {
 
 	patch := 0
 	if len(parts) > 2 {
-		// Ignora sufijos tipo "1-pre1": alcanza el número de adelante.
 		digits := parts[2]
 		end := 0
 		for end < len(digits) && digits[end] >= '0' && digits[end] <= '9' {

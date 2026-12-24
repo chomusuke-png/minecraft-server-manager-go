@@ -18,17 +18,14 @@ import (
 
 const codeIntegrationNoPage = "integration.no_page"
 
-// permTabs es lo que hace falta para ver las pestañas de las integraciones. no
-// es el de manejarlas, que mandan comandos
+// no es el de manejarlas, que mandan comandos
 const permTabs = permStats
 
 const (
-	embedTTL = 24 * time.Hour
-	// lo que se lee de una pagina para sumarle memoryStorage
+	embedTTL       = 24 * time.Hour
 	embedPageLimit = 1 << 20
 )
 
-// embeds son las paginas de las integraciones que se estan mirando por el panel.
 // no son de fiar: las sirve un plugin, y desde el sitio del panel podrian usar la
 // sesion de quien mira. por eso van aisladas (ver embedPolicy), y como asi el
 // navegador no manda la cookie, la direccion lleva una clave
@@ -38,7 +35,6 @@ type embeds struct {
 }
 
 type openPage struct {
-	// de que sesion es: si se cierra o pierde el permiso, deja de servir
 	session               string
 	instance, integration string
 	expires               time.Time
@@ -72,7 +68,6 @@ func (e *embeds) find(token string, now time.Time) (openPage, bool) {
 	return found, ok && now.Before(found.expires)
 }
 
-// handleListTabs dice que integraciones tienen una pestaña en la instancia
 func (s *Server) handleListTabs(w http.ResponseWriter, r *http.Request) {
 	summary, err := instance.Get(r.PathValue("name"))
 	if err != nil {
@@ -114,7 +109,6 @@ func (s *Server) handleTabState(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, state)
 }
 
-// handleOpenTab da la direccion para mostrar la pagina de una integracion
 func (s *Server) handleOpenTab(w http.ResponseWriter, r *http.Request) {
 	page, target, err := s.integrationPage(r)
 	if err != nil {
@@ -152,11 +146,9 @@ const memoryStorage = `<script>for (const name of ['localStorage', 'sessionStora
   } })
 }</script>`
 
-// embedHeaders es lo unico que se le pasa: nada de cookies ni de donde viene
 var embedHeaders = []string{"Accept", "Accept-Encoding", "Accept-Language", "Cache-Control", "If-Modified-Since", "If-None-Match", "Last-Event-Id", "Range"}
 
-// handleEmbed trae la pagina de una integracion, que atiende solo en esta
-// maquina. la ruta es publica porque la sesion se revisa con la clave
+// la ruta es publica porque la sesion se revisa con la clave
 func (s *Server) handleEmbed(w http.ResponseWriter, r *http.Request) {
 	open, ok := s.embeds.find(r.PathValue("token"), time.Now())
 	if !ok {

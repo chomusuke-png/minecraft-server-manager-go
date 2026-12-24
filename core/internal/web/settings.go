@@ -13,17 +13,15 @@ import (
 	"minecraft-manager/internal/playit"
 )
 
-// settingsView es config.json como lo ve el panel. el token de ngrok y la
-// clave de CurseForge nunca se devuelven, solo si estan puestos
+// el token de ngrok y la clave de CurseForge nunca se devuelven, solo si estan
+// puestos
 type settingsView struct {
-	JavaPath string `json:"javaPath"`
-	RAMGB    int    `json:"ramGB"`
-	Language string `json:"language"`
-	// SystemLanguage es el idioma que usa la consola cuando Language esta vacio
+	JavaPath           string `json:"javaPath"`
+	RAMGB              int    `json:"ramGB"`
+	Language           string `json:"language"`
 	SystemLanguage     string `json:"systemLanguage"`
 	DisableUpdateCheck bool   `json:"disableUpdateCheck"`
 	NgrokTokenSet      bool   `json:"ngrokTokenSet"`
-	// vacia es la de siempre, que va en DefaultBackupsPath
 	BackupsPath        string `json:"backupsPath"`
 	DefaultBackupsPath string `json:"defaultBackupsPath"`
 	CurseForgeKeySet   bool   `json:"curseForgeKeySet"`
@@ -67,12 +65,9 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		RAMGB              *int    `json:"ramGB"`
 		Language           *string `json:"language"`
 		DisableUpdateCheck *bool   `json:"disableUpdateCheck"`
-		// vacio lo borra
-		NgrokAuthToken *string `json:"ngrokAuthToken"`
-		// vacio vuelve a la de siempre
-		BackupsPath *string `json:"backupsPath"`
-		// vacia la borra
-		CurseForgeKey *string `json:"curseForgeKey"`
+		NgrokAuthToken     *string `json:"ngrokAuthToken"`
+		BackupsPath        *string `json:"backupsPath"`
+		CurseForgeKey      *string `json:"curseForgeKey"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -130,7 +125,6 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		writeError(w, r, err)
 		return
 	}
-	// el idioma de los mensajes de la consola cambia al toque, sin reiniciar
 	i18n.SetLanguage(updated.Language)
 	writeJSON(w, http.StatusOK, s.settingsView())
 }
@@ -143,8 +137,6 @@ func (s *Server) handlePlayitStatus(w http.ResponseWriter, r *http.Request) {
 // no pueden llevar ":" en el nombre
 const toolJobPrefix = "tool:"
 
-// handleDownloadTool descarga playit o ngrok donde dice config.json, igual
-// que ofrece el CLI cuando faltan, o las texturas del fondo del panel
 func (s *Server) handleDownloadTool(w http.ResponseWriter, r *http.Request) {
 	tool := r.PathValue("tool")
 	cfg := s.store.Get()

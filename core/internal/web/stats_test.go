@@ -31,7 +31,6 @@ func TestPlayerStats(t *testing.T) {
 	if len(players) != 2 {
 		t.Fatalf("got %v", body)
 	}
-	// solo las cuentas de Java se le preguntan a Mojang
 	first, second := players[0].(map[string]any), players[1].(map[string]any)
 	if first["name"] != "Steve" || first["playTime"] != 2.0 || second["uuid"] != offline || second["name"] != "" {
 		t.Errorf("got %v", players)

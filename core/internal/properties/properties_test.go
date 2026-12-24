@@ -12,7 +12,6 @@ func readerFor(input string) *bufio.Reader {
 	return bufio.NewReader(strings.NewReader(input))
 }
 
-// Todo default: MOTD, dificultad, tipo de mundo, jugadores, online-mode y puerto.
 func TestSetupInitialPropertiesWritesDefaults(t *testing.T) {
 	dir := t.TempDir()
 

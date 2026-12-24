@@ -20,15 +20,13 @@ const (
 	alex  = "11111111-0000-4000-8000-000000000002"
 )
 
-// fakeServer escribe en cada exportacion los datos que tenga en data
 type fakeServer struct {
 	dir      string
 	state    supervisor.State
 	data     string
 	lines    []supervisor.Line
 	commands []string
-	// lo que hace un comando
-	on map[string]func()
+	on       map[string]func()
 }
 
 func (f *fakeServer) say(texts ...string) {
@@ -130,14 +128,12 @@ func TestChanges(t *testing.T) {
 		{"delete-group", `{"group": "vip"}`, "lp deletegroup vip --update-parent-lists", `"vip"`, `"otro"`},
 		{"set-permission", `{"group": "vip", "permission": "essentials.fly", "value": true}`, "lp group vip permission set essentials.fly true", `"essentials.fly", "value": false`, `"essentials.fly", "value": true`},
 		{"unset-permission", `{"group": "vip", "permission": "essentials.fly"}`, "lp group vip permission unset essentials.fly", `essentials.fly`, `otro`},
-		// a quien LuckPerms no conoce por su nombre se le pone por su UUID
 		{"add-player", `{"player": "alex", "group": "vip", "duration": "7d"}`, "lp user " + alex + " parent addtemp vip 7d", `"users": {`, `"users": {"` + alex + `": {"nodes": [{"type": "inheritance", "key": "group.vip", "value": true, "expiry": 5}]},`},
 		{"add-player", `{"player": "Nadie", "group": "vip"}`, "lp user Nadie parent add vip", `"users": {`, `"users": {"x": {"username": "nadie", "nodes": [{"type": "inheritance", "key": "group.vip", "value": true}]},`},
 		{"remove-player", `{"player": "` + steve + `", "group": "vip", "temporary": true}`, "lp user " + steve + " parent removetemp vip", `"group.vip"`, `"group.otro"`},
 	}
 	for _, test := range tests {
 		lp, server, target := setup(t)
-		// si LuckPerms no hace nada, se dice
 		_, err := lp.Run(target, test.action, json.RawMessage(test.input))
 		if strings.Contains(test.input, "Nadie") {
 			wantCode(t, err, CodePlayerUnknown)

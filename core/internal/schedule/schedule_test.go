@@ -7,7 +7,6 @@ import (
 )
 
 func TestNextAtAnHour(t *testing.T) {
-	// un miercoles
 	now := time.Date(2026, 12, 23, 4, 0, 0, 0, time.Local)
 	for name, test := range map[string]struct {
 		task Task

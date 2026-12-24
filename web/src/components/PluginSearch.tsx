@@ -11,7 +11,6 @@ import { usePluginInstall } from './usePluginInstall'
 
 const searchDelayMs = 350
 
-// cada sitio va en su pestaña. Hangar es el de Paper
 const sources: Record<AddonKind, [PluginSource, string][]> = {
   plugins: [
     ['modrinth', 'Modrinth'],
@@ -24,8 +23,6 @@ const sources: Record<AddonKind, [PluginSource, string][]> = {
   ],
 }
 
-// PluginSearch busca plugins o mods, un sitio a la vez, y los instala. initial es lo
-// que se busca al abrirlo
 export function PluginSearch({
   instance,
   kind,
@@ -48,7 +45,6 @@ export function PluginSearch({
   const [hits, setHits] = useState<PluginHit[] | null>(null)
   const [pages, setPages] = useState(1)
   const [hasMore, setHasMore] = useState(false)
-  // por que no se pudo buscar en CurseForge
   const [keyProblem, setKeyProblem] = useState<PluginResults['curseforge']>()
   const [loadingMore, setLoadingMore] = useState(false)
   const [searchError, setSearchError] = useState<unknown>(null)
@@ -107,7 +103,6 @@ export function PluginSearch({
   function choose(next: PluginSource) {
     if (next === source) return
     setSource(next)
-    // los de la otra pestaña no se quedan mientras carga
     setHits(null)
     setHasMore(false)
     setKeyProblem(undefined)

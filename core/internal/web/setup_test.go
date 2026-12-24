@@ -10,7 +10,6 @@ import (
 	"minecraft-manager/internal/instance"
 )
 
-// el asistente instala y deja el mundo y el EULA listos en una sola tarea
 func TestInstallCanLeaveTheInstanceReady(t *testing.T) {
 	panel, _, c := setup(t)
 	c.loginAsAdmin(panel)
@@ -34,7 +33,6 @@ func TestInstallCanLeaveTheInstanceReady(t *testing.T) {
 		t.Errorf("falta la semilla:\n%s", content)
 	}
 
-	// la siguiente instancia ya no recibe el puerto ocupado
 	if _, again := c.do("GET", "/api/catalog/properties-defaults", nil); again["port"].(float64) != 25566 {
 		t.Errorf("got %v", again["port"])
 	}
@@ -42,7 +40,6 @@ func TestInstallCanLeaveTheInstanceReady(t *testing.T) {
 		t.Errorf("su propio puerto no cuenta como ocupado: %v", own["port"])
 	}
 
-	// reinstalar no pisa el server.properties que ya tiene
 	status, body = c.do("POST", "/api/instances/nueva/install", map[string]any{"loaderType": "paper", "properties": world})
 	if status != http.StatusConflict || errorCode(body) != "properties.already_configured" {
 		t.Errorf("got %d %v", status, body)
@@ -68,7 +65,6 @@ func TestInstallChecksTheWorldBeforeDownloading(t *testing.T) {
 		t.Errorf("no deberia haber empezado a instalar: %v", view)
 	}
 
-	// si la instalacion falla, el mundo y el EULA quedan para el reintento
 	_, body = c.do("POST", "/api/instances/nueva/install", map[string]any{"loaderType": "falla", "properties": world, "acceptEula": true})
 	waitJob(t, c, body["id"].(string), "failed")
 	if _, view := c.do("GET", "/api/instances/nueva", nil); view["propertiesReady"] != false || view["eulaAccepted"] != false {

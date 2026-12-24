@@ -52,7 +52,6 @@ func TestFilesEndpoints(t *testing.T) {
 		t.Errorf("got %d", status)
 	}
 
-	// con el servidor andando se puede editar pero no borrar
 	fake.setState("mia", supervisor.StateRunning)
 	if status, body := c.do("DELETE", base+"?path=config", nil); status != http.StatusConflict {
 		t.Errorf("got %d %v", status, body)

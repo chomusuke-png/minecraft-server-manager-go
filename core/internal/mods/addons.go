@@ -12,8 +12,6 @@ import (
 	"minecraft-manager/internal/i18n"
 )
 
-// Kind es la carpeta de extensiones de una instancia: "plugins" para Paper y
-// Arclight, "mods" para los loaders de mods y Arclight
 type Kind string
 
 const (
@@ -21,8 +19,6 @@ const (
 	KindMods    Kind = "mods"
 )
 
-// KindsFor dice que carpetas usa cada loader. sin loader conocido (una
-// instancia vieja) se ofrecen las dos
 func KindsFor(loaderType string) []Kind {
 	switch loaderType {
 	case "paper":
@@ -35,7 +31,6 @@ func KindsFor(loaderType string) []Kind {
 	return nil
 }
 
-// ValidKind revisa que la carpeta pedida sea una de las dos
 func ValidKind(kind string) (Kind, bool) {
 	switch Kind(kind) {
 	case KindPlugins, KindMods:
@@ -44,7 +39,6 @@ func ValidKind(kind string) (Kind, bool) {
 	return "", false
 }
 
-// Addon es un plugin o mod. Name es el nombre del .jar, sin el .disabled
 type Addon struct {
 	Name     string    `json:"name"`
 	Enabled  bool      `json:"enabled"`
@@ -52,14 +46,12 @@ type Addon struct {
 	Modified time.Time `json:"modified"`
 }
 
-// DisabledSuffix es lo que se le agrega a un .jar desactivado
 const DisabledSuffix = ".disabled"
 
 // MaxUploadBytes es lo mas grande que se acepta subir: los modpacks traen
 // algunos mods de varias decenas de MB
 const MaxUploadBytes = 256 << 20
 
-// List devuelve las extensiones de la carpeta, ordenadas por nombre
 func List(serverDir string, kind Kind) ([]Addon, error) {
 	entries, err := os.ReadDir(filepath.Join(serverDir, string(kind)))
 	if errors.Is(err, os.ErrNotExist) {
@@ -91,7 +83,6 @@ func List(serverDir string, kind Kind) ([]Addon, error) {
 	return addons, nil
 }
 
-// CheckName revisa el nombre de un .jar que viene de afuera
 func CheckName(name string) error { return validName(name) }
 
 // validName acepta solo un nombre de .jar suelto: sin carpetas ni "..", que
@@ -104,8 +95,7 @@ func validName(name string) error {
 	return nil
 }
 
-// Save guarda un .jar subido. si ya habia uno con ese nombre lo reemplaza,
-// que es como se actualiza un plugin
+// si ya habia uno con ese nombre lo reemplaza, que es como se actualiza un plugin
 func Save(serverDir string, kind Kind, name string, content io.Reader) error {
 	if err := validName(name); err != nil {
 		return err
@@ -153,9 +143,8 @@ func locate(serverDir string, kind Kind, name string) (path string, enabled bool
 	return "", false, i18n.NewError("addon.not_found", i18n.Params{"name": name})
 }
 
-// SetEnabled activa o desactiva una extension. un mod que se activa a mano se
-// agrega a mods_whitelist.txt: si no, el escaneo de mods de cliente lo
-// volveria a desactivar en el proximo arranque
+// un mod que se activa a mano se agrega a mods_whitelist.txt: si no, el escaneo
+// de mods de cliente lo volveria a desactivar en el proximo arranque
 func SetEnabled(serverDir string, kind Kind, name string, enabled bool) error {
 	path, current, err := locate(serverDir, kind, name)
 	if err != nil {
@@ -176,7 +165,6 @@ func SetEnabled(serverDir string, kind Kind, name string, enabled bool) error {
 	return nil
 }
 
-// EnableNeeded activa las que estaban desactivadas y otra necesita para cargar
 func EnableNeeded(serverDir string, kind Kind, names []string) error {
 	for _, name := range names {
 		_, enabled, err := locate(serverDir, kind, name)
@@ -190,7 +178,6 @@ func EnableNeeded(serverDir string, kind Kind, names []string) error {
 	return nil
 }
 
-// Exists dice si ya hay un archivo con ese nombre, activo o no
 func Exists(serverDir string, kind Kind, name string) bool {
 	_, _, err := locate(serverDir, kind, name)
 	return err == nil
@@ -212,7 +199,6 @@ func addToWhitelist(serverDir, name string) error {
 	return err
 }
 
-// Remove borra una extension, este activada o no
 func Remove(serverDir string, kind Kind, name string) error {
 	path, _, err := locate(serverDir, kind, name)
 	if err != nil {

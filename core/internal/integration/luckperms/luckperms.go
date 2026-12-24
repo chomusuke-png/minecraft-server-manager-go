@@ -1,7 +1,6 @@
-// Package luckperms maneja LuckPerms, que reparte permisos en grupos. los
-// cambios se le mandan como comandos por la consola, y los datos se leen de una
-// exportacion que el mismo escribe: asi da igual en que idioma conteste y donde
-// guarde lo suyo
+// los cambios se le mandan como comandos por la consola, y los datos se leen de
+// una exportacion que el mismo escribe: asi da igual en que idioma conteste y
+// donde guarde lo suyo
 package luckperms
 
 import (
@@ -41,10 +40,8 @@ const (
 	CodeEditorFailed  = "luckperms.editor_failed"
 )
 
-// defaultGroup es el que tienen todos, y no se puede borrar
 const defaultGroup = "default"
 
-// durations son las que ofrece el panel. vacia es para siempre
 var durations = []string{"", "7d", "30d"}
 
 var (
@@ -57,11 +54,8 @@ var (
 	sessionID      = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
 )
 
-// LuckPerms implementa integration.Integration
 type LuckPerms struct {
-	finder integration.Finder
-	// cuanto se espera a que empiece la exportacion, a que termine, y la
-	// direccion del editor
+	finder                                     integration.Finder
 	startTimeout, exportTimeout, editorTimeout time.Duration
 
 	mu    sync.Mutex
@@ -106,8 +100,6 @@ type Group struct {
 	Members     int          `json:"members"`
 }
 
-// Limits es cuando vale algo: hasta que fecha, y si es solo en algun mundo o
-// servidor. eso ultimo no se cambia desde el panel
 type Limits struct {
 	Expires int64 `json:"expires,omitempty"`
 	Scoped  bool  `json:"scoped,omitempty"`
@@ -136,7 +128,6 @@ func (l *LuckPerms) State(target integration.Target) (any, error) {
 	return l.read(target)
 }
 
-// lock deja de a una cosa por vez en cada instancia
 func (l *LuckPerms) lock(name string) func() {
 	l.mu.Lock()
 	lock := l.locks[name]
@@ -165,11 +156,10 @@ func (l *LuckPerms) Run(target integration.Target, action string, input json.Raw
 		Group      string `json:"group"`
 		Permission string `json:"permission"`
 		Value      bool   `json:"value"`
-		// un UUID, o el nombre de alguien que no esta en la lista
-		Player    string `json:"player"`
-		Duration  string `json:"duration"`
-		Temporary bool   `json:"temporary"`
-		Session   string `json:"session"`
+		Player     string `json:"player"`
+		Duration   string `json:"duration"`
+		Temporary  bool   `json:"temporary"`
+		Session    string `json:"session"`
 	}
 	if input != nil {
 		if err := json.Unmarshal(input, &body); err != nil {
@@ -269,8 +259,8 @@ func i18nCode(err error) string {
 	return ""
 }
 
-// change manda un comando y vuelve a leer todo para ver si lo hizo. LuckPerms
-// atiende los comandos en orden, asi que la exportacion ya sale con el cambio
+// LuckPerms atiende los comandos en orden, asi que la exportacion ya sale con el
+// cambio
 func (l *LuckPerms) change(target integration.Target, command string, done func(exported) bool) (any, error) {
 	if err := target.Servers.Send(target.Name, command); err != nil {
 		return nil, err
@@ -285,13 +275,10 @@ func (l *LuckPerms) change(target integration.Target, command string, done func(
 	return data.state(target), nil
 }
 
-// dataDirs son las carpetas de LuckPerms: como plugin, en Forge y NeoForge, y en
-// Fabric
 var dataDirs = []string{filepath.Join("plugins", "LuckPerms"), filepath.Join("config", "luckperms"), filepath.Join("mods", "luckperms")}
 
 const exportPrefix = "msm-"
 
-// export le pide a LuckPerms todos sus datos y borra el archivo que deja
 func (l *LuckPerms) export(target integration.Target) (exported, error) {
 	cleanExports(target.Dir)
 	name := exportPrefix + strings.ToLower(rand.Text()[:12])
@@ -330,7 +317,6 @@ func findExport(instanceDir, file string) string {
 	return ""
 }
 
-// cleanExports borra las que quedaron porque tardaron demasiado
 func cleanExports(instanceDir string) {
 	for _, dir := range dataDirs {
 		left, _ := filepath.Glob(filepath.Join(instanceDir, dir, exportPrefix+"*.json.gz"))
@@ -372,7 +358,6 @@ type node struct {
 
 func (n node) limits() Limits { return Limits{Expires: n.Expiry, Scoped: len(n.Context) > 0} }
 
-// is es si es el que quita un comando, que no toca los de un mundo o servidor
 func (n node) is(temporary bool) bool { return n.Expiry > 0 == temporary && len(n.Context) == 0 }
 
 func has(nodes []node, key string, match func(node) bool) bool {
@@ -384,7 +369,6 @@ func (e exported) hasGroup(name string) bool {
 	return ok
 }
 
-// user son los nodos de un jugador, por su UUID o por su nombre
 func (e exported) user(player string) []node {
 	if found, ok := e.Users[player]; ok {
 		return found.Nodes
@@ -397,7 +381,6 @@ func (e exported) user(player string) []node {
 	return nil
 }
 
-// parents son los grupos que dan unos nodos, sin los que ya se borraron
 func (e exported) parents(nodes []node) []Membership {
 	found := []Membership{}
 	for _, node := range nodes {
@@ -482,7 +465,6 @@ func (e exported) state(target integration.Target) State {
 	return state
 }
 
-// Editor es la direccion del editor web, que LuckPerms acaba de crear
 type Editor struct {
 	URL string `json:"url"`
 }

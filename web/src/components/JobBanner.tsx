@@ -2,8 +2,6 @@ import { useTranslation } from 'react-i18next'
 import type { Job } from '../api'
 import { formatBytes } from './helpers'
 
-// JobBanner muestra la tarea en curso de una instancia, con una barra cuando
-// esta descargando algo
 export function JobBanner({ job }: { job: Job }) {
   const { t, i18n } = useTranslation()
   const labels: Record<Job['kind'], string> = {

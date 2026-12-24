@@ -65,11 +65,9 @@ func (d *Downloader) resolveForgeLaunch(fullVersion string) ([]string, error) {
 	return d.resolveForgeLikeLaunch(forgeSpec, fullVersion)
 }
 
-// resolveForgeLikeLaunch determina como arranca el server recien instalado:
-// desde MC 1.17 el instalador no deja ningun jar y el comando vive en
-// libraries/<libraryGroup>/<v>/win_args.txt, lo mismo que invoca el run.bat
-// generado; hasta MC 1.16.5 (solo Forge) deja un jar ejecutable que se
-// renombra a server.jar para que lo levante el flujo normal
+// desde MC 1.17 el instalador no deja ningun jar: el comando vive en
+// libraries/<libraryGroup>/<v>/win_args.txt, lo mismo que invoca el run.bat.
+// hasta 1.16.5 (solo Forge) deja un jar ejecutable
 func (d *Downloader) resolveForgeLikeLaunch(spec forgeLikeSpec, fullVersion string) ([]string, error) {
 	if argsFile := d.findForgeLikeArgsFile(spec, fullVersion); argsFile != "" {
 		logx.Detail("Loader moderno detectado (sin jar ejecutable).")
@@ -104,8 +102,6 @@ func (d *Downloader) resolveForgeLikeLaunch(spec forgeLikeSpec, fullVersion stri
 	return nil, nil
 }
 
-// forgeLikeLaunchArgs arma el comando de arranque a partir del args file, igual
-// que lo invoca el run.bat que genera el instalador
 func forgeLikeLaunchArgs(serverDir, argsFile string) []string {
 	launchArgs := []string{}
 	// los instaladores viejos de la era moderna no siempre lo generan, y
@@ -138,13 +134,11 @@ func (d *Downloader) findForgeLikeArgsFile(spec forgeLikeSpec, fullVersion strin
 	return argsFileFromRunScripts(d.serverDir)
 }
 
-// argsFileFromRunScripts saca la ruta del args file del run.bat o run.sh que
-// genera el instalador. No necesita saber la version instalada, por eso sirve
-// tambien para reconstruir una instancia que perdio su instance.json
+// No necesita saber la version instalada, por eso sirve tambien para reconstruir
+// una instancia que perdio su instance.json
 func argsFileFromRunScripts(serverDir string) string {
 	argsFileName := platformArgsFileName()
 
-	// se prueba primero el script del SO actual
 	scripts := []string{"run.sh", "run.bat"}
 	if runtime.GOOS == "windows" {
 		scripts = []string{"run.bat", "run.sh"}
@@ -194,8 +188,8 @@ func (d *Downloader) removeForgeInstaller() {
 	d.removeForgeLikeInstaller(forgeSpec)
 }
 
-// borra el instalador y su log. no toca libraries/, user_jvm_args.txt ni
-// minecraft_server.<mc>.jar: el servidor instalado depende de los tres
+// no toca libraries/, user_jvm_args.txt ni minecraft_server.<mc>.jar: el servidor
+// instalado depende de los tres
 func (d *Downloader) removeForgeLikeInstaller(spec forgeLikeSpec) {
 	leftovers := []string{
 		spec.installerName,

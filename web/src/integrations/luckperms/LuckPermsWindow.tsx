@@ -11,11 +11,9 @@ import './style.css'
 const tabs = ['groups', 'players', 'editor'] as const
 type Tab = (typeof tabs)[number]
 
-// Run hace un cambio y dice si salio bien
 type Run = (action: string, input: object, done: string) => Promise<boolean>
 
 const durations = ['', '7d', '30d']
-// con mas jugadores hay que buscar
 const maxPlayers = 50
 const waitingMs = 2000
 
@@ -24,8 +22,6 @@ const groupPattern = /^[a-z0-9_-]{1,36}$/
 const permissionPattern = /^[^\s"']{1,200}$/
 const playerPattern = /^[.*]?[A-Za-z0-9_]{1,16}$/
 
-// LuckPermsWindow maneja los grupos de LuckPerms y quien esta en cada uno. lo
-// demas se hace en su editor web
 export function LuckPermsWindow({ instance, player, onClose }: IntegrationWindowProps) {
   const { t } = useTranslation()
   const [state, setState] = useState<LuckPermsState | null>(null)
@@ -269,7 +265,6 @@ function PlayerGroups({ state, initial, busy, run }: { state: LuckPermsState; in
         {found.slice(0, maxPlayers).map((player) => (
           <PlayerItem key={player.id} player={player} groups={groups} busy={busy} run={run} />
         ))}
-        {/* alguien que no esta en ninguna lista del servidor: LuckPerms dice si lo conoce */}
         {missing && groups.length > 0 && (
           <div className="slot win-item">
             <div className="win-name">

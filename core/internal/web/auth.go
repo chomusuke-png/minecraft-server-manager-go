@@ -28,8 +28,7 @@ const (
 	maxPasswordBytes    = 72
 	maxLoginFailures    = 5
 	loginFailuresWindow = 15 * time.Minute
-	// cada cuanto se mira si "msm passwd" cambio el archivo de cuentas
-	reloadEvery = time.Second
+	reloadEvery         = time.Second
 )
 
 // bcryptCost es variable para que los tests no tarden
@@ -52,7 +51,6 @@ type session struct {
 	Expires time.Time `json:"expires"`
 }
 
-// auth maneja las cuentas, las sesiones y el limite de intentos
 type auth struct {
 	path         string
 	sessionsPath string
@@ -70,8 +68,6 @@ type auth struct {
 	now func() time.Time
 }
 
-// newAuth carga las cuentas de path. las sesiones van al lado, y si todavia
-// esta el archivo de un solo administrador de antes se convierte
 func newAuth(path string) (*auth, error) {
 	a := &auth{
 		path:         path,
@@ -131,22 +127,18 @@ func writePrivate(path string, value any) error {
 	return nil
 }
 
-// needsSetup dice si todavia no hay cuentas
 func (a *auth) needsSetup() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return len(a.data.Users) == 0
 }
 
-// SetupToken es el codigo a mostrar en la consola, vacio si ya hay cuentas
 func (a *auth) SetupToken() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.setupToken
 }
 
-// setup crea el primer administrador. solo funciona una vez y con el codigo de
-// la consola
 func (a *auth) setup(token, username, password string) error {
 	account, err := newUser(username, password)
 	if err != nil {
@@ -169,7 +161,6 @@ func (a *auth) setup(token, username, password string) error {
 	return nil
 }
 
-// login revisa las credenciales y devuelve el token de una sesion nueva
 func (a *auth) login(ip, username, password string, remember bool) (string, time.Duration, error) {
 	a.mu.Lock()
 	if err := a.locked(ip); err != nil {
@@ -216,7 +207,6 @@ func (a *auth) recentFailures(ip string) []time.Time {
 	return recent
 }
 
-// locked es el error de una IP que fallo demasiadas veces, nil si puede probar
 func (a *auth) locked(ip string) error {
 	recent := a.recentFailures(ip)
 	a.failures[ip] = recent
@@ -227,8 +217,6 @@ func (a *auth) locked(ip string) error {
 	return i18n.NewError(codeTooManyAttempts, i18n.Params{"minutes": int(wait.Minutes()) + 1})
 }
 
-// valid devuelve la cuenta de una sesion, nil si vencio o la cuenta cambio de
-// contraseña o ya no existe
 func (a *auth) valid(current session) *user {
 	account := a.find(current.Username)
 	if account == nil || account.Epoch != current.Epoch || a.now().After(current.Expires) {
@@ -237,7 +225,6 @@ func (a *auth) valid(current session) *user {
 	return account
 }
 
-// sessionFor devuelve quien hace la request, si trae una sesion valida
 func (a *auth) sessionFor(r *http.Request) (identity, bool) {
 	cookie, err := r.Cookie(sessionCookie)
 	if err != nil || cookie.Value == "" {
@@ -246,7 +233,6 @@ func (a *auth) sessionFor(r *http.Request) (identity, bool) {
 	return a.sessionByKey(hashToken(cookie.Value))
 }
 
-// sessionByKey busca una sesion por el hash de su token, como se guarda
 func (a *auth) sessionByKey(key string) (identity, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -276,9 +262,7 @@ func (a *auth) logout(r *http.Request) {
 	}
 }
 
-// saveSessions guarda las sesiones para que sobrevivan a un reinicio, y de paso
-// limpia las que ya no sirven. si no se puede escribir siguen valiendo hasta
-// cerrar el panel
+// si no se puede escribir siguen valiendo hasta cerrar el panel
 func (a *auth) saveSessions() {
 	for key, current := range a.sessions {
 		if a.valid(current) == nil {
@@ -288,8 +272,6 @@ func (a *auth) saveSessions() {
 	_ = writePrivate(a.sessionsPath, a.sessions)
 }
 
-// changePassword cambia la contraseña de la cuenta de la request. cierra sus
-// otras sesiones y deja abierta esta
 func (a *auth) changePassword(r *http.Request, current, next string) error {
 	cookie, err := r.Cookie(sessionCookie)
 	if err != nil {
@@ -346,8 +328,8 @@ func (a *auth) changePassword(r *http.Request, current, next string) error {
 	return nil
 }
 
-// clientIP es la IP de la conexion. no se confia en X-Forwarded-For porque
-// cualquiera lo puede inventar para saltarse el limite de intentos
+// no se confia en X-Forwarded-For porque cualquiera lo puede inventar para
+// saltarse el limite de intentos
 func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

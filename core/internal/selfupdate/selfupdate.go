@@ -14,8 +14,7 @@ import (
 const releasesAPI = "https://api.github.com/repos/chomusuke-png/BlockMachineSM/releases/latest"
 
 type Release struct {
-	Tag string `json:"tag_name"`
-	// la pagina del release en GitHub
+	Tag    string `json:"tag_name"`
 	URL    string `json:"html_url"`
 	Assets []struct {
 		Name            string `json:"name"`
@@ -24,7 +23,6 @@ type Release struct {
 	} `json:"assets"`
 }
 
-// FetchLatest consulta el último release publicado en GitHub
 func FetchLatest() (*Release, error) {
 	var rel Release
 	if err := httpx.GetJSON(releasesAPI, &rel); err != nil {
@@ -33,7 +31,6 @@ func FetchLatest() (*Release, error) {
 	return &rel, nil
 }
 
-// IsNewer compara dos tags "vMAJOR.MINOR.PATCH". Si alguno no se puede interpretar, devuelve false
 func IsNewer(candidate, current string) bool {
 	cMajor, cMinor, cPatch, ok := parseVersion(candidate)
 	if !ok {
@@ -72,7 +69,6 @@ func parseVersion(tag string) (major, minor, patch int, ok bool) {
 	return major, minor, patch, true
 }
 
-// assetName devuelve el nombre del binario que corresponde a este SO
 func assetName() (string, error) {
 	if runtime.GOARCH != "amd64" {
 		return "", i18n.Errorf("no hay build automática de msm para %s/%s, compila desde el código fuente", runtime.GOOS, runtime.GOARCH)

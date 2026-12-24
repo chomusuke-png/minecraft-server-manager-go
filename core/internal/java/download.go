@@ -16,7 +16,6 @@ import (
 	"minecraft-manager/internal/logx"
 )
 
-// adoptiumAsset es la respuesta (parcial) de /v3/assets/latest/{major}/hotspot.
 type adoptiumAsset struct {
 	Binary struct {
 		Package struct {
@@ -26,8 +25,6 @@ type adoptiumAsset struct {
 	} `json:"binary"`
 }
 
-// Download baja el JDK del major pedido desde Adoptium y lo descomprime en
-// runtimes/jdk-<major>/, devolviendo la ruta al ejecutable de java.
 func Download(major int) (string, error) {
 	osName, err := adoptiumOS()
 	if err != nil {
@@ -73,7 +70,6 @@ func Download(major int) (string, error) {
 		return "", i18n.Errorf("no se pudo crear '%s': %w", destination, err)
 	}
 
-	// Windows publica .zip, el resto .tar.gz.
 	archiveExt := ".tar.gz"
 	extract := untarGz
 	if osName == "windows" {
@@ -110,9 +106,6 @@ func Download(major int) (string, error) {
 	return javaPath, nil
 }
 
-// AutoDownloadSupported indica si Download() puede conseguir un JDK para este
-// SO/arquitectura, para que el resto de la app pueda decidir si ofrece esa
-// opción o va derecho a pedir una ruta manual.
 func AutoDownloadSupported() bool {
 	_, err := adoptiumOS()
 	if err != nil {
@@ -144,9 +137,8 @@ func adoptiumArch() (string, error) {
 	}
 }
 
-// findJavaBinary ubica el ejecutable dentro del árbol descomprimido. El
-// archivo de Adoptium envuelve todo en un directorio con la versión en el
-// nombre (jdk-17.0.20+8/), así que la ruta no se puede hardcodear.
+// El archivo de Adoptium envuelve todo en un directorio con la versión en el
+// nombre (jdk-17.0.20+8/), así que la ruta no se puede hardcodear
 func findJavaBinary(root string) string {
 	patterns := []string{
 		filepath.Join(root, "bin", binaryName()),

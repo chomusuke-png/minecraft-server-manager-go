@@ -1,5 +1,3 @@
-// Package skins consigue la cabeza de un jugador desde su skin: la que tenga
-// puesta con SkinsRestorer, o la de su cuenta en los servidores de Mojang
 package skins
 
 import (
@@ -36,7 +34,6 @@ const (
 	cacheSize = 1000
 )
 
-// ErrNoHead es que no hay una cuenta de Java con ese nombre
 var ErrNoHead = httpx.ErrNotFound
 
 // los de Bedrock llevan un prefijo, y no tienen cuenta en estos servidores
@@ -67,8 +64,6 @@ func New() *Client {
 	}
 }
 
-// Head es la cara del jugador en un PNG de 8x8, con lo que lleve encima. en
-// serverDir se busca primero la que tenga puesta con SkinsRestorer
 func (c *Client) Head(serverDir, name string) ([]byte, error) {
 	if texture := RestoredSkin(serverDir, name); texture != "" {
 		return c.remember("texture:"+texture, func() ([]byte, error) { return c.fromTexture(texture) })
@@ -79,7 +74,6 @@ func (c *Client) Head(serverDir, name string) ([]byte, error) {
 	return c.remember("name:"+strings.ToLower(name), func() ([]byte, error) { return c.fromAccount(name) })
 }
 
-// Name es el nombre que tiene ahora la cuenta con ese UUID
 func (c *Client) Name(id string) (string, error) {
 	name, err := c.remember("id:"+id, func() ([]byte, error) {
 		var profile struct {
@@ -96,7 +90,6 @@ func (c *Client) Name(id string) (string, error) {
 	return string(name), err
 }
 
-// remember da lo que tenga guardado, o lo busca
 func (c *Client) remember(key string, fetch func() ([]byte, error)) ([]byte, error) {
 	c.mu.Lock()
 	entry := c.heads[key]
@@ -125,7 +118,6 @@ func (c *Client) remember(key string, fetch func() ([]byte, error)) ([]byte, err
 	return entry.png, entry.err
 }
 
-// fromAccount busca la skin de la cuenta que tiene ese nombre
 func (c *Client) fromAccount(name string) ([]byte, error) {
 	var account struct {
 		ID string `json:"id"`
@@ -165,9 +157,8 @@ func (c *Client) fromTexture(texture string) ([]byte, error) {
 
 var textureID = regexp.MustCompile(`^[0-9a-f]{1,128}$`)
 
-// textureOf saca la textura de la propiedad "textures" de un perfil. viene con
-// http y la direccion entera: solo se toma el nombre, para pedirla siempre al
-// mismo sitio y con https
+// viene con http y la direccion entera: solo se toma el nombre, para pedirla
+// siempre al mismo sitio y con https
 func textureOf(value string) (string, error) {
 	data, err := base64.StdEncoding.DecodeString(value)
 	if err != nil {
@@ -214,7 +205,6 @@ func (c *Client) get(address string) ([]byte, error) {
 	return nil, i18n.Errorf("la API respondió con estado %d", response.StatusCode)
 }
 
-// crop recorta la cara de una skin y le pone encima el sombrero o el pelo
 func crop(skin []byte) ([]byte, error) {
 	// primero la medida: decodificar una imagen enorme gastaria mucha memoria
 	config, err := png.DecodeConfig(bytes.NewReader(skin))

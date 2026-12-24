@@ -28,8 +28,6 @@ func writeTestFile(t *testing.T, path, content string) {
 	}
 }
 
-// instala un Forge 1.20.1 falso como lo deja el instalador, con su mundo, y
-// devuelve la ruta del args file
 func fakeForgeInstall(t *testing.T, dir string) string {
 	t.Helper()
 
@@ -70,7 +68,6 @@ func TestRecoverLoaderInstallConservaLaConfigExistente(t *testing.T) {
 	dir := t.TempDir()
 	fakeForgeInstall(t, dir)
 
-	// un instance.json que perdio el comando de arranque pero tiene config propia
 	existing := instance.InstanceMeta{RAMGB: 6, TunnelProvider: "ngrok"}
 	if err := instance.SaveMeta(dir, existing); err != nil {
 		t.Fatal(err)
@@ -133,7 +130,6 @@ func TestEnsureServerJarRechazarLaReconstruccionNoBorraElMundo(t *testing.T) {
 	fakeForgeInstall(t, dir)
 
 	cfg := &config.Config{JarName: "server.jar"}
-	// no a reconstruir, y no a descargar
 	if ensureServerJar(readerFor("n\nn\n"), dir, cfg, downloader.New(dir, "java")) {
 		t.Error("rechazando las dos cosas no debería arrancar")
 	}

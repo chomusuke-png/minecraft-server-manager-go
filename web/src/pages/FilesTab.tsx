@@ -11,11 +11,10 @@ import { can } from '../session'
 
 const join = (folder: string, name: string) => (folder ? `${folder}/${name}` : name)
 
-// lo que se abre como texto. el resto se descarga: el servidor igual revisa
 const textFile = /\.(txt|log|json5?|ya?ml|properties|toml|cfg|conf|ini|md|csv|xml|sh|bat|cmd|mcmeta|mcfunction|snbt|lang|js|kts?|sk)$/i
 
-// FilesTab recorre toda la carpeta de la instancia. la carpeta y el archivo
-// abiertos van en la URL, para que el boton de volver del navegador funcione
+// la carpeta y el archivo abiertos van en la URL, para que el boton de volver del
+// navegador funcione
 export function FilesTab({ instance }: { instance: Instance }) {
   const [params, setParams] = useSearchParams()
   const folder = params.get('path') ?? ''
@@ -32,7 +31,6 @@ function FileList({ instance, folder, onOpen }: { instance: Instance; folder: st
   const [entries, setEntries] = useState<FileEntry[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [uploading, setUploading] = useState(false)
-  // carpetas que se soltaron: no se pueden subir
   const [skipped, setSkipped] = useState<string[]>([])
   const input = useRef<HTMLInputElement>(null)
   const manage = can(instance, 'files.manage')
@@ -206,7 +204,6 @@ function FileEditor({ instance, folder, name, onClose }: { instance: Instance; f
     api.readFile(instance.name, path).then(show, setError)
   }, [instance.name, path, show])
 
-  // cerrar o recargar la pagina con cambios sin guardar pide confirmar
   useEffect(() => {
     if (!changed) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()

@@ -20,7 +20,6 @@ func main() {
 
 	i18n.SetLanguage(cfg.Language)
 
-	// "msm serve" levanta el panel web; sin argumentos sigue el menu de siempre
 	if len(os.Args) > 1 && os.Args[1] == "serve" {
 		if err := web.Run(cfg, version, os.Args[2:]); err != nil {
 			log.Fatalf("[-] %v", err)

@@ -44,7 +44,6 @@ func TestUntarGzExtractsFileAndSymlinkWithMode(t *testing.T) {
 		tw.WriteHeader(hdr)
 		tw.Write(content)
 
-		// symlink de compatibilidad, como trae un JDK real.
 		linkHdr := &tar.Header{
 			Name:     "jdk-17.0.9+9/jre/bin/java",
 			Typeflag: tar.TypeSymlink,

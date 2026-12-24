@@ -4,9 +4,8 @@ import { api, type Instance } from '../api'
 import { integrations } from '../integrations'
 import { PixelIcon } from './PixelIcon'
 
-// IntegrationShortcut abre las integraciones desde la consola. con una sola la
-// abre directo, con varias deja elegir, y sin ninguna no se ve. la ventana la
-// pone quien lo usa: no puede ir adentro del formulario de la consola
+// la ventana la pone quien lo usa: no puede ir adentro del formulario de la
+// consola
 export function IntegrationShortcut({ instance, onOpen }: { instance: Instance; onOpen: (id: string) => void }) {
   const { t } = useTranslation()
   const [ids, setIDs] = useState<string[]>([])

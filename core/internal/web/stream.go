@@ -13,12 +13,9 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-// hub junta lo que hay que mandar en vivo al panel: los avisos del supervisor y
-// los cambios de las tareas
 type hub struct {
 	servers Servers
-	// mira cada linea de consola, por si hay algo que avisar
-	watch func(instance, line string) *integration.Alert
+	watch   func(instance, line string) *integration.Alert
 
 	mu      sync.Mutex
 	clients map[chan streamItem]struct{}
@@ -27,12 +24,9 @@ type hub struct {
 type streamItem struct {
 	kind     string
 	instance string
-	// lo que se manda depende de quien lo recibe
-	payload func(language string, id identity) (kind string, body any)
+	payload  func(language string, id identity) (kind string, body any)
 }
 
-// visibleTo dice si el usuario puede recibir este aviso. las lineas son la
-// consola, y las descargas de Playit y ngrok no son de ninguna instancia
 func (item streamItem) visibleTo(id identity) bool {
 	switch {
 	case strings.HasPrefix(item.instance, toolJobPrefix):
@@ -84,7 +78,6 @@ func (h *hub) remove(client chan streamItem) {
 	h.mu.Unlock()
 }
 
-// run reparte los avisos del supervisor hasta que se cierre su suscripcion
 func (h *hub) run() {
 	notices, _ := h.servers.Subscribe()
 	for notice := range notices {
@@ -113,8 +106,6 @@ func (h *hub) run() {
 
 const heartbeatEvery = 25 * time.Second
 
-// statusEvery es cada cuanto se manda el estado de los servidores que estan
-// corriendo, para que el panel muestre su consumo y sus jugadores al dia
 const statusEvery = 5 * time.Second
 
 func (h *hub) pushStatuses() {
@@ -134,9 +125,6 @@ func (h *hub) pushStatuses() {
 	}
 }
 
-// handleStream manda en vivo, con Server-Sent Events, las lineas de consola,
-// los eventos (con el estado nuevo del servidor) y las tareas. ?instance=
-// filtra una sola instancia, para la pantalla de consola
 func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {

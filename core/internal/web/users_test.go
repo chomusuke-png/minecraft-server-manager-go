@@ -26,7 +26,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// another es otro navegador contra el mismo panel, sin sesion
 func (c *client) another() *client {
 	jar, _ := cookiejar.New(nil)
 	return &client{t: c.t, base: c.base, http: &http.Client{Jar: jar}}
@@ -37,7 +36,6 @@ func (c *client) login(username, password string) (int, map[string]any) {
 	return c.do("POST", "/api/login", map[string]any{"username": username, "password": password})
 }
 
-// user crea una cuenta, le cambia la contraseña temporal y devuelve su navegador
 func (c *client) user(username string, instances map[string]any) *client {
 	c.t.Helper()
 	if status, body := c.do("POST", "/api/users", map[string]any{"username": username, "password": "temporal-123", "instances": instances}); status != http.StatusCreated {
@@ -53,7 +51,6 @@ func (c *client) user(username string, instances map[string]any) *client {
 	return other
 }
 
-// role crea un rol con esos permisos y devuelve su ID
 func (c *client) role(name string, permissions ...permission) string {
 	c.t.Helper()
 	status, body := c.do("POST", "/api/roles", map[string]any{"name": name, "permissions": permissions})
@@ -70,7 +67,6 @@ func TestEveryRouteChecksItsPermission(t *testing.T) {
 	c.do("POST", "/api/instances", map[string]any{"name": "ajena"})
 
 	anyone := c.another()
-	// un usuario por permiso, que solo tiene ese y el que necesita
 	type tester struct {
 		*client
 		has []permission
@@ -86,7 +82,6 @@ func TestEveryRouteChecksItsPermission(t *testing.T) {
 		users[info.ID] = tester{c.user(name, map[string]any{"mia": c.role(name, wanted...)}), has}
 	}
 
-	// las unicas que se pueden usar sin sesion
 	open := []string{"GET /", "GET /api/health", "GET /api/setup", "POST /api/setup", "POST /api/login", "POST /api/logout",
 		"GET /api/textures/{block}", "GET /embed/{token}/{path...}"}
 
@@ -163,7 +158,6 @@ func TestAUserThatCanOnlyStart(t *testing.T) {
 			t.Errorf("%s: got %d %v", action, status, body)
 		}
 	}
-	// ve si esta encendida, pero no quien juega ni cuanto consume
 	_, body := ana.do("GET", "/api/instances/mia", nil)
 	state := body["status"].(map[string]any)
 	if state["state"] != string(supervisor.StateRunning) || len(state["players"].([]any)) != 0 {
@@ -199,12 +193,10 @@ func TestManageRoles(t *testing.T) {
 			t.Errorf("%s: got %v", code, got)
 		}
 	}
-	// el permiso basico no se elige: viene con cualquier rol
 	if _, got := c.do("POST", "/api/roles", map[string]any{"name": "Raro", "permissions": []string{string(permView)}}); errorCode(got) != codePermissionInvalid {
 		t.Errorf("got %v", got)
 	}
 
-	// cambiar el rol cambia lo que pueden hacer los que ya estan adentro
 	ana := c.user("ana", map[string]any{"mia": id})
 	if status, _ := ana.do("POST", "/api/instances/mia/start", nil); status != http.StatusForbidden {
 		t.Errorf("got %d", status)
@@ -222,13 +214,11 @@ func TestManageRoles(t *testing.T) {
 		t.Errorf("got %d %v", status, body)
 	}
 
-	// las cuentas y los roles siguen despues de reiniciar
 	again, err := newAuth(panel.auth.path)
 	if err != nil || len(again.data.Roles) != 2 || len(again.data.Users) != 2 {
 		t.Errorf("got %+v %v", again, err)
 	}
 
-	// borrar el rol quita el acceso
 	if status, _ := c.do("DELETE", "/api/roles/"+id, nil); status != http.StatusNoContent {
 		t.Errorf("got %d", status)
 	}
@@ -261,7 +251,6 @@ func TestUsersOnlySeeTheirInstances(t *testing.T) {
 		t.Error("el administrador deberia ver las dos")
 	}
 
-	// las tareas de otra instancia y las de herramientas tampoco se ven
 	_, job := c.do("POST", "/api/instances/ajena/install", map[string]any{"loaderType": "paper"})
 	if status, body := ana.do("GET", "/api/jobs/"+job["id"].(string), nil); status != http.StatusNotFound {
 		t.Errorf("got %d %v", status, body)
@@ -318,7 +307,6 @@ func TestEachSettingNeedsItsPermission(t *testing.T) {
 			t.Errorf("%v: got %d %v", try.body, status, body)
 		}
 	}
-	// instalar no alcanza para escribir server.properties de paso
 	installer := c.user("instala", map[string]any{"mia": c.role("Instala", permInstall)})
 	body := map[string]any{"loaderType": "paper", "properties": map[string]any{"motd": "hola"}}
 	if status, got := installer.do("POST", "/api/instances/mia/install", body); status != http.StatusForbidden {
@@ -409,7 +397,6 @@ func TestManageUsers(t *testing.T) {
 		}
 	}
 
-	// un cambio de rol vale para la sesion que ya estaba abierta
 	c.do("PATCH", "/api/users/ana", map[string]any{"instances": map[string]any{"mia": c.role("Operador", permConsoleSend)}})
 	if status, body := ana.do("POST", "/api/instances/mia/command", map[string]any{"command": "list"}); status != http.StatusNoContent {
 		t.Errorf("got %d %v", status, body)
@@ -419,7 +406,6 @@ func TestManageUsers(t *testing.T) {
 		t.Errorf("sin rol ya no deberia verla: %d", status)
 	}
 
-	// el ultimo administrador no se puede ir
 	for _, try := range []func() (int, map[string]any){
 		func() (int, map[string]any) { return c.do("DELETE", "/api/users/admin", nil) },
 		func() (int, map[string]any) { return c.do("PATCH", "/api/users/admin", map[string]any{"admin": false}) },
@@ -432,7 +418,6 @@ func TestManageUsers(t *testing.T) {
 		t.Errorf("got %v", body)
 	}
 
-	// restablecer cierra la sesion y pide cambiarla
 	c.do("PATCH", "/api/users/ana", map[string]any{"password": "temporal-456"})
 	if status, _ := ana.do("GET", "/api/me", nil); status != http.StatusUnauthorized {
 		t.Errorf("got %d", status)
@@ -459,7 +444,6 @@ func TestNewInstanceDoesNotInheritAccess(t *testing.T) {
 	manager := c.role("Encargado", permDelete)
 	ana := c.user("ana", map[string]any{"mia": manager})
 
-	// borrada desde el panel, y despues desde el menu de consola
 	for _, remove := range []func(){
 		func() { c.do("DELETE", "/api/instances/mia", map[string]any{"confirm": "mia"}) },
 		func() { os.RemoveAll(instance.Dir("mia")) },
@@ -529,7 +513,6 @@ func TestMigratesTheSingleAdmin(t *testing.T) {
 		t.Errorf("deberia quedar la copia: %v", err)
 	}
 
-	// borrar las cuentas tiene que servir para empezar de cero
 	os.Remove(path)
 	if again, err := newAuth(path); err != nil || !again.needsSetup() {
 		t.Errorf("no deberia convertirla otra vez: %v", err)

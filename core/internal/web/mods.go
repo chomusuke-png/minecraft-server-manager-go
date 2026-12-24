@@ -38,7 +38,6 @@ const (
 	siteCurseForge = "curseforge"
 )
 
-// por que no se puede buscar en CurseForge
 const (
 	curseNoKey  = "no_key"
 	curseBadKey = "bad_key"
@@ -48,8 +47,6 @@ const (
 // de quien lo publico
 const maxModDownloads = 40
 
-// modTarget dice que mods carga la instancia. ok es falso si no carga ninguno o
-// no se sabe su version de Minecraft
 func modTarget(meta *instance.InstanceMeta) (target modsites.Target, ok bool) {
 	if meta == nil || meta.MCVersion == "" {
 		return modsites.Target{}, false
@@ -94,31 +91,27 @@ func (s *Server) curseForgeKey() string {
 }
 
 type modHit struct {
-	Source      string `json:"source"`
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Author      string `json:"author,omitempty"`
-	Icon        string `json:"icon,omitempty"`
-	URL         string `json:"url"`
-	Downloads   int64  `json:"downloads"`
-	Installed   bool   `json:"installed"`
-	// la version instalada, si la declara
+	Source           string `json:"source"`
+	ID               string `json:"id"`
+	Title            string `json:"title"`
+	Description      string `json:"description"`
+	Author           string `json:"author,omitempty"`
+	Icon             string `json:"icon,omitempty"`
+	URL              string `json:"url"`
+	Downloads        int64  `json:"downloads"`
+	Installed        bool   `json:"installed"`
 	InstalledVersion string `json:"installedVersion,omitempty"`
 	// los dos sitios filtran por version y loader: siempre es verdadero
 	Compatible bool `json:"compatible"`
-	// solo se baja con el navegador
-	External bool `json:"external"`
+	External   bool `json:"external"`
 }
 
 type modResults struct {
-	Hits []modHit `json:"hits"`
-	More bool     `json:"more"`
-	// que le falta a la clave de CurseForge, si por eso no se pudo buscar
-	CurseForge string `json:"curseforge,omitempty"`
+	Hits       []modHit `json:"hits"`
+	More       bool     `json:"more"`
+	CurseForge string   `json:"curseforge,omitempty"`
 }
 
-// handleSearchMods busca en uno de los sitios, el de ?source=
 func (s *Server) handleSearchMods(w http.ResponseWriter, r *http.Request) {
 	summary, target, err := modInstance(r)
 	if err != nil {
@@ -179,13 +172,10 @@ var (
 	nameSigns = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 )
 
-// plainName deja un nombre para comparar: "Just Enough Items (JEI)" es el mismo
-// que "just-enough-items"
 func plainName(name string) string {
 	return nameSigns.ReplaceAllString(strings.ToLower(nameNotes.ReplaceAllString(name, "")), "")
 }
 
-// installedMods es lo que ya tiene la instancia, para no repetirlo
 type installedMods struct {
 	mods    []mods.Mod
 	origins map[string]mods.ModOrigin
@@ -195,8 +185,6 @@ func newInstalledMods(dir string) installedMods {
 	return installedMods{mods.InstalledMods(dir), mods.ModOrigins(dir)}
 }
 
-// find busca un proyecto entre los instalados: el que se bajo de ahi o, si se
-// subio a mano o vino del otro sitio, el que se llama igual
 func (i installedMods) find(source string, project modsites.Project) (mods.Mod, bool) {
 	for _, mod := range i.mods {
 		if origin := i.origins[strings.ToLower(mod.Jar)]; origin.Source == source && origin.ID == project.ID {
@@ -226,7 +214,6 @@ func (i installedMods) sharing(other mods.Mod) (mods.Mod, bool) {
 	return mods.Mod{}, false
 }
 
-// modProject lee de la ruta de que mod se habla
 func (s *Server) modProject(r *http.Request) (source string, site modsites.Site, project string, err error) {
 	source, project = r.PathValue("source"), r.PathValue("project")
 	site, known := s.modSites[source]
@@ -240,19 +227,15 @@ func (s *Server) modProject(r *http.Request) (source string, site modsites.Site,
 }
 
 type modVersion struct {
-	ID   string    `json:"id"`
-	Name string    `json:"name"`
-	Date time.Time `json:"date"`
-	// "Beta" o "Alpha". vacio en las estables
-	Channel    string `json:"channel,omitempty"`
-	Compatible bool   `json:"compatible"`
-	Installed  bool   `json:"installed"`
-	// donde bajarla con el navegador, si el panel no puede
-	URL string `json:"url,omitempty"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Date       time.Time `json:"date"`
+	Channel    string    `json:"channel,omitempty"`
+	Compatible bool      `json:"compatible"`
+	Installed  bool      `json:"installed"`
+	URL        string    `json:"url,omitempty"`
 }
 
-// handleModVersions lista las versiones de un mod para elegir una. con all=1
-// van tambien las de otras versiones de Minecraft, siempre del mismo loader
 func (s *Server) handleModVersions(w http.ResponseWriter, r *http.Request) {
 	summary, target, err := modInstance(r)
 	if err != nil {
@@ -289,19 +272,15 @@ func (s *Server) handleModVersions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"versions": versions, "more": more})
 }
 
-// modRequest es lo que se pidio instalar
 type modRequest struct {
 	summary instance.Summary
 	target  modsites.Target
 	source  string
 	project string
-	// vacia es la mas nueva que sirva. si se elige una, reemplaza a la instalada
 	version string
 }
 
-// handleInstallMod baja un mod y lo que necesita. se puede con el servidor
-// andando: se carga en el proximo reinicio. cambiar la version de uno instalado
-// pide detenerlo
+// se puede con el servidor andando: se carga en el proximo reinicio
 func (s *Server) handleInstallMod(w http.ResponseWriter, r *http.Request) {
 	summary, target, err := modInstance(r)
 	if err != nil {
@@ -334,7 +313,6 @@ func (s *Server) handleInstallMod(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-// chosenMod es un proyecto con la version que se va a instalar
 type chosenMod struct {
 	project modsites.Project
 	version modsites.Version
@@ -399,7 +377,6 @@ func (s *Server) installMod(site modsites.Site, request modRequest, report func(
 	}
 
 	origins := map[string]mods.ModOrigin{}
-	// primero las dependencias
 	for i := len(chosen) - 1; i >= 0; i-- {
 		item := chosen[i]
 		jar := item.version.File.Name
@@ -442,8 +419,6 @@ func placeMod(dir, path, jar string, old mods.Mod, replace bool) error {
 	return mods.Save(dir, mods.KindMods, jar, file)
 }
 
-// resolveMods elige la version del mod y las de todo lo que necesita y no esta
-// instalado. el pedido va primero. needed son los .jar de lo que ya estaba
 func resolveMods(site modsites.Site, request modRequest, installed installedMods) (chosen []chosenMod, needed []string, err error) {
 	type wanted struct{ id, parent string }
 	seen := map[string]bool{request.project: true}
@@ -493,7 +468,6 @@ func resolveMods(site modsites.Site, request modRequest, installed installedMods
 	return chosen, needed, nil
 }
 
-// modViews suma a cada mod lo que declara y de donde se instalo
 func modViews(dir string, list []mods.Addon) []addonView {
 	installed := newInstalledMods(dir)
 	byJar := map[string]mods.Mod{}

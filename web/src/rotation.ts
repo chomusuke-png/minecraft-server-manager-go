@@ -13,15 +13,14 @@ import {
   themeKeys,
 } from './theme'
 
-// el tema aleatorio: cada tanto pasa a otro con un fundido. cual se ve y desde
-// cuando se guarda, asi recargar no lo cambia y todas las pestañas van juntas
+// cual se ve y desde cuando se guarda, asi recargar no lo cambia y todas las
+// pestañas van juntas
 
 const fadeMs = 1500
 export const minSeconds = 10
 export const maxSeconds = 24 * 60 * 60
 const defaultSeconds = 5 * 60
 
-// avisa a la pagina de Ajustes que cambio el tema
 export const themeChanged = 'msm:theme'
 
 export function rotationSeconds(): number {
@@ -29,22 +28,18 @@ export function rotationSeconds(): number {
   return saved >= minSeconds && saved <= maxSeconds ? saved : defaultSeconds
 }
 
-// setRotationSeconds empieza a contar de nuevo con el tiempo elegido
 export function setRotationSeconds(seconds: number) {
   localStorage.setItem(storageKeys.every, String(seconds))
   rememberShown(currentThemeId())
   schedule()
 }
 
-// rotationPool son los temas entre los que se rota: los favoritos o, si no hay,
-// todos
 export function rotationPool(): string[] {
   const favorites = favoriteThemes()
   return favorites.length > 0 ? favorites : allThemes().map((theme) => theme.id)
 }
 
-// chooseTheme aplica el que se eligio en Ajustes. el aleatorio cambia enseguida,
-// para que se note
+// el aleatorio cambia enseguida, para que se note
 export function chooseTheme(id: string) {
   if (id === randomTheme) {
     // el que se esta viendo, antes de que currentThemeId pase a mirar el guardado
@@ -119,7 +114,6 @@ window.addEventListener('storage', (event) => {
   window.dispatchEvent(new Event(themeChanged))
 })
 
-// la primera vez, o si borraron el que se mostraba, empieza en cualquiera
 if (chosenThemeId() === randomTheme && shownTheme()?.id !== currentThemeId()) {
   const pool = rotationPool()
   rememberShown(pool[Math.floor(Math.random() * pool.length)])
