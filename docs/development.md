@@ -53,11 +53,15 @@ Las ventanas que manejan un plugin o un mod, como Chunky, van cada una en dos ca
 | Carpeta | Qué lleva |
 |---|---|
 | `core/internal/integration/<id>/` | Lo que habla con el servidor: detectar el plugin, sus datos, sus acciones y sus errores. Implementa `integration.Integration`. |
-| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en la pestaña Jugadores. |
+| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en la pestaña Jugadores o una pestaña propia en la instancia. |
 
 Cada una tiene además su `locales/es.json` y su `locales/en.json`, con claves que empiezan con el ID. En la web son obligatorias `<id>.title` y `<id>.about`.
 
 Afuera de esas carpetas solo hay que agregarla a dos listas: `newIntegrations` en `core/internal/web/integrations.go` e `integrations` en `web/src/integrations/index.ts`. Lo más fácil es partir copiando la de spark.
+
+Una pestaña es para lo que se mira seguido o necesita espacio, como el mapa de BlueMap; el resto va en la ventana. En la web se declara con `Tab`, y su nombre va en `<id>.tab`. En el servidor hay que implementar también `integration.Page`. La ve quien puede ver los jugadores, así que no debe cambiar nada en el servidor.
+
+Si la pestaña muestra una página que sirve el plugin, se pide su dirección con `api.openIntegrationTab` y se pone en un `<iframe sandbox="allow-scripts">`. El panel la trae desde `127.0.0.1` y la deja aislada, sin acceso a la sesión: ver `embed.go`.
 
 ## Antes de subir cambios
 

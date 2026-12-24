@@ -20,6 +20,7 @@ import { ServerBanner } from '../components/ServerBanner'
 import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
+import { integrations } from '../integrations'
 import { IntegrationWindow } from '../integrations/IntegrationWindow'
 import { FilesTab } from './FilesTab'
 import { ActivityTab } from './ActivityTab'
@@ -54,6 +55,11 @@ export function InstancePage() {
   const [lines, setLines] = useState<Line[]>([])
   const [events, setEvents] = useState<ServerEvent[]>([])
   const [javaProblem, setJavaProblem] = useState<string | null>(null)
+  // los ID de las integraciones que suman una pestaña, o null si no se sabe todavia
+  const [extraTabs, setExtraTabs] = useState<string[] | null>(null)
+  // el ID de la que tiene la ventana abierta desde su pestaña
+  const [managing, setManaging] = useState<string | null>(null)
+  const closeManaging = useCallback(() => setManaging(null), [])
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +81,21 @@ export function InstancePage() {
     void load()
     void loadConsole()
   }, [load, loadConsole])
+
+  // al iniciar o detener pudieron cambiar los plugins
+  const seesExtras = instance !== null && can(instance, 'stats.view')
+  const serverState = instance?.status.state
+  useEffect(() => {
+    if (!seesExtras) return
+    let active = true
+    api.integrationTabs(name).then(
+      (found) => active && setExtraTabs(found.tabs.filter((id) => integrations[id]?.Tab)),
+      () => active && setExtraTabs([]),
+    )
+    return () => {
+      active = false
+    }
+  }, [name, seesExtras, serverState])
 
   useStream(name, {
     onLine: (_, line) =>
@@ -117,10 +138,14 @@ export function InstancePage() {
   const { state, crash } = instance.status
   const crashedByJava = state === 'crashed' && crash?.code === 'server.java_mismatch' ? crash.code : null
 
-  const requested = params.get('tab') as Tab | null
+  const requested = params.get('tab')
   const visible = tabs.filter(([, needed]) => needed.some((permission) => can(instance, permission))).map(([item]) => item)
-  const tab: Tab = requested && visible.includes(requested) ? requested : 'console'
-  const selectTab = (next: Tab) => setParams(next === 'console' ? {} : { tab: next }, { replace: true })
+  const extras = seesExtras ? (extraTabs ?? []) : []
+  const tab = visible.find((item) => item === requested) ?? extras.find((id) => id === requested) ?? 'console'
+  // la pidieron por la direccion, pero falta saber si la tiene
+  const waiting = tab === 'console' && seesExtras && extraTabs === null && requested !== null && integrations[requested]?.Tab !== undefined
+  const ExtraTab = extras.includes(tab) ? integrations[tab]?.Tab : undefined
+  const selectTab = (next: string) => setParams(next === 'console' ? {} : { tab: next }, { replace: true })
 
   return (
     <>
@@ -143,9 +168,17 @@ export function InstancePage() {
             {t(item === 'console' && !can(instance, 'console.read') ? 'detail.tab.status' : `detail.tab.${item}`)}
           </button>
         ))}
+        {extras.map((id) => (
+          <button key={id} type="button" role="tab" className="btn btn-small" aria-selected={tab === id} onClick={() => selectTab(id)}>
+            {t(`${id}.tab`)}
+          </button>
+        ))}
       </nav>
 
-      {tab === 'console' && <ConsoleTab instance={instance} lines={lines} />}
+      {waiting && <p className="shadow">{t('common.loading')}</p>}
+      {ExtraTab && <ExtraTab instance={instance} onManage={can(instance, 'console.send') ? () => setManaging(tab) : undefined} />}
+      {managing && <IntegrationWindow id={managing} instance={instance} onClose={closeManaging} />}
+      {tab === 'console' && !waiting && <ConsoleTab instance={instance} lines={lines} />}
       {tab === 'players' && <PlayersTab instance={instance} />}
       {tab === 'activity' && <ActivityTab events={events} />}
       {tab === 'install' && <InstallTab instance={instance} />}

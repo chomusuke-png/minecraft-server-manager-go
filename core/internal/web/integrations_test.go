@@ -50,13 +50,7 @@ func TestIntegrations(t *testing.T) {
 		t.Errorf("got %d %v", status, body)
 	}
 
-	os.MkdirAll(filepath.Join(instance.Dir("mia"), "plugins"), 0755)
-	file, _ := os.Create(filepath.Join(instance.Dir("mia"), "plugins", "Chunky.jar"))
-	jar := zip.NewWriter(file)
-	entry, _ := jar.Create("plugin.yml")
-	entry.Write([]byte("name: Chunky\n"))
-	jar.Close()
-	file.Close()
+	putPluginJar(t, instance.Dir("mia"), "Chunky")
 
 	available(1)
 	fake.setState("mia", supervisor.StateRunning)
@@ -74,4 +68,18 @@ func TestIntegrations(t *testing.T) {
 	fake.setState("mia", supervisor.StateStopped)
 	c.do("PATCH", "/api/instances/mia/addons/plugins/Chunky.jar", map[string]any{"enabled": false})
 	available(0)
+}
+
+func putPluginJar(t *testing.T, instanceDir, name string) {
+	t.Helper()
+	os.MkdirAll(filepath.Join(instanceDir, "plugins"), 0755)
+	file, err := os.Create(filepath.Join(instanceDir, "plugins", name+".jar"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	jar := zip.NewWriter(file)
+	defer jar.Close()
+	entry, _ := jar.Create("plugin.yml")
+	entry.Write([]byte("name: " + name + "\n"))
 }

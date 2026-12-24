@@ -1,0 +1,6 @@
+{
+    "bluemap.invalid": "That could not be done with the map. Refresh the window and try again.",
+    "bluemap.no_answer": "BlueMap did not answer. Check the console.",
+    "bluemap.never_started": "Start the server once with BlueMap installed so it creates its settings.",
+    "bluemap.config_failed": "The BlueMap settings could not be changed: {error}"
+}

@@ -673,6 +673,10 @@ export const api = {
   integration: <T>(name: string, id: string) => request<T>('GET', `/api/instances/${encode(name)}/integrations/${encode(id)}`),
   runIntegration: <T>(name: string, id: string, action: string, input: object) =>
     request<T>('POST', `/api/instances/${encode(name)}/integrations/${encode(id)}/${encode(action)}`, input),
+  // las que suman una pestaña, y lo que hay en ella. lo ve quien ve los jugadores
+  integrationTabs: (name: string) => request<{ tabs: string[] }>('GET', `/api/instances/${encode(name)}/tabs`),
+  integrationTab: <T>(name: string, id: string) => request<T>('GET', `/api/instances/${encode(name)}/tabs/${encode(id)}`),
+  openIntegrationTab: (name: string, id: string) => request<{ url: string }>('POST', `/api/instances/${encode(name)}/tabs/${encode(id)}/open`),
   playerStats: (name: string) => request<{ players: PlayerSummary[] }>('GET', `/api/instances/${encode(name)}/stats`),
   playerDetail: (name: string, uuid: string) => request<PlayerDetail>('GET', `/api/instances/${encode(name)}/stats/${encode(uuid)}`),
   playerHeadURL: (name: string, player: string) => `/api/instances/${encode(name)}/players/${encode(player)}/head`,

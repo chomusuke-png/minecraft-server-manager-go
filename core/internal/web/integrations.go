@@ -8,6 +8,7 @@ import (
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/integration"
+	"minecraft-manager/internal/integration/bluemap"
 	"minecraft-manager/internal/integration/chunky"
 	"minecraft-manager/internal/integration/luckperms"
 	"minecraft-manager/internal/integration/spark"
@@ -21,7 +22,7 @@ const (
 // newIntegrations son las que trae el programa, en el orden del panel. para
 // sumar una basta con agregarla aca: lo demas va en su carpeta
 func newIntegrations() []integration.Integration {
-	return []integration.Integration{chunky.New(), luckperms.New(), spark.New()}
+	return []integration.Integration{chunky.New(), luckperms.New(), spark.New(), bluemap.New()}
 }
 
 // integrationErrors son los codigos de error de todas, como statusFor

@@ -158,6 +158,7 @@
     "player.no_head": "That player has no skin to show.",
     "player.no_stats": "There are no stats for that player yet.",
     "integration.not_found": "That integration does not exist.",
+    "integration.no_page": "There is nothing to show right now. Check that the server is running.",
     "integration.missing": "The plugin or mod this window controls is not installed and enabled.",
     "settings.domain_invalid": "Invalid domain: {domain}. Write it in full, for example survival.mydomain.com.",
     "settings.domain_missing": "The server's domain is missing. Set it in the instance settings.",

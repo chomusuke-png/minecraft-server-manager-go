@@ -64,7 +64,7 @@ var webCodes = []string{
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	codeTaskNotFound, schedule.CodeInvalid,
-	codeDomainFailed, codeIntegrationNotFound, codeIntegrationMissing, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
+	codeDomainFailed, codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 	codeModsUnsupported, codeModSearchFailed, codeModNoVersion, codeModInstalled, codeModExternal, codeModDependency,
 	codeModInstallFailed, codeModStopFirst, codeModClientOnly, codeModTooMany,
 }
@@ -117,6 +117,7 @@ var statusFor = map[string]int{
 	codePlayerNoStats:                http.StatusNotFound,
 	codeIntegrationNotFound:          http.StatusNotFound,
 	codeIntegrationMissing:           http.StatusConflict,
+	codeIntegrationNoPage:            http.StatusConflict,
 	codeDomainFailed:                 http.StatusBadGateway,
 	codeModSearchFailed:              http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,

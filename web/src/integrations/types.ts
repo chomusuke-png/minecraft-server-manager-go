@@ -9,10 +9,19 @@ export interface IntegrationWindowProps {
   onClose: () => void
 }
 
+export interface IntegrationTabProps {
+  instance: Instance
+  // abre su ventana. falta si quien mira no la puede usar
+  onManage?: () => void
+}
+
 // Integration es lo que una integracion le suma al panel. los textos van en su
 // carpeta y empiezan con su ID: <id>.title y <id>.about los tienen todas
 export interface Integration {
   Window: ComponentType<IntegrationWindowProps>
+  // una pestaña en la instancia, con el nombre de <id>.tab. es para lo que se mira
+  // seguido o necesita espacio. el servidor tiene que implementar integration.Page
+  Tab?: ComponentType<IntegrationTabProps>
   // el aviso de la esquina para lo que manda el Watch del servidor. se puede
   // apagar en Ajustes, con el texto de <id>.notice.setting
   notice?: (alert: Alert, t: TFunction) => IntegrationNotice

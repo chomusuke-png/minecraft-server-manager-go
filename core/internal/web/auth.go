@@ -243,11 +243,15 @@ func (a *auth) sessionFor(r *http.Request) (identity, bool) {
 	if err != nil || cookie.Value == "" {
 		return identity{}, false
 	}
+	return a.sessionByKey(hashToken(cookie.Value))
+}
 
+// sessionByKey busca una sesion por el hash de su token, como se guarda
+func (a *auth) sessionByKey(key string) (identity, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.reload(false)
-	current, ok := a.sessions[hashToken(cookie.Value)]
+	current, ok := a.sessions[key]
 	if !ok {
 		return identity{}, false
 	}

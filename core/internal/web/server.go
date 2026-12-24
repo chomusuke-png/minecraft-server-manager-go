@@ -50,6 +50,7 @@ type Server struct {
 	modSites     map[string]modsites.Site
 	domains      *domain.Client
 	integrations []integration.Integration
+	embeds       embeds
 	mux          *http.ServeMux
 	// donde quedan las texturas de Minecraft para el fondo del panel
 	texturesDir string
@@ -152,6 +153,11 @@ func (s *Server) routes() {
 	handle("GET /api/instances/{name}/integrations", on(permConsoleSend), s.handleListIntegrations)
 	handle("GET /api/instances/{name}/integrations/{integration}", on(permConsoleSend), s.handleIntegrationState)
 	handle("POST /api/instances/{name}/integrations/{integration}/{action}", on(permConsoleSend), s.handleIntegrationAction)
+	// lo que muestran en su pestaña lo ve mas gente, pero no se maneja desde ahi
+	handle("GET /api/instances/{name}/tabs", on(permTabs), s.handleListTabs)
+	handle("GET /api/instances/{name}/tabs/{integration}", on(permTabs), s.handleTabState)
+	handle("POST /api/instances/{name}/tabs/{integration}/open", on(permTabs), s.handleOpenTab)
+	handle("GET /embed/{token}/{path...}", public, s.handleEmbed)
 	handle("GET /api/instances/{name}/stats", on(permStats), s.handleListStats)
 	handle("GET /api/instances/{name}/stats/{player}", on(permStats), s.handleGetStats)
 	handle("GET /api/instances/{name}/events", on(permStats), s.handleEvents)

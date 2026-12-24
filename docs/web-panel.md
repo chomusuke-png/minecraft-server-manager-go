@@ -77,6 +77,16 @@ Si un servidor tiene spark, como plugin o como mod, se abre igual que Chunky. Pa
 - **Cómo anda**: los ticks por segundo, lo que tarda cada tick y el CPU. Se piden al abrir la ventana y con el botón de actualizar.
 - **Buscar qué lo frena**: mide durante 30 segundos, 1 minuto o 5, y deja un informe con lo que más tiempo gasta. Se puede medir solo los tirones, los ticks de más de 50 ms. El informe se sube a los servidores de spark con los plugins o mods y la configuración del servidor.
 
+### BlueMap
+
+Si un servidor tiene BlueMap, como plugin o como mod, aparece la pestaña **Mapa**: el mundo en 3D, con los jugadores en vivo. La ve quien puede ver los jugadores. Se maneja desde su ventana, que se abre desde ahí o igual que Chunky.
+
+- **Activarlo**: BlueMap descarga un archivo de Minecraft, y para eso hay que aceptar el contrato de Mojang. El panel lo pregunta una sola vez.
+- **Lo que dibuja**: se ve el avance y se puede pausar todo, congelar un mapa para que no se actualice, o borrarlo y rehacerlo. El mundo no se toca. La primera vez puede tardar horas en un mundo grande.
+- **Quién lo ve**: al activarlo desde el panel, BlueMap atiende solo en la máquina del panel y el mapa se ve a través de él, también desde afuera. Si ya estaba activado de antes, su página queda abierta en la red, sin cuenta: la ventana lo avisa y tiene un botón para cerrarla.
+
+"Abrir en otra pestaña" usa una dirección con una clave que dura un día, o hasta que cierres sesión: quien la tenga mientras tanto puede ver el mapa.
+
 ## Tareas programadas
 
 Cada servidor puede hacer un backup, reiniciarse, encenderse, apagarse o mandar un comando, a una hora (todos los días o los que elijas) o cada cierto tiempo. Al reiniciar o apagar se puede avisar antes en el chat: con la anticipación que elijas, un minuto antes y diez segundos antes. El mensaje se puede cambiar, y `{tiempo}` se reemplaza por lo que falta.
@@ -110,9 +120,9 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Permiso | |
 |---|---|
 | Iniciar, Detener, Reiniciar | Van por separado. |
-| Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, CPU, RAM, tamaño y los eventos. |
+| Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, el mapa de [BlueMap](#bluemap), CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
-| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky), [LuckPerms](#luckperms) y [spark](#spark). |
+| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky), [LuckPerms](#luckperms), [spark](#spark) y [BlueMap](#bluemap). |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |

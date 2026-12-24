@@ -1,0 +1,5 @@
+.bluemap-tab { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.bluemap-frame { display: block; width: 100%; height: max(420px, calc(100vh - 260px)); border: 2px solid #000; background: #000; }
+.bluemap-foot { padding: 4px 6px; }
+@media (max-width: 600px) { .bluemap-frame { height: 70vh; } }
+.bluemap-link { color: var(--aqua); text-decoration: underline; }

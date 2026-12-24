@@ -44,6 +44,18 @@ func Available(item Integration, instanceDir string) bool {
 	return ok && found.BuiltIn(instanceDir)
 }
 
+// Page lo tiene ademas la integracion que suma una pestaña a la instancia, con una
+// pagina que sirve ella misma. la ve quien puede ver los jugadores, aunque no
+// pueda mandar comandos
+type Page interface {
+	// Page dice que hay para mostrar. lo pide cualquiera que la mire, cada pocos
+	// segundos: no puede cambiar nada ni llenar la consola
+	Page(target Target) (any, error)
+	// Address es donde atiende en esta maquina, como "127.0.0.1:8100". vacia si
+	// ahora no hay nada
+	Address(target Target) string
+}
+
 type Integration interface {
 	// ID es tambien el nombre de su carpeta y como empiezan sus textos y codigos
 	ID() string
