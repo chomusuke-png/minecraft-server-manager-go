@@ -58,7 +58,7 @@ En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en
 
 ### Chunky
 
-Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.
+Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. En la consola, al lado de Enviar, hay un botón con una pieza que lleva a lo mismo. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.
 
 ## Tareas programadas
 

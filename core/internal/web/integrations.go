@@ -40,6 +40,23 @@ func (s *Server) integrationJars(dir string) map[string]string {
 	return jars
 }
 
+// handleListIntegrations dice cuales se pueden usar en una instancia, en el orden
+// del panel. va aparte de los complementos porque pide otro permiso
+func (s *Server) handleListIntegrations(w http.ResponseWriter, r *http.Request) {
+	summary, err := instance.Get(r.PathValue("name"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	ids := []string{}
+	for _, item := range s.integrations {
+		if item.Jar(summary.Dir) != "" {
+			ids = append(ids, item.ID())
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"integrations": ids})
+}
+
 // integrationTarget busca la integracion y la instancia, y comprueba que se pueda
 // usar ahi
 func (s *Server) integrationTarget(r *http.Request) (integration.Integration, integration.Target, error) {

@@ -414,6 +414,7 @@
   "stats.daily.raids": "Raids won",
   "integration.open": "Open",
   "integration.openName": "Open {{name}}",
+  "integration.list": "Integrations",
   "integration.chunky.title": "Chunky",
   "integration.chunky.about": "Generates the world ahead of time, so there are no hiccups when someone explores new areas.",
   "chunky.notRunning": "Start the server to generate the world.",

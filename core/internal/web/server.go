@@ -147,6 +147,7 @@ func (s *Server) routes() {
 	handle("GET /api/instances/{name}/size", on(permStats), s.handleSize)
 	handle("GET /api/instances/{name}/world", on(permStats), s.handleWorld)
 	// las integraciones mandan comandos al servidor
+	handle("GET /api/instances/{name}/integrations", on(permConsoleSend), s.handleListIntegrations)
 	handle("GET /api/instances/{name}/integrations/{integration}", on(permConsoleSend), s.handleIntegrationState)
 	handle("POST /api/instances/{name}/integrations/{integration}/{action}", on(permConsoleSend), s.handleIntegrationAction)
 	handle("GET /api/instances/{name}/stats", on(permStats), s.handleListStats)

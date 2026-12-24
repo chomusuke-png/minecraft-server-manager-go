@@ -414,6 +414,7 @@
   "stats.daily.raids": "Invasiones ganadas",
   "integration.open": "Abrir",
   "integration.openName": "Abrir {{name}}",
+  "integration.list": "Integraciones",
   "integration.chunky.title": "Chunky",
   "integration.chunky.about": "Genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas.",
   "chunky.notRunning": "Inicia el servidor para generar el mundo.",

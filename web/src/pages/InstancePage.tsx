@@ -11,6 +11,7 @@ import { CopyButton } from '../components/CopyButton'
 import { CrashNotice } from '../components/CrashNotice'
 import { ConsoleLine } from '../components/ConsoleLine'
 import { DomainPanel } from '../components/DomainPanel'
+import { IntegrationShortcut } from '../components/IntegrationShortcut'
 import { JobBanner } from '../components/JobBanner'
 import { PixelIcon } from '../components/PixelIcon'
 import { ServerFields } from '../components/ServerFields'
@@ -18,6 +19,7 @@ import { ServerBanner } from '../components/ServerBanner'
 import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
+import { integrationWindows } from '../integrations'
 import { FilesTab } from './FilesTab'
 import { ActivityTab } from './ActivityTab'
 import { BackupsTab } from './BackupsTab'
@@ -330,6 +332,10 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
   const [command, setCommand] = useState('')
   const [error, setError] = useState<unknown>(null)
   const active = isActive(instance.status.state)
+  // el ID de la integracion que tiene la ventana abierta
+  const [integration, setIntegration] = useState<string | null>(null)
+  const closeIntegration = useCallback(() => setIntegration(null), [])
+  const IntegrationWindow = integration ? integrationWindows[integration] : undefined
 
   // baja sola mientras se este mirando el final; si se subio a leer, se queda.
   // va antes de pintar para que no se vea un salto
@@ -403,10 +409,12 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
                 <button type="submit" className="btn btn-green" disabled={!active || !command.trim()}>
                   {t('console.send')}
                 </button>
+                <IntegrationShortcut instance={instance} onOpen={setIntegration} />
               </form>
             )}
           </section>
           <ErrorAlert error={error} />
+          {IntegrationWindow && <IntegrationWindow instance={instance} onClose={closeIntegration} />}
         </div>
       )}
 

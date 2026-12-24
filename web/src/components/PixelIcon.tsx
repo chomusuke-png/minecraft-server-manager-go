@@ -7,11 +7,11 @@ const icons = [
   ...(['upload', 'download', 'restore', 'trash', 'pencil'] as const),
   ...(['folder', 'file', 'list', 'up', 'down'] as const),
   ...(['menu', 'close', 'broken', 'upload-file', 'search'] as const),
-  ...(['star', 'copy', 'check'] as const),
+  ...(['star', 'copy', 'check', 'puzzle', 'send', 'dice'] as const),
 ]
 
 // cuantos entran por lado. el atlas es cuadrado
-const perSide = 5
+const perSide = 6
 
 // PixelIcon mide 18px: dos por punto, para que los bordes queden nitidos. el
 // atlas es blanco y se usa de molde, asi toma el color del texto. es decorativo,

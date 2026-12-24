@@ -656,6 +656,8 @@ export const api = {
   updateProperties: (name: string, changes: Record<string, string>) =>
     request<PropertyEntry[]>('PATCH', `/api/instances/${encode(name)}/properties`, { changes }),
   players: (name: string) => request<Players>('GET', `/api/instances/${encode(name)}/players`),
+  // el ID de las que se pueden usar
+  integrations: (name: string) => request<{ integrations: string[] }>('GET', `/api/instances/${encode(name)}/integrations`),
   // que devuelve cada una lo sabe su ventana
   integration: <T>(name: string, id: string) => request<T>('GET', `/api/instances/${encode(name)}/integrations/${encode(id)}`),
   runIntegration: <T>(name: string, id: string, action: string, input: object) =>
