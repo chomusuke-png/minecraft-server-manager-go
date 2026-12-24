@@ -103,7 +103,7 @@ export const builtinThemes: Theme[] = [
       console: '#0f0f12',
       text: '#ffffff',
       muted: '#b4b4b4',
-      grass: '#5d9c33',
+      grass: '#8a8a92',
       btn: '#6f6f6f',
       'btn-light': '#a9a9a9',
       'btn-dark': '#3d3d3d',
