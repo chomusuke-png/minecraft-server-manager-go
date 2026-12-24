@@ -10,7 +10,7 @@ Los guarda [restic](https://restic.net), que el panel descarga solo la primera v
 - La lista de plugins y mods, con su versión y su checksum.
 - Los `.jar` que el panel no podría volver a bajar iguales: los mods, los plugins de SpigotMC y los que subiste a mano. Los que instalaste de Hangar o Modrinth desde el buscador van solo en la lista y se bajan de nuevo al restaurar.
 
-No guarda lo que se vuelve a instalar, como el servidor y sus librerías, ni los registros.
+No guarda lo que se vuelve a instalar, como el servidor y sus librerías, ni los registros. Tampoco el mapa de BlueMap, que puede pesar varios GB y se vuelve a dibujar solo: si después de restaurar muestra algo viejo, bórralo y rehazlo desde su ventana.
 
 Los archivos que no cambiaron entre una copia y otra se guardan una sola vez. Por eso cada copia muestra lo que pesa y lo que realmente sumó.
 

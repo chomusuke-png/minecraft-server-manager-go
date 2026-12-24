@@ -14,8 +14,9 @@ import (
 // las carpetas y archivos propios que se usan mientras se restaura
 const workPrefix = ".msm-"
 
-// lo que no hace falta guardar: registros, y lo que esta atado a este arranque
-var neverCopied = []string{"logs", "crash-reports", "debug", "instance.lock", "msm_crash.json", "ngrok.yml", "ngrok.log", schedule.FileName, schedule.FileName + ".tmp"}
+// lo que no hace falta guardar: registros, lo que esta atado a este arranque, y
+// el mapa de BlueMap, que pesa mucho y se vuelve a dibujar solo
+var neverCopied = []string{"bluemap", "logs", "crash-reports", "debug", "instance.lock", "msm_crash.json", "ngrok.yml", "ngrok.log", schedule.FileName, schedule.FileName + ".tmp"}
 
 // lo que vuelve a dejar el instalador del servidor
 var reinstalled = []string{"libraries", "versions", "cache", "bundler", ".fabric", ".quilt", ".mixin.out"}

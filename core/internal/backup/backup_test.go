@@ -102,6 +102,7 @@ func TestSourcesLeaveOutWhatCanBeRecovered(t *testing.T) {
 		t.Errorf("el subido a mano se guarda: %+v", own)
 	}
 
+	write(t, dir, "bluemap/web/maps/world/tiles/0/x0/z0.prbm.gz", "dibujo")
 	list, err := sources(dir, "server.jar", true, []string{chunky.path()})
 	want := []string{"instance.json", "msm_plugins.json", "plugins/Chunky", "plugins/propio.jar", "server.properties", "world"}
 	if err != nil || !slices.Equal(list, want) {
