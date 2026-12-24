@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"minecraft-manager/internal/approot"
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/relaunch"
 	"minecraft-manager/internal/selfupdate"
 	"minecraft-manager/internal/supervisor"
@@ -19,6 +20,10 @@ func withUpdate(t *testing.T) (*Server, *fakeServers, *client) {
 	panel, servers, c := setup(t)
 	c.loginAsAdmin(panel)
 	panel.version, panel.updateWarn = "v1.8.0", 0
+	// si no, el aviso a los jugadores sale en el idioma del equipo
+	language := i18n.Language()
+	i18n.SetLanguage("es")
+	t.Cleanup(func() { i18n.SetLanguage(language) })
 	t.Cleanup(func() { os.Remove(approot.Path("panel_update.json")) })
 	return panel, servers, c
 }
