@@ -15,6 +15,7 @@ export function JobBanner({ job }: { job: Job }) {
     update: t('update.running'),
     restore: t('backups.restoring'),
     'backup-delete': t('backups.deleting'),
+    world: t('worlds.importing'),
     mod: t('mods.installing'),
   }
   const progress = job.progress

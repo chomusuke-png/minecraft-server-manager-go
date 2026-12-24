@@ -18,6 +18,7 @@ export type Permission =
   | 'addons.manage'
   | 'files.view'
   | 'files.manage'
+  | 'worlds.manage'
   | 'backups.create'
   | 'backups.manage'
   | 'tasks.manage'
@@ -98,7 +99,7 @@ export interface Alert {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete' | 'update'
+  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete' | 'world' | 'update'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   progress?: { step?: 'download' | 'waiting' | 'warning' | 'restarting'; file: string; read: number; total: number }
@@ -112,6 +113,18 @@ export interface WorldInfo {
   difficulty?: 'peaceful' | 'easy' | 'normal' | 'hard'
   hardcore: boolean
   seed?: string
+  version?: string
+  lastPlayed?: string
+}
+
+export interface World extends WorldInfo {
+  name: string
+  active: boolean
+  // falso si es el que se va a crear al iniciar
+  exists: boolean
+  bytes: number
+  // lo abrio un Minecraft mas nuevo que el del servidor
+  newer: boolean
 }
 
 export interface PlayerSummary {
@@ -491,12 +504,34 @@ async function request<T>(method: string, path: string, body?: unknown, keepaliv
   if (response.status === 204) return undefined as T
 
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    const error = new ApiError(response.status, data.error ?? { code: 'unknown', message: response.statusText })
-    if ((error.code === 'auth.required' || error.code === 'auth.password_change_required') && path !== '/api/me') onUnauthorized()
-    throw error
-  }
+  if (!response.ok) throw failure(path, response.status, data.error ?? { code: 'unknown', message: response.statusText })
   return data as T
+}
+
+function failure(path: string, status: number, body: ApiErrorBody): ApiError {
+  if ((body.code === 'auth.required' || body.code === 'auth.password_change_required') && path !== '/api/me') onUnauthorized()
+  return new ApiError(status, body)
+}
+
+// fetch no avisa cuanto lleva subido
+function uploadFile<T>(path: string, file: File, onProgress: (sent: number) => void, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', withLanguage(path))
+    request.setRequestHeader('X-Requested-With', 'msm')
+    request.responseType = 'json'
+    request.upload.onprogress = (event) => onProgress(Math.min(event.loaded, file.size))
+    request.onerror = () => reject(new ApiError(0, { code: 'network', message: '' }))
+    request.onabort = () => reject(new ApiError(0, { code: 'cancelled', message: '' }))
+    request.onload = () => {
+      if (request.status < 300) resolve(request.response as T)
+      else reject(failure(path, request.status, request.response?.error ?? { code: 'unknown', message: request.statusText }))
+    }
+    signal.addEventListener('abort', () => request.abort())
+    const form = new FormData()
+    form.append('file', file, file.name)
+    request.send(form)
+  })
 }
 
 const encode = encodeURIComponent
@@ -618,6 +653,16 @@ export const api = {
   domainRecords: (name: string) => request<DomainRecords>('GET', `/api/instances/${encode(name)}/domain`),
   applyDomain: (name: string, replace: boolean) => request<DomainRecords>('POST', `/api/instances/${encode(name)}/domain/records`, { replace }),
   checkDomain: (name: string) => request<DomainCheck>('POST', `/api/instances/${encode(name)}/domain/check`),
+  worlds: (name: string) => request<World[]>('GET', `/api/instances/${encode(name)}/worlds`),
+  createWorld: (name: string, world: { name: string; seed: string; worldType: string }) =>
+    request<World[]>('POST', `/api/instances/${encode(name)}/worlds`, world),
+  uploadWorld: (name: string, file: File, onProgress: (sent: number) => void, signal: AbortSignal) =>
+    uploadFile<Job>(`/api/instances/${encode(name)}/worlds/upload`, file, onProgress, signal),
+  useWorld: (name: string, world: string) => request<World[]>('POST', `/api/instances/${encode(name)}/worlds/${encode(world)}/use`),
+  renameWorld: (name: string, world: string, next: string) =>
+    request<World[]>('PATCH', `/api/instances/${encode(name)}/worlds/${encode(world)}`, { name: next }),
+  deleteWorld: (name: string, world: string) => request<World[]>('DELETE', `/api/instances/${encode(name)}/worlds/${encode(world)}`),
+  worldURL: (name: string, world: string) => `/api/instances/${encode(name)}/worlds/${encode(world)}/download`,
   backups: (name: string) => request<Backups>('GET', `/api/instances/${encode(name)}/backups`),
   backup: (name: string, id: string) => request<BackupManifest>('GET', `/api/instances/${encode(name)}/backups/${encode(id)}`),
   createBackup: (name: string, note: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`, { note }),

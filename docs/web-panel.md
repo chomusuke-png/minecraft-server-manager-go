@@ -32,6 +32,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 - **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. La cabeza de cada uno sale de la skin que tenga puesta con SkinsRestorer o, si no, de su cuenta en los servidores de Mojang. Los que no tienen ninguna de las dos muestran su inicial. Si SkinsRestorer usa una base de datos, el panel no ve sus skins. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido. También están todos los que han entrado alguna vez, con sus horas jugadas, muertes y última visita. Al tocar a uno se abre su ficha: qué mina, fabrica y mata más, de qué muere, cuánto viajó y más. Sale de las estadísticas que guarda el juego cada pocos minutos, desde Minecraft 1.13. Los nombres de bloques y mobs en español se bajan de Mojang la primera vez, y a Mojang se le pregunta también el nombre de las cuentas que el servidor ya no recuerda.
 - **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
+- **Mundos**: subir, crear, descargar y elegir cuál usa el servidor, ver [más abajo](#mundos).
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
 - **Backups**: hacer, restaurar, descargar y borrar copias, ver [Backups](backups.md).
 - **Tareas**: lo que el servidor hace solo, ver [más abajo](#tareas-programadas).
@@ -109,6 +110,20 @@ Cada servidor necesita un puerto de voz distinto: si dos usan el mismo, la venta
 
 También se cambian las distancias y si se expulsa a quien no tenga el mod. En Simple Voice Chat, además, los grupos y las grabaciones, y los cambios se aplican al reiniciar. En Plasmo Voice se aplican al guardar, y con el servidor encendido se puede silenciar a los conectados.
 
+## Mundos
+
+Un servidor puede tener varios mundos guardados y usa uno a la vez. Cada uno tiene sus propios inventarios, posiciones y progreso. Los mundos son carpetas de la instancia, así que entran en los [backups](backups.md), y los que ya estuvieran ahí aparecen solos.
+
+- **Subir**: un `.zip` de hasta 8 GB, con el botón o arrastrándolo. Sirve el de un solo jugador, el de otro servidor o el que entrega otro hosting, aunque el mundo venga adentro de otras carpetas; si trae varios, se agregan todos. Se puede con el servidor andando y nunca reemplaza a los que hay. Los de Bedrock no sirven: hay que convertirlos antes.
+- **Usar**: cambia el mundo para el próximo inicio. Si lo abrió un Minecraft más nuevo que el del servidor, el panel avisa antes, porque se puede dañar.
+- **Crear**: con nombre, semilla y tipo. Se genera al iniciar.
+- **Descargar**: un `.zip` con el nether y el end adentro del mundo, como los guarda el juego. Se abre en un jugador y se puede volver a subir a cualquier servidor. En Paper, el nether y el end tienen además reglas y bordes propios, que ahí no van: para una copia exacta usa un backup.
+- **Borrar** el que está en uso hace que el servidor cree otro al iniciar, con la semilla que diga `server.properties`.
+
+Menos subir y descargar los que no están en uso, todo pide el servidor detenido.
+
+Los plugins que guardan datos por mundo lo buscan por su nombre. Al cambiar de mundo o de nombre, los mapas de BlueMap o las zonas protegidas siguen apuntando al anterior hasta que los ajustes.
+
 ## Tareas programadas
 
 Cada servidor puede hacer un backup, reiniciarse, encenderse, apagarse o mandar un comando, a una hora (todos los días o los que elijas) o cada cierto tiempo. Al reiniciar o apagar se puede avisar antes en el chat: con la anticipación que elijas, un minuto antes y diez segundos antes. El mensaje se puede cambiar, y `{tiempo}` se reemplaza por lo que falta.
@@ -154,6 +169,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
 | Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |
 | Editar, subir y borrar archivos | **Ejecuta código en la máquina del panel**, porque puede dejar plugins y mods. Incluye verlos. |
+| Manejar los mundos | Crear, subir, descargar, cambiar y borrar. |
 | Hacer copias de seguridad | Incluye ver las que hay. Para descargarlas también hace falta ver los archivos. |
 | Restaurar y borrar copias | Incluye hacerlas. |
 | Programar tareas | Solo de lo que también puede hacer a mano. |

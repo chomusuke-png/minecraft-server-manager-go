@@ -33,10 +33,13 @@ const (
 	permFiles permission = "files.view"
 	// permEditFiles permite dejar un plugin, asi que tambien corre codigo
 	permEditFiles permission = "files.manage"
-	permBackups   permission = "backups.create"
-	permRestore   permission = "backups.manage"
-	permTasks     permission = "tasks.manage"
-	permDelete    permission = "instance.delete"
+	// permWorlds alcanza para cambiar todo lo que ven los jugadores, pero un mundo
+	// no puede llamarse como una carpeta de la que el servidor carga codigo
+	permWorlds  permission = "worlds.manage"
+	permBackups permission = "backups.create"
+	permRestore permission = "backups.manage"
+	permTasks   permission = "tasks.manage"
+	permDelete  permission = "instance.delete"
 )
 
 type permissionInfo struct {
@@ -61,6 +64,7 @@ var grantable = []permissionInfo{
 	{ID: permAddons, RunsCode: true},
 	{ID: permFiles},
 	{ID: permEditFiles, Requires: permFiles, RunsCode: true},
+	{ID: permWorlds},
 	{ID: permBackups},
 	{ID: permRestore, Requires: permBackups},
 	{ID: permTasks},

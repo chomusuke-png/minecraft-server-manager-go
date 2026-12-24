@@ -19,9 +19,9 @@ func TestCompareMCVersions(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got := compareMCVersions(c.a, c.b)
+		got := CompareMCVersions(c.a, c.b)
 		if (got > 0) != (c.want > 0) || (got < 0) != (c.want < 0) {
-			t.Errorf("compareMCVersions(%q, %q) = %d, want signo %d", c.a, c.b, got, c.want)
+			t.Errorf("CompareMCVersions(%q, %q) = %d, want signo %d", c.a, c.b, got, c.want)
 		}
 	}
 }

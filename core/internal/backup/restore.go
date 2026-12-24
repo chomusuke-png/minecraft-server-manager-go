@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
+	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/mods"
 )
@@ -186,11 +186,11 @@ func (s Store) swap(dir, staged, old string, known bool) (undone bool, err error
 		pending = append(pending, move{filepath.Join(staged, entry.Name()), filepath.Join(dir, entry.Name())})
 	}
 	for _, each := range pending {
-		if err := rename(each.from, each.to); err != nil {
+		if err := files.Rename(each.from, each.to); err != nil {
 			undone = true
 			slices.Reverse(done)
 			for _, undo := range done {
-				if undoErr := rename(undo.to, undo.from); undoErr != nil {
+				if undoErr := files.Rename(undo.to, undo.from); undoErr != nil {
 					undone = false
 					err = errors.Join(err, undoErr)
 				}
@@ -200,17 +200,4 @@ func (s Store) swap(dir, staged, old string, known bool) (undone bool, err error
 		done = append(done, each)
 	}
 	return true, nil
-}
-
-// rename insiste un momento: en Windows el antivirus puede tener abierto un
-// archivo recien escrito
-func rename(from, to string) error {
-	var err error
-	for range 15 {
-		if err = os.Rename(from, to); err == nil {
-			return nil
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-	return err
 }

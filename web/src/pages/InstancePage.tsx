@@ -30,14 +30,16 @@ import { useMenu } from '../menu'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 import { TasksTab } from './TasksTab'
+import { WorldsTab } from './WorldsTab'
 
-type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'files' | 'backups' | 'tasks' | 'settings'
+type Tab = 'console' | 'players' | 'activity' | 'install' | 'addons' | 'worlds' | 'files' | 'backups' | 'tasks' | 'settings'
 const tabs: [Tab, Permission[]][] = [
   ['console', ['instance.view']],
   ['players', ['stats.view']],
   ['activity', ['stats.view']],
   ['install', ['instance.install']],
   ['addons', ['addons.manage']],
+  ['worlds', ['worlds.manage']],
   ['files', ['files.view']],
   ['backups', ['backups.create']],
   ['tasks', ['tasks.manage']],
@@ -198,6 +200,7 @@ export function InstancePage() {
       {tab === 'activity' && <ActivityTab events={events} />}
       {tab === 'install' && <InstallTab instance={instance} />}
       {tab === 'addons' && <AddonsTab instance={instance} />}
+      {tab === 'worlds' && <WorldsTab instance={instance} />}
       {tab === 'files' && <FilesTab instance={instance} />}
       {tab === 'backups' && <BackupsTab instance={instance} />}
       {tab === 'tasks' && <TasksTab instance={instance} />}
@@ -494,6 +497,11 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
                   {instance.status.max_players ? ` / ${instance.status.max_players}` : ''}
                 </span>
               </div>
+              {can(instance, 'worlds.manage') && (
+                <Link className="btn btn-small" to="?tab=worlds" replace>
+                  {t('worlds.manage')}
+                </Link>
+              )}
             </div>
           </>
         )}

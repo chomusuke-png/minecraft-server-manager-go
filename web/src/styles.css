@@ -267,7 +267,7 @@ select.field { appearance: auto; }
 .lamp { width: 14px; height: 14px; border: 2px solid #000; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.35); }
 
 .bar { height: 10px; }
-.bar > div { height: 100%; background: repeating-linear-gradient(90deg, #80ff20 0 18px, #3f8a10 18px 20px); }
+.bar > * { display: block; height: 100%; background: repeating-linear-gradient(90deg, #80ff20 0 18px, #3f8a10 18px 20px); }
 
 .address-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 12px; min-height: 48px; }
 .copy-button { display: flex; flex: none; padding: 8px; background: none; border: 0; color: var(--muted); cursor: pointer; }
@@ -529,6 +529,9 @@ select.field { appearance: auto; }
 .backup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 12px; }
 .backup-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .backup-note { color: var(--yellow); }
+.world-active { margin-left: 10px; color: var(--green); }
+.world-upload { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; overflow-wrap: anywhere; }
+.world-upload > .bar { flex: 1 1 100%; }
 .backup-pin[aria-pressed='true'] { color: var(--yellow); }
 .backup-auto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .backup-auto > .field { width: auto; }

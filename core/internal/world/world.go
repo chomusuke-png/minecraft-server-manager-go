@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"minecraft-manager/internal/properties"
 )
@@ -23,11 +24,15 @@ const (
 const maxFile = 32 << 20
 
 func Dir(instanceDir string) string {
+	return filepath.Join(instanceDir, activeName(instanceDir))
+}
+
+func activeName(instanceDir string) string {
 	name, _ := properties.Value(instanceDir, "level-name")
-	if name = strings.TrimSpace(name); name == "" {
+	if name = strings.TrimSpace(properties.Unescape(name)); name == "" {
 		name = "world"
 	}
-	return filepath.Join(instanceDir, name)
+	return name
 }
 
 type Info struct {
@@ -38,18 +43,25 @@ type Info struct {
 	Hardcore   bool   `json:"hardcore"`
 	// Seed va como texto porque no entra en un numero de JavaScript
 	Seed string `json:"seed,omitempty"`
+	// la ultima version de Minecraft que lo abrio
+	Version    string     `json:"version,omitempty"`
+	LastPlayed *time.Time `json:"lastPlayed,omitempty"`
 }
 
 var difficulties = []string{"peaceful", "easy", "normal", "hard"}
 
 func Read(instanceDir string) (Info, error) {
-	dir := Dir(instanceDir)
+	return readDir(Dir(instanceDir))
+}
+
+func readDir(dir string) (Info, error) {
 	var info Info
 	level, err := readFile(filepath.Join(dir, "level.dat"),
 		"Data/Time", "Data/DayTime",
 		"Data/Difficulty", "Data/hardcore",
 		"Data/difficulty_settings/difficulty", "Data/difficulty_settings/hardcore",
-		"Data/WorldGenSettings/seed", "Data/RandomSeed")
+		"Data/WorldGenSettings/seed", "Data/RandomSeed",
+		"Data/Version/Name", "Data/LastPlayed")
 	if err != nil || len(level) == 0 {
 		return info, err
 	}
@@ -78,6 +90,11 @@ func Read(instanceDir string) (Info, error) {
 	}
 	hardcore, _ := firstNumber(level["Data/difficulty_settings/hardcore"], level["Data/hardcore"])
 	info.Hardcore = hardcore != 0
+	info.Version, _ = level["Data/Version/Name"].(string)
+	if millis, ok := firstNumber(level["Data/LastPlayed"]); ok && millis > 0 {
+		played := time.UnixMilli(millis)
+		info.LastPlayed = &played
+	}
 	// hasta 1.15 la semilla era RandomSeed
 	if seed, ok := firstNumber(generation["data/seed"], level["Data/WorldGenSettings/seed"], level["Data/RandomSeed"]); ok {
 		info.Seed = strconv.FormatInt(seed, 10)

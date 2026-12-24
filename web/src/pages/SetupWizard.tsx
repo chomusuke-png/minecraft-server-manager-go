@@ -338,6 +338,9 @@ export function SetupWizard() {
                   />
                 </div>
                 <WorldFields instance={instance?.name} form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} />
+                <p className="muted small" style={{ margin: 0 }}>
+                  {t('setup.ownWorld')}
+                </p>
               </>
             )}
 

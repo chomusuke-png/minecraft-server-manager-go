@@ -186,5 +186,14 @@
     "cloudflare.no_zones": "The token cannot see any domain. It needs the Zone: Read and DNS: Edit permissions on yours.",
     "cloudflare.zone_missing": "The Cloudflare token has no access to the domain of {domain}.",
     "appearance.invalid": "The appearance could not be saved: there is something the panel does not know, or it is too much.",
-    "integration.off": "This integration is turned off in Settings → Integrations."
+    "integration.off": "This integration is turned off in Settings → Integrations.",
+    "world.not_found": "The world '{name}' no longer exists.",
+    "world.exists": "There is already something called '{name}' in the server folder.",
+    "world.name_invalid": "That name can't be used. Try unaccented letters, numbers, hyphens and dots, with no spaces, up to {max} characters. Names of server folders, such as plugins, and names ending in _nether or _the_end won't work either.",
+    "world.not_zip": "That file isn't a .zip, or it's damaged. If it's a .rar or .7z, extract it and compress it again as a .zip.",
+    "world.none_in_zip": "That .zip has no world in it: the level.dat file is missing.",
+    "world.bedrock": "That world is from Minecraft Bedrock, and these servers use Java ones. It has to be converted first, for example with Chunker.",
+    "world.no_space": "Not enough disk space: the world takes {needMB} MB and there are {freeMB} MB left.",
+    "world.failed": "Couldn't complete the operation with '{name}': {error}",
+    "world.stop_first": "Stop the server first: it's using the world."
 }

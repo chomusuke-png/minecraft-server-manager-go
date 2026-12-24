@@ -52,7 +52,7 @@ type Text struct {
 	Modified time.Time `json:"modified"`
 }
 
-func clean(name string) (string, error) {
+func Clean(name string) (string, error) {
 	if name == "" {
 		return ".", nil
 	}
@@ -70,7 +70,7 @@ func clean(name string) (string, error) {
 }
 
 func writable(name string) (string, error) {
-	cleaned, err := clean(name)
+	cleaned, err := Clean(name)
 	if err != nil {
 		return "", err
 	}
@@ -92,7 +92,7 @@ func translate(err error, name string) error {
 }
 
 func List(dir, name string) ([]Entry, error) {
-	cleaned, err := clean(name)
+	cleaned, err := Clean(name)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func List(dir, name string) ([]Entry, error) {
 }
 
 func Open(dir, name string) (*os.File, os.FileInfo, error) {
-	cleaned, err := clean(name)
+	cleaned, err := Clean(name)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -213,7 +213,7 @@ func WriteText(dir, name, content string, modified time.Time) (Text, error) {
 
 func Save(dir, folder, filename string, content io.Reader, overwrite bool) error {
 	// antes de unirlas, porque path.Join arregla las rutas mal escritas
-	parent, err := clean(folder)
+	parent, err := Clean(folder)
 	if err != nil {
 		return err
 	}
@@ -278,6 +278,19 @@ func Remove(dir, name string) error {
 		return translate(err, name)
 	}
 	return translate(root.RemoveAll(cleaned), name)
+}
+
+// Rename insiste un momento: en Windows el antivirus puede tener abierto un
+// archivo recien escrito
+func Rename(from, to string) error {
+	var err error
+	for range 15 {
+		if err = os.Rename(from, to); err == nil || errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return err
 }
 
 func Size(dir string) (int64, error) {

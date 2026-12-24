@@ -12,6 +12,7 @@ import (
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/supervisor"
+	"minecraft-manager/internal/world"
 )
 
 const (
@@ -47,6 +48,7 @@ const (
 	codeIconInvalid            = "icon.invalid"
 	codeAddonBulkFailed        = "addon.bulk_failed"
 	codeTaskNotFound           = "task.not_found"
+	codeWorldStopFirst         = "world.stop_first"
 	codeUpdateRunning          = "update.running"
 	codeUpdateUnavailable      = "update.unavailable"
 	codeUpdateFailed           = "update.failed"
@@ -67,6 +69,7 @@ var webCodes = []string{
 	codePluginStopFirst, codePluginOldVersion,
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
+	world.CodeNotFound, world.CodeExists, world.CodeNameInvalid, world.CodeNotZip, world.CodeNoWorld, world.CodeBedrock, world.CodeNoSpace, world.CodeFailed, codeWorldStopFirst,
 	codeTaskNotFound, schedule.CodeInvalid, codeAppearanceInvalid,
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
 	codeDomainFailed, codeDomainConflict, codeDomainNotReady, codeDomainUpdated, codeDomainUpdateFailed, codeCloudflareMissing,
@@ -117,6 +120,11 @@ var statusFor = map[string]int{
 	backup.CodeNotFound:              http.StatusNotFound,
 	backup.CodeFolderMissing:         http.StatusConflict,
 	backup.CodeFailed:                http.StatusInternalServerError,
+	world.CodeNotFound:               http.StatusNotFound,
+	world.CodeExists:                 http.StatusConflict,
+	world.CodeFailed:                 http.StatusInternalServerError,
+	world.CodeNoSpace:                http.StatusInsufficientStorage,
+	codeWorldStopFirst:               http.StatusConflict,
 	codeNoCrashLog:                   http.StatusNotFound,
 	codePluginSearchFailed:           http.StatusBadGateway,
 	codePlayerNoHead:                 http.StatusNotFound,

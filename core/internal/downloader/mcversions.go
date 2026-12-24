@@ -131,7 +131,7 @@ func unsupportedMCVersionMessage(label, input string, available mcVersions) stri
 // la misma linea: para 1.21.12 son 1.21.11, 1.21.10 y 1.21.9 aunque la 26.1 este
 // mas cerca en la lista
 func closestMCVersions(input string, stable []string, limit int) []string {
-	if !isMCRelease(input) {
+	if !IsMCRelease(input) {
 		return stable[:min(limit, len(stable))]
 	}
 
@@ -149,7 +149,7 @@ func closestMCVersions(input string, stable []string, limit int) []string {
 
 	insertAt := len(candidates)
 	for i, version := range candidates {
-		if compareMCVersions(version, input) < 0 {
+		if CompareMCVersions(version, input) < 0 {
 			insertAt = i
 			break
 		}
@@ -189,13 +189,13 @@ func promptFreeMCVersion(reader *bufio.Reader, current string) (string, error) {
 
 var releasePattern = regexp.MustCompile(`^\d+(\.\d+)+$`)
 
-func isMCRelease(version string) bool {
+func IsMCRelease(version string) bool {
 	return releasePattern.MatchString(version)
 }
 
-// compareMCVersions compara numero por numero, y sirve entre las dos numeraciones
+// CompareMCVersions compara numero por numero, y sirve entre las dos numeraciones
 // porque 26 es mayor que 1
-func compareMCVersions(a, b string) int {
+func CompareMCVersions(a, b string) int {
 	partsA := strings.Split(a, ".")
 	partsB := strings.Split(b, ".")
 	for i := 0; i < max(len(partsA), len(partsB)); i++ {
@@ -216,11 +216,11 @@ func compareMCVersions(a, b string) int {
 func sortedMCReleases(versions []string) []string {
 	var releases []string
 	for _, version := range versions {
-		if isMCRelease(version) && !slices.Contains(releases, version) {
+		if IsMCRelease(version) && !slices.Contains(releases, version) {
 			releases = append(releases, version)
 		}
 	}
-	slices.SortFunc(releases, func(a, b string) int { return compareMCVersions(b, a) })
+	slices.SortFunc(releases, func(a, b string) int { return CompareMCVersions(b, a) })
 	return releases
 }
 
