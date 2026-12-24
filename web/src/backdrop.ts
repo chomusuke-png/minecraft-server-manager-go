@@ -1,10 +1,10 @@
-import { currentThemeId } from './theme'
+import { currentThemeId, findTheme, type Theme } from './theme'
 
 export type Backdrop = 'auto' | 'none' | (string & {})
 
 const backdropKey = 'msm.backdrop'
 
-// los importados no llevan ninguno: su color de fondo lo eligio quien lo hizo
+// los propios traen el suyo, y si no lo traen queda su color de fondo
 const themeBlocks: Record<string, string> = {
   dirt: 'dirt',
   slate: 'deepslate_tiles',
@@ -24,7 +24,40 @@ export function textureURL(block: string): string {
 
 function blockFor(backdrop: Backdrop): string | undefined {
   if (backdrop === 'none') return undefined
-  return backdrop === 'auto' ? themeBlocks[currentThemeId()] : backdrop
+  return backdrop === 'auto' ? blockOf(findTheme(currentThemeId())) : backdrop
+}
+
+export function blockOf(theme: Theme): string | undefined {
+  return theme.block ?? themeBlocks[theme.id]
+}
+
+// el del tema que se esta editando, que todavia no existe. manda sobre el que
+// se haya elegido para todos
+let previewed: Backdrop | null = null
+
+export function previewBlock(block: Backdrop | null) {
+  previewed = block
+  applyBackdrop()
+}
+
+const shadeKey = 'msm.backdropShade'
+export const minShade = 20
+export const maxShade = 90
+const defaultShade = 62
+
+export function shade(): number {
+  const saved = Number(localStorage.getItem(shadeKey) ?? defaultShade)
+  return saved >= minShade && saved <= maxShade ? saved : defaultShade
+}
+
+export function setShade(percent: number) {
+  localStorage.setItem(shadeKey, String(percent))
+  applyShade(percent)
+}
+
+export function applyShade(percent = shade()) {
+  const black = `rgba(0, 0, 0, ${percent / 100})`
+  document.documentElement.style.setProperty('--backdrop-shade', `linear-gradient(${black}, ${black})`)
 }
 
 let latest = 0
@@ -52,7 +85,7 @@ function show(value: string, fadeMs: number) {
 // queda el color liso del tema
 export function applyBackdrop(fadeMs = 0) {
   const turn = ++latest
-  const block = blockFor(currentBackdrop())
+  const block = blockFor(previewed ?? currentBackdrop())
   if (!block) {
     show('', fadeMs)
     return
@@ -74,4 +107,5 @@ export function chooseBackdrop(backdrop: Backdrop) {
   applyBackdrop()
 }
 
+applyShade()
 applyBackdrop()

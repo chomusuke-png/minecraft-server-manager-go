@@ -81,12 +81,24 @@ function fadeTo(id: string) {
   painted = id
 }
 
+let held = false
+
+// mientras se edita un tema, lo que se ve es el que se esta editando
+export function holdTheme(hold: boolean) {
+  held = hold
+  if (!hold) {
+    paintTheme(currentThemeId())
+    applyBackdrop()
+  }
+  schedule()
+}
+
 let timer = 0
 
 function schedule() {
   clearTimeout(timer)
   painted = currentThemeId()
-  if (chosenThemeId() !== randomTheme) return
+  if (held || chosenThemeId() !== randomTheme) return
   const due = (shownTheme()?.at ?? 0) + rotationSeconds() * 1000
   // una hora del equipo cambiada para atras no puede dejarlo esperando de mas
   const wait = Math.min(due - Date.now(), rotationSeconds() * 1000)
@@ -107,7 +119,7 @@ function tick() {
 // que trae el evento: si dos cambian a la vez, quedan las dos con lo ultimo
 window.addEventListener('storage', (event) => {
   const key = event.key as (typeof storageKeys)[keyof typeof storageKeys] | null
-  if (key !== null && !Object.values(storageKeys).includes(key)) return
+  if (held || (key !== null && !Object.values(storageKeys).includes(key))) return
   const id = currentThemeId()
   if (id !== painted) fadeTo(id)
   schedule()

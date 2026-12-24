@@ -41,6 +41,8 @@ export interface Theme {
   id: string
   name?: string
   colors: ThemeColors
+  // su bloque de fondo
+  block?: string
 }
 
 const chat = {
@@ -246,7 +248,7 @@ export const randomTheme = 'random'
 const currentKey = storageKeys.current
 const customKey = 'msm.customThemes'
 const maxCustomThemes = 20
-const maxNameLength = 40
+export const maxNameLength = 40
 export const maxThemeFileBytes = 64 * 1024
 
 // solo colores: asi un tema importado no puede meter otro CSS por una variable
@@ -331,8 +333,12 @@ export function applyTheme(id: string) {
 
 export function paintTheme(id: string) {
   const theme = findTheme(id)
+  paintColors(theme.colors)
+}
+
+export function paintColors(colors: ThemeColors) {
   const root = document.documentElement.style
-  for (const key of themeKeys) root.setProperty(`--${key}`, theme.colors[key])
+  for (const key of themeKeys) root.setProperty(`--${key}`, colors[key])
 }
 
 export type ThemeErrorCode = 'invalidJson' | 'unknownKey' | 'invalidColor' | 'unknownBase' | 'tooMany' | 'tooBig'
@@ -350,7 +356,7 @@ export class ThemeError extends Error {
 
 export function parseTheme(input: unknown): Theme {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new ThemeError('invalidJson')
-  const data = input as { name?: unknown; base?: unknown; colors?: unknown }
+  const data = input as { name?: unknown; base?: unknown; colors?: unknown; block?: unknown }
   const baseId = data.base === undefined ? defaultThemeId : data.base
   const base = builtinThemes.find((theme) => theme.id === baseId)
   if (!base) throw new ThemeError('unknownBase', String(baseId))
@@ -363,7 +369,8 @@ export function parseTheme(input: unknown): Theme {
     result[key as ThemeKey] = value.trim()
   }
   const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim().slice(0, maxNameLength) : undefined
-  return { id: '', name, colors: result }
+  const block = typeof data.block === 'string' && /^[a-z0-9_]+$/.test(data.block) ? data.block : undefined
+  return { id: '', name, colors: result, ...(block ? { block } : {}) }
 }
 
 export function importTheme(text: string, fallbackName: string): Theme {
@@ -374,16 +381,27 @@ export function importTheme(text: string, fallbackName: string): Theme {
   } catch {
     throw new ThemeError('invalidJson')
   }
-  const existing = customThemes()
-  if (existing.length >= maxCustomThemes) throw new ThemeError('tooMany')
   const theme = parseTheme(parsed)
+  return saveTheme({ ...theme, id: undefined, name: theme.name ?? fallbackName })
+}
+
+// sin id crea uno nuevo
+export function saveTheme({ id, name, colors, block }: { id?: string; name: string; colors: ThemeColors; block?: string }): Theme {
+  const existing = customThemes()
+  const replaced = existing.find((theme) => theme.id === id)
+  if (!replaced && existing.length >= maxCustomThemes) throw new ThemeError('tooMany')
   const saved: Theme = {
-    ...theme,
-    id: `custom:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-    name: theme.name ?? fallbackName.slice(0, maxNameLength),
+    id: replaced?.id ?? `custom:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    name: name.slice(0, maxNameLength),
+    colors,
+    ...(block ? { block } : {}),
   }
-  localStorage.setItem(customKey, JSON.stringify([...existing, saved]))
+  localStorage.setItem(customKey, JSON.stringify(replaced ? existing.map((theme) => (theme === replaced ? saved : theme)) : [...existing, saved]))
   return saved
+}
+
+export function isCustom(id: string): boolean {
+  return id.startsWith('custom:')
 }
 
 export function deleteTheme(id: string) {
@@ -391,7 +409,7 @@ export function deleteTheme(id: string) {
 }
 
 export function exportTheme(theme: Theme, name: string): string {
-  return JSON.stringify({ name, colors: theme.colors }, null, 2) + '\n'
+  return JSON.stringify({ name, block: theme.block, colors: theme.colors }, null, 2) + '\n'
 }
 
 // declararlas como colores deja pasar de una a otra con una transicion. un

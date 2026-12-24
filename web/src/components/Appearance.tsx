@@ -9,6 +9,7 @@ import {
   favoriteThemes,
   findTheme,
   importTheme,
+  isCustom,
   maxThemeFileBytes,
   randomTheme,
   type Theme,
@@ -17,6 +18,7 @@ import {
 } from '../theme'
 import { chooseTheme, maxSeconds, minSeconds, rotationPool, rotationSeconds, setRotationSeconds, themeChanged } from '../rotation'
 import { BackdropPicker } from './BackdropPicker'
+import { openThemeEditor } from '../themeEditorEvent'
 import { PixelIcon } from './PixelIcon'
 import { LanguageSwitch } from './ui'
 
@@ -34,7 +36,7 @@ export function AppearanceSettings() {
   const themeName = (theme: Theme) => theme.name ?? t(`theme.${theme.id}`)
   const selected = findTheme(current)
   const rotating = chosen === randomTheme
-  const isCustom = !rotating && selected.id.startsWith('custom:')
+  const own = !rotating && isCustom(selected.id)
 
   useEffect(() => {
     const refresh = () => {
@@ -129,7 +131,7 @@ export function AppearanceSettings() {
                       ))}
                     </span>
                     <span className="shadow">{themeName(theme)}</span>
-                    {theme.id.startsWith('custom:') && <span className="muted small">{t('appearance.custom')}</span>}
+                    {isCustom(theme.id) && <span className="muted small">{t('appearance.custom')}</span>}
                   </button>
                   <button
                     type="button"
@@ -161,16 +163,24 @@ export function AppearanceSettings() {
           </div>
         )}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <button type="button" className="btn btn-green" onClick={() => openThemeEditor()}>
+            {t('themeEditor.create')}
+          </button>
           <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
             {t('appearance.import')}
           </button>
           <button type="button" className="btn" onClick={exportSelected}>
             {t('appearance.export')}
           </button>
-          {isCustom && (
-            <button type="button" className="btn btn-red" onClick={removeSelected}>
-              {t('appearance.delete')}
-            </button>
+          {own && (
+            <>
+              <button type="button" className="btn" onClick={() => openThemeEditor(selected.id)}>
+                {t('themeEditor.edit')}
+              </button>
+              <button type="button" className="btn btn-red" onClick={removeSelected}>
+                {t('appearance.delete')}
+              </button>
+            </>
           )}
           <input
             ref={fileInput}

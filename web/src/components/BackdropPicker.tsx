@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type Backdrop, chooseBackdrop, currentBackdrop, textureURL } from '../backdrop'
+import { type Backdrop, chooseBackdrop, currentBackdrop, setShade, shade, textureURL } from '../backdrop'
+import { themeChanged } from '../rotation'
 import { useSession } from '../session'
+import { ShadeSlider } from './ShadeSlider'
 import { ErrorAlert } from './ui'
 import { useTextures } from './useTextures'
 
@@ -12,6 +14,17 @@ export function BackdropPicker() {
   const { admin } = useSession()
   const { textures, error, failure, running, percent, download } = useTextures()
   const [current, setCurrent] = useState<Backdrop>(currentBackdrop)
+  const [darkness, setDarkness] = useState(shade)
+
+  // el editor de temas tambien la cambia
+  useEffect(() => {
+    const refresh = () => {
+      setDarkness(shade())
+      setCurrent(currentBackdrop())
+    }
+    window.addEventListener(themeChanged, refresh)
+    return () => window.removeEventListener(themeChanged, refresh)
+  }, [])
 
   function choose(backdrop: Backdrop) {
     chooseBackdrop(backdrop)
@@ -61,6 +74,16 @@ export function BackdropPicker() {
             </button>
           ))}
         </div>
+      )}
+      {textures?.installed && current !== 'none' && (
+        <ShadeSlider
+          id="backdrop-shade"
+          value={darkness}
+          onChange={(value) => {
+            setDarkness(value)
+            setShade(value)
+          }}
+        />
       )}
     </div>
   )

@@ -6,6 +6,7 @@ import { api, setUnauthorizedHandler } from './api'
 import { MobileMenu } from './components/MobileMenu'
 import { Notices } from './components/Notices'
 import { PixelIcon } from './components/PixelIcon'
+import { ThemeEditor } from './components/ThemeEditor'
 import { ErrorAlert } from './components/ui'
 import { useUpdate } from './components/useUpdate'
 import { MenuContext } from './menu'
@@ -17,6 +18,7 @@ import { SetupWizard } from './pages/SetupWizard'
 import { UsersPage } from './pages/Users'
 import { SessionContext, useSession } from './session'
 import { visibleSections } from './settingsSections'
+import { themeEditorAsked } from './themeEditorEvent'
 
 type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'temporary'; me: Me } | { kind: 'ready'; me: Me } | { kind: 'error'; error: unknown }
 
@@ -102,6 +104,15 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const slots = useMemo(() => ({ sections: menuSections, title: menuTitle, close: closeMenu }), [menuSections, menuTitle, closeMenu])
   const { pathname } = useLocation()
+  const [editor, setEditor] = useState<{ id?: string } | null>(null)
+  const closeEditor = useCallback(() => setEditor(null), [])
+
+  useEffect(() => {
+    const open = (event: Event) => setEditor({ id: (event as CustomEvent<string | undefined>).detail ?? undefined })
+    window.addEventListener(themeEditorAsked, open)
+    return () => window.removeEventListener(themeEditorAsked, open)
+  }, [])
+
   // las instancias y el asistente cuelgan de Servidores, aunque su ruta no
   const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
   const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
@@ -142,7 +153,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   )
 
   return (
-    <div className="shell">
+    <div className="shell" data-editing={editor !== null}>
       <nav className="sidebar" aria-label={t('nav.main')}>
         <div className="brand">
           <img src="/icon.png" alt="" width="40" height="40" />
@@ -204,6 +215,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         onTitle={setMenuTitle}
         account={account}
       />
+      {editor && <ThemeEditor key={editor.id} editing={editor.id} onClose={closeEditor} />}
       <Notices update={update} updateAsked={updateAsked} onUpdateAnswered={() => setUpdateAsked(false)} />
     </div>
   )
