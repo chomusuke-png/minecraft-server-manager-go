@@ -326,7 +326,7 @@ export function SetupWizard() {
 
             {step === 'server' && <ServerFields state={server} />}
 
-            {step === 'world' && (world ? <WorldFields form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} /> : <p className="muted">{t('common.loading')}</p>)}
+            {step === 'world' && (world ? <WorldFields instance={instance?.name} form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} /> : <p className="muted">{t('common.loading')}</p>)}
 
             {step === 'domain' && world && <DomainStep domain={domain} port={world.port} onChange={setDomain} />}
 

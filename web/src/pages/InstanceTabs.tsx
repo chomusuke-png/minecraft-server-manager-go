@@ -6,6 +6,7 @@ import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
 import { PluginSearch } from '../components/PluginSearch'
 import { PluginVersions } from '../components/PluginVersions'
+import { PortField } from '../components/PortField'
 import { ErrorAlert } from '../components/ui'
 import { useFileDrop } from '../components/useFileDrop'
 import { integrationWindows } from '../integrations'
@@ -306,6 +307,7 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
   const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
+  const loadPort = useCallback((port?: number) => api.port(instance.name, port), [instance.name])
 
   useEffect(() => {
     if (!instance.propertiesReady) return
@@ -363,6 +365,10 @@ export function PropertiesTab({ instance }: { instance: Instance }) {
           {label}
         </label>
       )
+    }
+    // consultar puertos pide el permiso de cambiarlo en Ajustes
+    if (entry.key === 'server-port' && can(instance, 'instance.settings')) {
+      return <PortField key={entry.key} id={id} label={label} labelStyle={{ color }} value={value} load={loadPort} onChange={(port) => change(entry.key, entry.value, port)} />
     }
     const options = choices[entry.key]
     return (

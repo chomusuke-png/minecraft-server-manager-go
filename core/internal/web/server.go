@@ -120,6 +120,7 @@ func (s *Server) routes() {
 	handle("GET /api/catalog/world-types", member, s.handleWorldTypes)
 	handle("GET /api/catalog/domain", admin, s.handleNewDomainRecords)
 	handle("POST /api/catalog/domain/check", admin, s.handleCheckNewDomain)
+	handle("GET /api/catalog/port", admin, s.handlePort)
 	handle("GET /api/catalog/properties-defaults", admin, s.handleNewPropertiesDefaults)
 
 	handle("GET /api/instances", member, s.handleListInstances)
@@ -132,6 +133,7 @@ func (s *Server) routes() {
 	handle("PATCH /api/instances/{name}/settings", on(permView), s.handleUpdateSettings)
 	handle("POST /api/instances/{name}/install", on(permInstall), s.handleInstall)
 	handle("POST /api/instances/{name}/java/repair", on(permInstall), s.handleRepairJava)
+	handle("GET /api/instances/{name}/port", on(permSettings), s.handlePort)
 	handle("GET /api/instances/{name}/properties/defaults", on(permProperties), s.handlePropertiesDefaults)
 	handle("POST /api/instances/{name}/properties", on(permProperties), s.handleWriteProperties)
 	handle("POST /api/instances/{name}/eula", on(permInstall), s.handleAcceptEULA)

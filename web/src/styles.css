@@ -114,6 +114,11 @@ select.field { appearance: auto; }
 .form[hidden] { display: none; }
 .form-row { display: flex; flex-direction: column; gap: 6px; }
 .form-row > label { color: var(--muted); }
+.port-field { display: flex; gap: 8px; }
+.port-field > .field { flex: 1; min-width: 0; }
+.port-field > .btn { flex: none; }
+.port-help { display: flex; flex-direction: column; }
+.port-warning { color: var(--gold); }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .check input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }

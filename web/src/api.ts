@@ -230,6 +230,14 @@ export interface DomainRecord {
   port?: number
 }
 
+export interface PortUse {
+  port: number
+  // quien lo usa. no viene si esta libre
+  usedBy?: 'instance' | 'program'
+  // que instancia, si se la puede ver
+  instance?: string
+}
+
 export interface DomainRecords {
   port: number
   records: DomainRecord[]
@@ -566,7 +574,10 @@ export const api = {
   instance: (name: string) => request<Instance>('GET', `/api/instances/${encode(name)}`),
   createInstance: (name: string, ramGB: number, tunnel: string, domain = '') =>
     request<Instance>('POST', '/api/instances', { name, ramGB, tunnel, domain }),
+  // si un puerto esta libre o, sin decir cual, uno libre al azar
+  port: (name: string, port?: number) => request<PortUse>('GET', `/api/instances/${encode(name)}/port${port ? `?port=${port}` : ''}`),
   // los de una instancia que todavia no existe
+  newPort: (port?: number) => request<PortUse>('GET', `/api/catalog/port${port ? `?port=${port}` : ''}`),
   newDomainRecords: (domain: string, port: number) => request<DomainRecords>('GET', `/api/catalog/domain?domain=${encode(domain)}&port=${port}`),
   checkNewDomain: (domain: string, port: number) => request<DomainCheck>('POST', `/api/catalog/domain/check?domain=${encode(domain)}&port=${port}`),
   deleteInstance: (name: string, confirm: string) =>

@@ -41,6 +41,7 @@ type operations struct {
 	playerName        func(id string) (string, error)
 	gameNames         func(language string) map[string]string
 	backups           func(store backup.Store) backups
+	portBusy          func(port int) bool
 }
 
 func defaultOperations() operations {
@@ -62,6 +63,7 @@ func defaultOperations() operations {
 		playerName:        accounts.Name,
 		gameNames:         new(downloader.GameNames).In,
 		backups:           func(store backup.Store) backups { return store },
+		portBusy:          portBusy,
 	}
 }
 

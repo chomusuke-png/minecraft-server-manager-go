@@ -164,6 +164,7 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		downloadPlayit:    func(path string) error { return os.WriteFile(path, []byte("playit"), 0755) },
 		downloadNgrok:     func(string) error { return errors.New("sin internet") },
 		installBackupTool: func(string) error { return nil },
+		portBusy:          func(int) bool { return false },
 		playerHead: func(_, name string) ([]byte, error) {
 			if name != "Steve" {
 				return nil, skins.ErrNoHead

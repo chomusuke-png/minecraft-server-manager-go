@@ -1,17 +1,23 @@
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PropertiesForm } from '../api'
+import { api, type PropertiesForm } from '../api'
+import { PortField } from './PortField'
 
 // WorldFields son los valores con que se genera el server.properties inicial
 export function WorldFields({
+  instance,
   form,
   worldTypes,
   onChange,
 }: {
+  // si ya se creo
+  instance?: string
   form: PropertiesForm
   worldTypes: string[]
   onChange: (patch: Partial<PropertiesForm>) => void
 }) {
   const { t } = useTranslation()
+  const loadPort = useCallback((port?: number) => (instance ? api.port(instance, port) : api.newPort(port)), [instance])
   const difficultyValue = form.hardcore ? 'hardcore' : form.difficulty
 
   return (
@@ -59,10 +65,7 @@ export function WorldFields({
             onChange={(e) => onChange({ maxPlayers: Number(e.target.value) })}
           />
         </div>
-        <div className="form-row">
-          <label htmlFor="port">{t('properties.port')}</label>
-          <input id="port" type="number" min={1} max={65535} className="field" value={form.port} onChange={(e) => onChange({ port: Number(e.target.value) })} />
-        </div>
+        <PortField id="port" label={t('properties.port')} value={String(form.port)} load={loadPort} onChange={(port) => onChange({ port: Number(port) })} />
         <div className="form-row">
           <label htmlFor="seed">{t('properties.seed')}</label>
           <input

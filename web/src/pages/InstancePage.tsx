@@ -14,6 +14,7 @@ import { DomainPanel } from '../components/DomainPanel'
 import { IntegrationShortcut } from '../components/IntegrationShortcut'
 import { JobBanner } from '../components/JobBanner'
 import { PixelIcon } from '../components/PixelIcon'
+import { PortField } from '../components/PortField'
 import { ServerFields } from '../components/ServerFields'
 import { ServerBanner } from '../components/ServerBanner'
 import { ServerIcon } from '../components/ServerIcon'
@@ -555,6 +556,7 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
   const [tunnel, setTunnel] = useState<string>(instance.tunnel)
   const [domain, setDomain] = useState(instance.domain ?? '')
   const [port, setPort] = useState(instance.port ?? 25565)
+  const loadPort = useCallback((wanted?: number) => api.port(instance.name, wanted), [instance.name])
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
   const locked = isActive(instance.status.state) || instance.job?.state === 'running'
@@ -638,22 +640,7 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
             </div>
           )}
           {general && instance.propertiesReady && (
-            <div className="form-row">
-              <label htmlFor="settings-port">{t('settings.port')}</label>
-              <input
-                id="settings-port"
-                type="number"
-                min={1}
-                max={65535}
-                className="field"
-                value={port}
-                onChange={(e) => setPort(Number(e.target.value))}
-                aria-describedby="settings-port-hint"
-              />
-              <span id="settings-port-hint" className="muted small">
-                {t('settings.portHint')}
-              </span>
-            </div>
+            <PortField id="settings-port" label={t('settings.port')} value={String(port)} hint={t('settings.portHint')} load={loadPort} onChange={(value) => setPort(Number(value))} />
           )}
         </fieldset>
         <div>
