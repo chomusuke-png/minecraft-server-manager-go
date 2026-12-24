@@ -30,7 +30,8 @@ function check(name, dir, prefix) {
     const own = ids.some((id) => key.startsWith(`${id}.`))
     if (prefix ? !key.startsWith(prefix) : own) problems.push(`${name}: "${key}" va en otra carpeta`)
   }
-  for (const id of prefix ? ['title', 'about'] : []) {
+  // lo que comparten varias, como voice, no es una integracion
+  for (const id of prefix && existsSync(join(dir, '..', 'index.ts')) ? ['title', 'about'] : []) {
     if (!(prefix + id in reference)) problems.push(`${name}: falta "${prefix + id}"`)
   }
 

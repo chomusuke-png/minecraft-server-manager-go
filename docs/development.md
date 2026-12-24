@@ -67,6 +67,10 @@ Una pestaña es para lo que se mira seguido o necesita espacio, como el mapa de 
 
 Si la pestaña muestra una página que sirve el plugin, se pide su dirección con `api.openIntegrationTab` y se pone en un `<iframe sandbox="allow-scripts">`. El panel la trae desde `127.0.0.1` y la deja aislada, sin acceso a la sesión: ver `embed.go`.
 
+Si el plugin necesita que entren desde internet por otro puerto, como el del chat de voz, se implementa `integration.Ports` con el número y si es TCP o UDP. Cuando el servidor tiene marcado abrir el puerto en el router, el panel abre también esos. No es para lo que se ve desde el panel: un puerto abierto lo usa cualquiera, sin cuenta.
+
+Lo que comparten varias va en una carpeta aparte de cada lado, como `voice`, que usan Simple Voice Chat y Plasmo Voice. No es una integración: no tiene `index.ts` ni va en las listas.
+
 ## Antes de subir cambios
 
 En `core/`:

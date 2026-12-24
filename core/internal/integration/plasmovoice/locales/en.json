@@ -1,0 +1,7 @@
+{
+    "plasmovoice.invalid": "Something is not valid. Check the port, the address and the distances.",
+    "plasmovoice.never_started": "Start the server once with Plasmo Voice installed so it creates its configuration.",
+    "plasmovoice.config_failed": "The Plasmo Voice configuration could not be used: {error}",
+    "plasmovoice.no_answer": "Plasmo Voice did not answer. Check the console.",
+    "plasmovoice.no_player": "{player} has to be online to be muted."
+}

@@ -69,11 +69,11 @@ func connect(t *testing.T, router *fakeRouter) *gateway {
 
 func TestOpenAndClose(t *testing.T) {
 	router := &fakeRouter{external: "200.1.2.3"}
-	mapping, err := connect(t, router).open(25570)
+	mapping, err := connect(t, router).open(25570, "UDP")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"<NewExternalPort>25570<", "<NewInternalPort>25570<", "<NewInternalClient>192.168.1.10<", "<NewLeaseDuration>3600<"} {
+	for _, part := range []string{"<NewExternalPort>25570<", "<NewProtocol>UDP<", "<NewInternalPort>25570<", "<NewInternalClient>192.168.1.10<", "<NewLeaseDuration>3600<"} {
 		if !strings.Contains(router.lastAdd, part) {
 			t.Errorf("falta %s en %s", part, router.lastAdd)
 		}
@@ -89,7 +89,7 @@ func TestOpenAndClose(t *testing.T) {
 
 func TestOldRouterOnlyAllowsPermanent(t *testing.T) {
 	router := &fakeRouter{external: "100.70.1.2", permanentOnly: true}
-	mapping, err := connect(t, router).open(25565)
+	mapping, err := connect(t, router).open(25565, "TCP")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestOldRouterOnlyAllowsPermanent(t *testing.T) {
 }
 
 func TestPortTakenByAnotherMachine(t *testing.T) {
-	if _, err := connect(t, &fakeRouter{refuse: takenByOther}).open(25565); err == nil || !strings.Contains(err.Error(), "25565") {
+	if _, err := connect(t, &fakeRouter{refuse: takenByOther}).open(25565, "TCP"); err == nil || !strings.Contains(err.Error(), "25565") {
 		t.Errorf("got %v", err)
 	}
 }

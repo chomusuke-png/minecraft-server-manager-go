@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"os"
+	"slices"
 
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
@@ -23,7 +24,7 @@ type tunnelOps struct {
 	exists        func(path string) bool
 	acquirePlayit func() error
 	releasePlayit func()
-	openPort      func(port int) (shared bool, stop func(), err error)
+	openPort      func(port int, protocol string) (shared bool, stop func(), err error)
 	startNgrok    func(dir string, port int) (address string, stop func(), err error)
 }
 
@@ -35,8 +36,8 @@ func defaultTunnels(s *Supervisor) tunnelOps {
 		},
 		acquirePlayit: func() error { return playit.Acquire(s.store.Get()) },
 		releasePlayit: playit.Release,
-		openPort: func(port int) (bool, func(), error) {
-			mapping, err := upnp.Open(port)
+		openPort: func(port int, protocol string) (bool, func(), error) {
+			mapping, err := upnp.Open(port, protocol)
 			if err != nil {
 				return false, nil, err
 			}
@@ -126,7 +127,7 @@ func (s *Supervisor) openPort(srv *server, address string) (stop func()) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		shared, stop, err := s.tunnels.openPort(port)
+		shared, stop, err := s.tunnels.openPort(port, TCP)
 		status := TunnelStatus{Provider: instance.DomainTunnel, Address: address, Router: RouterOpen}
 		if err != nil {
 			status.Router = RouterFailed
@@ -134,13 +135,33 @@ func (s *Supervisor) openPort(srv *server, address string) (stop func()) {
 			s.emit(srv.name, CodePortFailed, i18n.Params{"port": port, "error": err})
 			return
 		}
-		closePort = stop
+		closers := []func(){stop}
+		closePort = func() {
+			for _, stop := range closers {
+				stop()
+			}
+		}
 		code := CodePortOpened
 		if shared {
 			status.Router, code = RouterShared, CodePortShared
 		}
 		s.setTunnel(srv, status)
 		s.emit(srv.name, code, i18n.Params{"port": port})
+		if s.ExtraPorts == nil {
+			return
+		}
+		for _, extra := range s.ExtraPorts(srv.dir) {
+			label := extra.String()
+			_, stop, err := s.tunnels.openPort(extra.Number, extra.Protocol)
+			if err != nil {
+				s.emit(srv.name, CodePortFailed, i18n.Params{"port": label, "error": err})
+				continue
+			}
+			closers = append(closers, stop)
+			status.Extra = append(slices.Clone(status.Extra), extra)
+			s.setTunnel(srv, status)
+			s.emit(srv.name, CodePortOpened, i18n.Params{"port": label})
+		}
 	}()
 	return func() {
 		<-done

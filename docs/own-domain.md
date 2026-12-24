@@ -41,7 +41,7 @@ Playit también vende dominios propios en su plan Premium. Esto no lo usa: es un
 
 ## Abrir el puerto solo
 
-Marca **Abrir el puerto en el router al iniciar**. El panel se lo pide al router por UPnP, lo cierra al detener el servidor y avisa si el router no tiene una IP pública. Si el programa se cierra de golpe, casi todos los routers lo cierran solos en una hora.
+Marca **Abrir el puerto en el router al iniciar**. El panel se lo pide al router por UPnP, lo cierra al detener el servidor y avisa si el router no tiene una IP pública. Si el servidor tiene [chat de voz](web-panel.md#chat-de-voz), abre también su puerto UDP. Si el programa se cierra de golpe, casi todos los routers lo cierran solos en una hora.
 
 Muchos routers traen UPnP apagado. Si no responde, el servidor inicia igual y hay que abrir el puerto a mano. El firewall del equipo no lo cambia.
 

@@ -51,6 +51,8 @@ func Run(cfg *config.Config, version string, args []string) error {
 		return fmt.Errorf("no se pudieron cargar las cuentas del panel: %w", err)
 	}
 
+	sup.ExtraPorts = panel.ExtraPorts
+
 	listener, err := net.Listen("tcp", *addr)
 	if err != nil {
 		return err

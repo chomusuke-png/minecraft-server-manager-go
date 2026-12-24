@@ -1,0 +1,11 @@
+{
+  "voicechat.title": "Simple Voice Chat",
+  "voicechat.about": "Proximity voice chat: players hear each other depending on how close they are. Each one needs the mod in their game.",
+  "voicechat.playit": "On playit.gg create a tunnel for Simple Voice Chat, towards port {{port}} on this machine.",
+  "voicechat.distance": "Heard up to (blocks)",
+  "voicechat.distanceHint": "The usual is 48.",
+  "voicechat.whisper": "Whispering (blocks)",
+  "voicechat.whisperHint": "It cannot be more than the previous one.",
+  "voicechat.groups": "Allow groups, to talk regardless of distance",
+  "voicechat.recording": "Allow players to record"
+}

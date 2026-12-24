@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -608,10 +609,11 @@ func TestOpensThePortAndClosesIt(t *testing.T) {
 	}
 	for _, test := range cases {
 		h := newHarness(t)
-		opened, closed := 0, false
-		h.sup.tunnels.openPort = func(port int) (bool, func(), error) {
-			opened = port
-			return test.shared, func() { closed = true }, test.err
+		opened, closed := []string{}, 0
+		h.sup.ExtraPorts = func(string) []Port { return []Port{{24454, UDP}} }
+		h.sup.tunnels.openPort = func(port int, protocol string) (bool, func(), error) {
+			opened = append(opened, fmt.Sprint(protocol, port))
+			return test.shared, func() { closed++ }, test.err
 		}
 		h.ready("mi_server", 25570, "")
 		meta, _ := instance.LoadMeta(instance.Dir("mi_server"))
@@ -631,8 +633,12 @@ func TestOpensThePortAndClosesIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		waitClosed(t, h.sup.Wait("mi_server"))
-		if opened != 25570 || closed != (test.err == nil) {
-			t.Errorf("%s: opened=%d closed=%v", test.code, opened, closed)
+		want, closes := []string{"TCP25570", "UDP24454"}, 2
+		if test.err != nil {
+			want, closes = want[:1], 0
+		}
+		if !slices.Equal(opened, want) || closed != closes {
+			t.Errorf("%s: opened=%v closed=%v", test.code, opened, closed)
 		}
 	}
 }

@@ -1,0 +1,7 @@
+{
+    "plasmovoice.invalid": "Hay un dato que no sirve. Revisa el puerto, la dirección y las distancias.",
+    "plasmovoice.never_started": "Inicia el servidor una vez con Plasmo Voice instalado para que cree su configuración.",
+    "plasmovoice.config_failed": "No se pudo usar la configuración de Plasmo Voice: {error}",
+    "plasmovoice.no_answer": "Plasmo Voice no respondió. Revisa la consola.",
+    "plasmovoice.no_player": "{player} tiene que estar conectado para silenciarlo."
+}

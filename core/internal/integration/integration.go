@@ -35,6 +35,13 @@ func Available(item Integration, instanceDir string) bool {
 	return ok && found.BuiltIn(instanceDir)
 }
 
+// la que necesita que entren desde internet por mas puertos que el de Minecraft.
+// si solo hace falta verla desde el panel, como un mapa, es mejor una Page: un
+// puerto abierto lo usa cualquiera, sin cuenta
+type Ports interface {
+	Ports(instanceDir string) []supervisor.Port
+}
+
 // la ve quien puede ver los jugadores, aunque no pueda mandar comandos
 type Page interface {
 	// lo pide cualquiera que la mire, cada pocos segundos: no puede cambiar nada

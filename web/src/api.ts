@@ -75,7 +75,7 @@ export interface Status {
   started_at?: string
   restarts: number
   port?: number
-  tunnel: { provider: string; address?: string; router?: 'open' | 'failed' | 'shared' }
+  tunnel: { provider: string; address?: string; router?: 'open' | 'failed' | 'shared'; extra?: { number: number; protocol: 'TCP' | 'UDP' }[] }
   players: string[]
   max_players?: number
   memory_bytes?: number

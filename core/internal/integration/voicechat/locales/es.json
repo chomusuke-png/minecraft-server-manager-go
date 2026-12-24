@@ -1,0 +1,5 @@
+{
+    "voicechat.invalid": "Hay un dato que no sirve. Revisa el puerto, la dirección y las distancias.",
+    "voicechat.never_started": "Inicia el servidor una vez con Simple Voice Chat instalado para que cree su configuración.",
+    "voicechat.config_failed": "No se pudo usar la configuración de Simple Voice Chat: {error}"
+}

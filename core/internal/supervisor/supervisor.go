@@ -64,11 +64,25 @@ type Notice struct {
 	Line     *Line
 }
 
+const (
+	TCP = "TCP"
+	UDP = "UDP"
+)
+
+type Port struct {
+	Number   int    `json:"number"`
+	Protocol string `json:"protocol"`
+}
+
+func (p Port) String() string { return strconv.Itoa(p.Number) + " (" + p.Protocol + ")" }
+
 type TunnelStatus struct {
 	Provider string `json:"provider"`
 	Address  string `json:"address,omitempty"`
 	// como quedo el puerto en el router, solo si se pidio abrirlo
 	Router RouterState `json:"router,omitempty"`
+	// los que abrio ademas del de Minecraft
+	Extra []Port `json:"extra,omitempty"`
 }
 
 type RouterState string
@@ -122,12 +136,14 @@ type Supervisor struct {
 	playitMu    sync.Mutex
 	playitUsers int
 
-	command      func(dir, javaPath string, args []string) *exec.Cmd
-	readStats    func(pid int) (procstats.Sample, error)
-	statsEvery   time.Duration
-	prepare      func(s *Supervisor, name, dir string, meta *instance.InstanceMeta)
-	detectMajor  func(javaPath string) (int, error)
-	tunnels      tunnelOps
+	command     func(dir, javaPath string, args []string) *exec.Cmd
+	readStats   func(pid int) (procstats.Sample, error)
+	statsEvery  time.Duration
+	prepare     func(s *Supervisor, name, dir string, meta *instance.InstanceMeta)
+	detectMajor func(javaPath string) (int, error)
+	tunnels     tunnelOps
+	// los que usan los complementos ademas del de Minecraft
+	ExtraPorts   func(dir string) []Port
 	restartDelay time.Duration
 	stopTimeout  time.Duration
 	// si se cae maxCrashes veces dentro de crashWindow se deja de reiniciar,

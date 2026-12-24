@@ -12,7 +12,10 @@ import (
 	"minecraft-manager/internal/integration/bluemap"
 	"minecraft-manager/internal/integration/chunky"
 	"minecraft-manager/internal/integration/luckperms"
+	"minecraft-manager/internal/integration/plasmovoice"
 	"minecraft-manager/internal/integration/spark"
+	"minecraft-manager/internal/integration/voicechat"
+	"minecraft-manager/internal/supervisor"
 )
 
 const (
@@ -22,7 +25,7 @@ const (
 )
 
 func newIntegrations() []integration.Integration {
-	return []integration.Integration{chunky.New(), luckperms.New(), spark.New(), bluemap.New()}
+	return []integration.Integration{chunky.New(), luckperms.New(), spark.New(), bluemap.New(), voicechat.New(), plasmovoice.New()}
 }
 
 var integrationErrors = func() map[string]int {
@@ -35,6 +38,18 @@ var integrationErrors = func() map[string]int {
 
 func (s *Server) integrationOn(id string) bool {
 	return !slices.Contains(s.store.Get().DisabledIntegrations, id)
+}
+
+// ExtraPorts son los que piden las integraciones, para abrirlos en el router con
+// el de Minecraft
+func (s *Server) ExtraPorts(instanceDir string) []supervisor.Port {
+	ports := []supervisor.Port{}
+	for _, item := range s.activeIntegrations() {
+		if found, ok := item.(integration.Ports); ok && integration.Available(item, instanceDir) {
+			ports = append(ports, found.Ports(instanceDir)...)
+		}
+	}
+	return ports
 }
 
 func (s *Server) activeIntegrations() []integration.Integration {

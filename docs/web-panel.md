@@ -62,7 +62,7 @@ En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en
 
 ### Integraciones con plugins
 
-El panel trae ventanas para manejar Chunky, LuckPerms, spark y BlueMap en los servidores que los tengan. Vienen activadas, y un administrador puede desactivar las que no use en Ajustes → Integraciones. El plugin sigue instalado y funcionando.
+El panel trae ventanas para manejar Chunky, LuckPerms, spark, BlueMap, Simple Voice Chat y Plasmo Voice en los servidores que los tengan. Vienen activadas, y un administrador puede desactivar las que no use en Ajustes → Integraciones. El plugin sigue instalado y funcionando.
 
 ### Chunky
 
@@ -94,6 +94,20 @@ Si un servidor tiene BlueMap, como plugin o como mod, aparece la pestaña **Mapa
 - **Quién lo ve**: al activarlo desde el panel, BlueMap atiende solo en la máquina del panel y el mapa se ve a través de él, también desde afuera. Si ya estaba activado de antes, su página queda abierta en la red, sin cuenta: la ventana lo avisa y tiene un botón para cerrarla.
 
 "Abrir en otra pestaña" usa una dirección con una clave que dura un día, o hasta que cierres sesión: quien la tenga mientras tanto puede ver el mapa.
+
+### Chat de voz
+
+Simple Voice Chat y Plasmo Voice, como plugin o como mod, se abren igual que Chunky. Los jugadores también necesitan el mod en su juego.
+
+La voz no entra por el puerto de Minecraft: usa otro, y por **UDP**. Por eso se puede jugar bien y no escuchar a nadie. La ventana dice si la voz arrancó y qué falta según cómo se entra al servidor:
+
+- **Dominio propio**: hay que abrir también ese puerto UDP. Si el panel [abre el puerto solo](own-domain.md#abrir-el-puerto-solo), abre los dos.
+- **Playit**: hace falta un segundo túnel para la voz. Su dirección, con el puerto, va en **Dirección pública**.
+- **ngrok**: no sirve, porque no lleva UDP.
+
+Cada servidor necesita un puerto de voz distinto: si dos usan el mismo, la ventana lo avisa y propone uno libre.
+
+También se cambian las distancias y si se expulsa a quien no tenga el mod. En Simple Voice Chat, además, los grupos y las grabaciones, y los cambios se aplican al reiniciar. En Plasmo Voice se aplican al guardar, y con el servidor encendido se puede silenciar a los conectados.
 
 ## Tareas programadas
 
@@ -131,7 +145,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Iniciar, Detener, Reiniciar | Van por separado. |
 | Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, el mapa de [BlueMap](#bluemap), CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
-| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky), [LuckPerms](#luckperms), [spark](#spark) y [BlueMap](#bluemap). |
+| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky), [LuckPerms](#luckperms), [spark](#spark), [BlueMap](#bluemap) y el [chat de voz](#chat-de-voz). |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |

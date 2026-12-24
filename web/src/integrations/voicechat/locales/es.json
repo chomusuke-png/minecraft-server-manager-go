@@ -1,0 +1,11 @@
+{
+  "voicechat.title": "Simple Voice Chat",
+  "voicechat.about": "Chat de voz por cercanía: los jugadores se escuchan según qué tan cerca están. Cada uno necesita el mod en su juego.",
+  "voicechat.playit": "En playit.gg crea un túnel para Simple Voice Chat, hacia el puerto {{port}} de este equipo.",
+  "voicechat.distance": "Se escucha hasta (bloques)",
+  "voicechat.distanceHint": "Lo normal es 48.",
+  "voicechat.whisper": "Susurrando (bloques)",
+  "voicechat.whisperHint": "No puede ser más que la anterior.",
+  "voicechat.groups": "Permitir grupos, para hablar sin importar la distancia",
+  "voicechat.recording": "Permitir que los jugadores graben"
+}

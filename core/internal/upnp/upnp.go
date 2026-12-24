@@ -44,10 +44,11 @@ type Mapping struct {
 	// la IP que ve el router no es publica: hay otro router antes de internet
 	Shared bool
 
-	gateway *gateway
-	port    int
-	stop    context.CancelFunc
-	renewed sync.WaitGroup
+	gateway  *gateway
+	port     int
+	protocol string
+	stop     context.CancelFunc
+	renewed  sync.WaitGroup
 }
 
 type gateway struct {
@@ -57,22 +58,23 @@ type gateway struct {
 	http    *http.Client
 }
 
-func Open(port int) (*Mapping, error) {
+// protocol es TCP o UDP
+func Open(port int, protocol string) (*Mapping, error) {
 	found, err := find()
 	if err != nil {
 		return nil, err
 	}
-	return found.open(port)
+	return found.open(port, protocol)
 }
 
-func (g *gateway) open(port int) (*Mapping, error) {
+func (g *gateway) open(port int, protocol string) (*Mapping, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	duration := lease
-	err := g.add(ctx, port, duration)
+	err := g.add(ctx, port, protocol, duration)
 	var refused *soapError
 	if errors.As(err, &refused) && refused.code == onlyPermanent {
 		duration = 0
-		err = g.add(ctx, port, duration)
+		err = g.add(ctx, port, protocol, duration)
 	}
 	if err != nil {
 		cancel()
@@ -82,7 +84,7 @@ func (g *gateway) open(port int) (*Mapping, error) {
 		return nil, err
 	}
 
-	mapping := &Mapping{gateway: g, port: port, stop: cancel}
+	mapping := &Mapping{gateway: g, port: port, protocol: protocol, stop: cancel}
 	if ip, err := g.externalIP(ctx); err == nil {
 		mapping.Shared = !isPublic(ip)
 	}
@@ -95,7 +97,7 @@ func (g *gateway) open(port int) (*Mapping, error) {
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
-					_ = g.add(ctx, port, duration)
+					_ = g.add(ctx, port, protocol, duration)
 				}
 			}
 		})
@@ -109,7 +111,7 @@ func (m *Mapping) Close() {
 	ctx, cancel := context.WithTimeout(context.Background(), closeTime)
 	defer cancel()
 	_, _ = m.gateway.call(ctx, "DeletePortMapping", [][2]string{
-		{"NewRemoteHost", ""}, {"NewExternalPort", strconv.Itoa(m.port)}, {"NewProtocol", "TCP"},
+		{"NewRemoteHost", ""}, {"NewExternalPort", strconv.Itoa(m.port)}, {"NewProtocol", m.protocol},
 	})
 }
 
@@ -120,10 +122,10 @@ func isPublic(ip netip.Addr) bool {
 	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !carrier.Contains(ip)
 }
 
-func (g *gateway) add(ctx context.Context, port int, duration time.Duration) error {
+func (g *gateway) add(ctx context.Context, port int, protocol string, duration time.Duration) error {
 	number := strconv.Itoa(port)
 	_, err := g.call(ctx, "AddPortMapping", [][2]string{
-		{"NewRemoteHost", ""}, {"NewExternalPort", number}, {"NewProtocol", "TCP"},
+		{"NewRemoteHost", ""}, {"NewExternalPort", number}, {"NewProtocol", protocol},
 		{"NewInternalPort", number}, {"NewInternalClient", g.local}, {"NewEnabled", "1"},
 		{"NewPortMappingDescription", "Block Machine"}, {"NewLeaseDuration", strconv.Itoa(int(duration.Seconds()))},
 	})
