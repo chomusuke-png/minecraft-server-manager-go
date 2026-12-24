@@ -94,6 +94,9 @@ func List(instanceDir string) ([]World, error) {
 	return worlds, nil
 }
 
+// Active es el que dice server.properties, exista o no
+func Active(instanceDir string) string { return activeName(instanceDir) }
+
 func IsActive(instanceDir, name string) bool {
 	return sameFolder(instanceDir, name, activeName(instanceDir))
 }

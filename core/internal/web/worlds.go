@@ -10,7 +10,9 @@ import (
 	"minecraft-manager/internal/downloader"
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
+	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/lock"
+	"minecraft-manager/internal/logx"
 	"minecraft-manager/internal/properties"
 	"minecraft-manager/internal/world"
 )
@@ -83,6 +85,18 @@ func (s *Server) changeWorlds(w http.ResponseWriter, r *http.Request, change fun
 	s.respondWorlds(w, r, summary)
 }
 
+// tambien a las desactivadas: el plugin sigue ahi y se pueden volver a activar. el
+// cambio ya esta hecho, asi que si una falla solo se avisa
+func (s *Server) tellIntegrations(summary instance.Summary, tell func(integration.Worlds) error) {
+	for _, item := range s.integrations {
+		if found, ok := item.(integration.Worlds); ok {
+			if err := tell(found); err != nil {
+				logx.Warn("No se pudieron actualizar los datos de %s en %s: %v", item.ID(), summary.Name, err)
+			}
+		}
+	}
+}
+
 func (s *Server) handleCreateWorld(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name      string `json:"name"`
@@ -94,6 +108,7 @@ func (s *Server) handleCreateWorld(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.changeWorlds(w, r, func(summary instance.Summary) error {
+		before := world.Active(summary.Dir)
 		version := ""
 		if summary.Meta != nil {
 			version = summary.Meta.MCVersion
@@ -102,13 +117,22 @@ func (s *Server) handleCreateWorld(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		return world.Create(summary.Dir, body.Name, body.Seed, levelType)
+		if err := world.Create(summary.Dir, body.Name, body.Seed, levelType); err != nil {
+			return err
+		}
+		s.tellIntegrations(summary, func(item integration.Worlds) error { return item.WorldUsed(summary.Dir, before, body.Name) })
+		return nil
 	})
 }
 
 func (s *Server) handleUseWorld(w http.ResponseWriter, r *http.Request) {
 	s.changeWorlds(w, r, func(summary instance.Summary) error {
-		return world.Use(summary.Dir, r.PathValue("world"))
+		before, name := world.Active(summary.Dir), r.PathValue("world")
+		if err := world.Use(summary.Dir, name); err != nil {
+			return err
+		}
+		s.tellIntegrations(summary, func(item integration.Worlds) error { return item.WorldUsed(summary.Dir, before, name) })
+		return nil
 	})
 }
 
@@ -121,13 +145,24 @@ func (s *Server) handleRenameWorld(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.changeWorlds(w, r, func(summary instance.Summary) error {
-		return world.Rename(summary.Dir, r.PathValue("world"), body.Name)
+		name := r.PathValue("world")
+		if err := world.Rename(summary.Dir, name, body.Name); err != nil {
+			return err
+		}
+		s.tellIntegrations(summary, func(item integration.Worlds) error { return item.WorldRenamed(summary.Dir, name, body.Name) })
+		return nil
 	})
 }
 
 func (s *Server) handleDeleteWorld(w http.ResponseWriter, r *http.Request) {
 	s.changeWorlds(w, r, func(summary instance.Summary) error {
-		return world.Delete(summary.Dir, r.PathValue("world"))
+		name := r.PathValue("world")
+		active := world.IsActive(summary.Dir, name)
+		if err := world.Delete(summary.Dir, name); err != nil {
+			return err
+		}
+		s.tellIntegrations(summary, func(item integration.Worlds) error { return item.WorldDeleted(summary.Dir, name, active) })
+		return nil
 	})
 }
 

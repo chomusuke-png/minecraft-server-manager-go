@@ -42,6 +42,14 @@ type Ports interface {
 	Ports(instanceDir string) []supervisor.Port
 }
 
+// la que guarda datos de cada mundo por su nombre. se le avisa con el servidor
+// detenido, cuando el cambio ya esta hecho
+type Worlds interface {
+	WorldUsed(instanceDir, before, now string) error
+	WorldRenamed(instanceDir, before, now string) error
+	WorldDeleted(instanceDir, name string, active bool) error
+}
+
 // la ve quien puede ver los jugadores, aunque no pueda mandar comandos
 type Page interface {
 	// lo pide cualquiera que la mire, cada pocos segundos: no puede cambiar nada

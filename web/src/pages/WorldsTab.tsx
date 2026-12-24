@@ -6,6 +6,8 @@ import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
 import { ErrorAlert, Modal } from '../components/ui'
 import { useFileDrop } from '../components/useFileDrop'
+import { IntegrationWindow } from '../integrations/IntegrationWindow'
+import { useWorldTools } from '../integrations/useWorldTools'
 import { useStream } from '../stream'
 import { clearUploadError, uploadWorld, useWorldUpload } from '../worldUploads'
 
@@ -18,6 +20,9 @@ export function WorldsTab({ instance }: { instance: Instance }) {
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState<World | null>(null)
   const [changing, setChanging] = useState(false)
+  const [tool, setTool] = useState<{ id: string; world: World } | null>(null)
+  const closeTool = useCallback(() => setTool(null), [])
+  const toolsOf = useWorldTools(instance, worlds)
   const input = useRef<HTMLInputElement>(null)
   const upload = useWorldUpload(instance.name)
 
@@ -191,9 +196,29 @@ export function WorldsTab({ instance }: { instance: Instance }) {
                     {t('worlds.newer', { version: world.version, server: instance.mcVersion })}
                   </span>
                 )}
+                {toolsOf(world).map(({ id, notes }) =>
+                  notes.map((note) => (
+                    <span key={id + note.text} className="small world-note">
+                      {note.text}
+                      {note.percent !== undefined && (
+                        <span className="slot bar" aria-hidden="true">
+                          <span style={{ width: `${note.percent}%` }} />
+                        </span>
+                      )}
+                    </span>
+                  )),
+                )}
               </div>
               {world.exists && (
                 <span className="file-actions">
+                  {toolsOf(world)
+                    .filter((found) => found.usable)
+                    .map(({ id }) => (
+                      <button key={id} type="button" className="btn btn-small" onClick={() => setTool({ id, world })} title={t(`${id}.worldAction`, { name: world.name })}>
+                        <PixelIcon name="puzzle" />
+                        {t(`${id}.title`)}
+                      </button>
+                    ))}
                   {!world.active && (
                     <button
                       type="button"
@@ -254,6 +279,7 @@ export function WorldsTab({ instance }: { instance: Instance }) {
         </div>
       </div>
 
+      {tool && <IntegrationWindow id={tool.id} instance={instance} world={tool.world} onClose={closeTool} />}
       {creating && <CreateWorld instance={instance} onCreated={setWorlds} onClose={closeCreate} />}
       {renaming && <RenameWorld instance={instance} world={renaming} onRenamed={setWorlds} onClose={closeRename} />}
     </section>

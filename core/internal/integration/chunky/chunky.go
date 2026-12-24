@@ -81,6 +81,8 @@ type Task struct {
 	Percent float64 `json:"percent"`
 	Left    int64   `json:"left,omitempty"`
 	Rate    float64 `json:"rate,omitempty"`
+	// Unloaded es de un mundo guardado, que el servidor no tiene abierto
+	Unloaded bool `json:"unloaded,omitempty"`
 }
 
 type State struct {
@@ -110,11 +112,17 @@ func (c *Chunky) State(target integration.Target) (any, error) {
 		}
 	}
 	live := map[string]progress{}
+	unloaded := map[string]bool{}
 	if state.Running {
+		state.Worlds = slices.DeleteFunc(state.Worlds, func(name string) bool {
+			unloaded[name] = !loaded(target.Dir, name, status.StartedAt)
+			return unloaded[name]
+		})
 		live, state.Restart = readConsole(target.Servers.Logs(target.Name, 0), names, status.StartedAt)
 	}
 	for _, name := range names {
 		if task, ok := merge(name, saved, live, settings.staleAfter()); ok {
+			task.Unloaded = unloaded[name]
 			state.Tasks = append(state.Tasks, task)
 		}
 	}

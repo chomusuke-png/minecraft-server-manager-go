@@ -1,5 +1,6 @@
 {
   "chunky.title": "Chunky",
+  "chunky.worldAction": "Generar {{name}} por adelantado",
   "chunky.about": "Genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas.",
   "chunky.notRunning": "Inicia el servidor para generar el mundo.",
   "chunky.restart": "Este servidor se duerme cuando está vacío, y Chunky no puede trabajar así. Ya lo desactivó en server.properties: reinicia el servidor una vez.",

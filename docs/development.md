@@ -57,7 +57,7 @@ Las ventanas que manejan un plugin o un mod, como Chunky, van cada una en dos ca
 | Carpeta | Qué lleva |
 |---|---|
 | `core/internal/integration/<id>/` | Lo que habla con el servidor: detectar el plugin, sus datos, sus acciones y sus errores. Implementa `integration.Integration`. |
-| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en la pestaña Jugadores o una pestaña propia en la instancia. |
+| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en la pestaña Jugadores, el estado de cada mundo en Mundos o una pestaña propia en la instancia. |
 
 Cada una tiene además su `locales/es.json` y su `locales/en.json`, con claves que empiezan con el ID. En la web son obligatorias `<id>.title` y `<id>.about`.
 

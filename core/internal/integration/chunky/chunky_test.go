@@ -272,3 +272,53 @@ func TestArclightWorlds(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestSavedWorldsAreNotOffered(t *testing.T) {
+	c, server, target := setup(t)
+	put(t, "", target.Dir, "world", "level.dat")
+	put(t, "", target.Dir, "abierto", "level.dat")
+	put(t, "", target.Dir, "abierto", "session.lock")
+	put(t, "", target.Dir, "guardado", "level.dat")
+	put(t, "", target.Dir, "guardado", "session.lock")
+	before := server.started.Add(-time.Hour)
+	os.Chtimes(filepath.Join(target.Dir, "guardado", "session.lock"), before, before)
+	put(t, "world=guardado\nradius=100\nchunks=5\ncancelled=false\n", target.Dir, "plugins", "Chunky", "tasks", "guardado.properties")
+
+	state := stateOf(t, c, target)
+	if slices.Contains(state.Worlds, "guardado") || !slices.Contains(state.Worlds, "abierto") || !slices.Contains(state.Worlds, "world_nether") {
+		t.Errorf("got %v", state.Worlds)
+	}
+	if len(state.Tasks) != 1 || !state.Tasks[0].Unloaded {
+		t.Errorf("got %+v", state.Tasks)
+	}
+}
+
+func TestTasksFollowTheirWorld(t *testing.T) {
+	dir := t.TempDir()
+	c := New()
+	plugin := func(world string) string { return "world=" + world + "\nchunks=5\n" }
+	for _, name := range []string{"casa", "casa_nether", "casa2"} {
+		put(t, plugin(name), dir, "plugins", "Chunky", "tasks", name+".properties")
+	}
+	put(t, "world=minecraft:overworld\nchunks=1\n", dir, "config", "chunky", "tasks", "minecraft", "overworld.properties")
+	seen := func() string {
+		var names []string
+		for name, task := range savedTasks(dir) {
+			names = append(names, name+strings.Repeat("!", int(task.chunks/9)))
+		}
+		slices.Sort(names)
+		return strings.Join(names, " ")
+	}
+	check := func(err error, want string) {
+		t.Helper()
+		if got := seen(); err != nil || got != want {
+			t.Errorf("got %v %q, want %q", err, got, want)
+		}
+	}
+	check(c.WorldUsed(dir, "casa", "nuevo"), "casa casa2 casa_nether")
+	put(t, "world=minecraft:overworld\nchunks=9\n", dir, "config", "chunky", "tasks", "minecraft", "overworld.properties")
+	check(c.WorldRenamed(dir, "casa", "hogar"), "casa2 hogar hogar_nether minecraft:overworld!")
+	check(c.WorldUsed(dir, "nuevo", "hogar"), "casa2 hogar hogar_nether minecraft:overworld")
+	check(c.WorldDeleted(dir, "nuevo", false), "casa2 hogar hogar_nether minecraft:overworld")
+	check(c.WorldDeleted(dir, "hogar", true), "casa2")
+}

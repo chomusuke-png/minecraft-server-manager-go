@@ -5,27 +5,9 @@ import { duration, formatBytes } from '../../components/helpers'
 import { PixelIcon } from '../../components/PixelIcon'
 import { ErrorAlert, Modal } from '../../components/ui'
 import type { IntegrationWindowProps } from '../types'
-import { worldName } from './worldName'
+import type { ChunkyState, Task } from './types'
+import { isOf, worldName } from './worldName'
 import './style.css'
-
-interface Task {
-  world: string
-  state: 'running' | 'paused' | 'done'
-  shape?: string
-  radius?: number
-  chunks: number
-  percent: number
-  left?: number
-  rate?: number
-}
-
-interface ChunkyState {
-  running: boolean
-  worlds: string[]
-  tasks: Task[]
-  restart: boolean
-  silent: boolean
-}
 
 interface Answer {
   message: string
@@ -40,7 +22,7 @@ const maxCenter = 30000000
 // es la misma cuenta que hace Chunky para avisar si no va a caber
 const bytesPerChunk = 7031
 
-export function ChunkyWindow({ instance, onClose }: IntegrationWindowProps) {
+export function ChunkyWindow({ instance, world: chosen, onClose }: IntegrationWindowProps) {
   const { t } = useTranslation()
   const [state, setState] = useState<ChunkyState | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -87,7 +69,7 @@ export function ChunkyWindow({ instance, onClose }: IntegrationWindowProps) {
     setBusy(false)
   }
 
-  const label = (world: string) => worldName(world, world === state?.worlds[0], t)
+  const label = (world: string) => worldName(world, state?.worlds[0], t)
   const free = (state?.worlds ?? []).filter((world) => !state?.tasks.some((task) => task.world === world && task.state !== 'done'))
 
   return (
@@ -113,7 +95,7 @@ export function ChunkyWindow({ instance, onClose }: IntegrationWindowProps) {
           {state.tasks.length > 0 && (
             <div className="file-list">
               {state.tasks.map((task) => (
-                <TaskRow key={task.world} task={task} label={label(task.world)} disabled={busy || !state.running} onRun={(action) => void run(action, task.world)} />
+                <TaskRow key={task.world} task={task} label={label(task.world)} disabled={busy || !state.running || task.unloaded === true} onRun={(action) => void run(action, task.world)} />
               ))}
             </div>
           )}
@@ -136,7 +118,7 @@ export function ChunkyWindow({ instance, onClose }: IntegrationWindowProps) {
           {started?.late && !started.confirm && <div className="alert alert-warn">{t('chunky.said', { message: started.message })}</div>}
 
           {state.running && free.length > 0 && !started?.confirm && (
-            <StartForm key={free.join('/')} worlds={free} label={label} disabled={busy || waiting} onStart={(world, input) => void run('start', world, input)} />
+            <StartForm key={free.join('/')} worlds={free} initial={chosen && free.find((world) => isOf(world, chosen.name, chosen.active))} label={label} disabled={busy || waiting} onStart={(world, input) => void run('start', world, input)} />
           )}
         </>
       )}
@@ -196,9 +178,9 @@ function TaskRow({ task, label, disabled, onRun }: { task: Task; label: string; 
   )
 }
 
-function StartForm({ worlds, label, disabled, onStart }: { worlds: string[]; label: (world: string) => string; disabled: boolean; onStart: (world: string, input: object) => void }) {
+function StartForm({ worlds, initial, label, disabled, onStart }: { worlds: string[]; initial?: string; label: (world: string) => string; disabled: boolean; onStart: (world: string, input: object) => void }) {
   const { t, i18n } = useTranslation()
-  const [world, setWorld] = useState(worlds[0])
+  const [world, setWorld] = useState(initial ?? worlds[0])
   const [shape, setShape] = useState('circle')
   const [radius, setRadius] = useState('1000')
   const [x, setX] = useState('0')
