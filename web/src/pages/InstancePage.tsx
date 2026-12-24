@@ -406,8 +406,8 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
                   disabled={!active}
                   autoComplete="off"
                 />
-                <button type="submit" className="btn btn-green" disabled={!active || !command.trim()}>
-                  {t('console.send')}
+                <button type="submit" className="btn btn-green btn-icon" aria-label={t('console.send')} title={t('console.send')} disabled={!active || !command.trim()}>
+                  <PixelIcon name="send" />
                 </button>
                 <IntegrationShortcut instance={instance} onOpen={setIntegration} />
               </form>
