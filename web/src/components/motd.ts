@@ -37,24 +37,16 @@ export function encodeMotd(text: string): string {
     .replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
 }
 
-// en el editor los codigos se escriben con &, que esta en el teclado, y los
-// colores libres como &#ff8800. en el archivo van con §, y los libres como los
-// espera Paper: §x§f§f§8§8§0§0. un & suelto que se leeria como codigo va doble
+// en el editor los colores libres van como §#ff8800, para que se puedan leer. en
+// el archivo van como los espera Paper: §x§f§f§8§8§0§0. lo demas es igual
 const hexCode = /§x((?:§[0-9a-f]){6})/gi
 
 export function toEditable(text: string): string {
-  return text
-    .replace(/&(?=[0-9a-fk-or#])/gi, '&&')
-    .replace(hexCode, (_, digits: string) => `&#${digits.replaceAll('§', '').toLowerCase()}`)
-    .replace(/§([0-9a-fk-or])/gi, (_, code: string) => `&${code.toLowerCase()}`)
+  return text.replace(hexCode, (_, digits: string) => `§#${digits.replaceAll('§', '').toLowerCase()}`)
 }
 
 export function fromEditable(text: string): string {
-  return text.replace(/&&(?=[0-9a-fk-or#])|&#([0-9a-f]{6})|&([0-9a-fk-or])/gi, (match, hex?: string, code?: string) => {
-    if (hex) return `§x${[...hex.toLowerCase()].map((digit) => `§${digit}`).join('')}`
-    if (code) return `§${code.toLowerCase()}`
-    return match.charAt(0)
-  })
+  return text.replace(/§#([0-9a-f]{6})/gi, (_, hex: string) => `§x${[...hex.toLowerCase()].map((digit) => `§${digit}`).join('')}`)
 }
 
 export const hasFreeColor = (text: string) => new RegExp(hexCode.source, 'i').test(text)

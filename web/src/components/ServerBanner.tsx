@@ -264,7 +264,7 @@ function MotdEditor({
     if (!node) return
     // va antes de lo seleccionado, y el cursor queda despues para seguir escribiendo
     const { selectionStart: start, selectionEnd: end } = node
-    node.setRangeText(`&${code}`, start, start, 'end')
+    node.setRangeText(`§${code}`, start, start, 'end')
     setText(node.value)
     node.focus()
     const added = code.length + 1
@@ -293,7 +293,7 @@ function MotdEditor({
             type="button"
             className="motd-color"
             style={{ background: value }}
-            title={`${t(`motdColor.${code}`)} (&${code})`}
+            title={`${t(`motdColor.${code}`)} (§${code})`}
             aria-label={t(`motdColor.${code}`)}
             onClick={() => insert(code)}
           />
@@ -309,7 +309,7 @@ function MotdEditor({
       </div>
       <div className="motd-tools" role="group" aria-label={t('banner.styles')}>
         {styles.map(([code, name, style]) => (
-          <button key={code} type="button" className="btn btn-small" style={style} title={`&${code}`} onClick={() => insert(code)}>
+          <button key={code} type="button" className="btn btn-small" style={style} title={`§${code}`} onClick={() => insert(code)}>
             {t(`banner.${name}`)}
           </button>
         ))}
