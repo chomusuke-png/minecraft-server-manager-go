@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type PropertiesForm } from '../api'
 import { PortField } from './PortField'
 
-// WorldFields son los valores con que se genera el server.properties inicial
+// WorldFields son los valores con que se genera el server.properties inicial. el
+// mensaje va aparte, con el icono
 export function WorldFields({
   instance,
   form,
@@ -23,10 +24,6 @@ export function WorldFields({
   return (
     <>
       <div className="grid-2">
-        <div className="form-row">
-          <label htmlFor="motd">{t('properties.motd')}</label>
-          <input id="motd" className="field" value={form.motd} onChange={(e) => onChange({ motd: e.target.value })} />
-        </div>
         <div className="form-row">
           <label htmlFor="difficulty">{t('properties.difficulty')}</label>
           <select

@@ -1,13 +1,15 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Job, type PropertiesForm } from '../api'
 import { DomainGuide } from '../components/DomainPanel'
 import { JobBanner } from '../components/JobBanner'
+import { BannerEditor, type NewIcon } from '../components/ServerBanner'
 import { ServerFields } from '../components/ServerFields'
 import { useServerChoice } from '../components/useServerChoice'
 import { WorldFields } from '../components/WorldFields'
 import { setupDone } from '../components/helpers'
+import { encodeMotd } from '../components/motd'
 import { ErrorAlert } from '../components/ui'
 import { useStream } from '../stream'
 
@@ -55,6 +57,10 @@ export function SetupWizard() {
   const [domain, setDomain] = useState('')
   const server = useServerChoice()
   const [world, setWorld] = useState<PropertiesForm | null>(null)
+  // con el mensaje como se escribe: se codifica al mandarlo
+  const setMotd = useCallback((motd: string) => setWorld((current) => current && { ...current, motd }), [])
+  // el que se eligio aca. null quita el que hubiera, y sin definir se deja como esta
+  const [icon, setIcon] = useState<NewIcon | null | undefined>()
   const [worldTypes, setWorldTypes] = useState<string[]>([])
   const [eula, setEula] = useState(false)
 
@@ -227,10 +233,16 @@ export function SetupWizard() {
         setInstance(current)
         createdHere.current = current.name
       }
+      // antes de instalar: despues la instancia queda ocupada
+      if (icon) current = await api.setIcon(current.name, icon.file)
+      else if (icon === null && current.icon) current = await api.deleteIcon(current.name)
+      setIcon(undefined)
+      setInstance(current)
+      const properties = world ? { ...world, motd: encodeMotd(world.motd) } : undefined
       if (!current.installed) {
         const started = await api.install(current.name, {
           ...server.choice,
-          properties: current.propertiesReady || !world ? undefined : world,
+          properties: current.propertiesReady ? undefined : properties,
           acceptEula: true,
         })
         setJob(started)
@@ -238,7 +250,7 @@ export function SetupWizard() {
         followURL(current.name)
         return
       }
-      if (!current.propertiesReady && world) current = await api.writeProperties(current.name, world)
+      if (!current.propertiesReady && properties) current = await api.writeProperties(current.name, properties)
       if (!current.eulaAccepted) current = await api.acceptEula(current.name)
       setInstance(current)
       setPhase('done')
@@ -326,7 +338,22 @@ export function SetupWizard() {
 
             {step === 'server' && <ServerFields state={server} />}
 
-            {step === 'world' && (world ? <WorldFields instance={instance?.name} form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} /> : <p className="muted">{t('common.loading')}</p>)}
+            {step === 'world' && !world && <p className="muted">{t('common.loading')}</p>}
+            {step === 'world' && world && (
+              <>
+                <div className="slot" role="group" aria-label={t('banner.label')}>
+                  <BannerEditor
+                    name={instance?.name ?? name.trim()}
+                    icon={icon === undefined ? instance?.icon && api.iconURL(instance.name, instance.icon) : icon?.src}
+                    motd={world.motd}
+                    freeColors={(instance?.installed ? instance.loaderType : server.loader) === 'paper'}
+                    onIcon={setIcon}
+                    onMotd={setMotd}
+                  />
+                </div>
+                <WorldFields instance={instance?.name} form={world} worldTypes={worldTypes} onChange={(patch) => setWorld({ ...world, ...patch })} />
+              </>
+            )}
 
             {step === 'domain' && world && <DomainStep domain={domain} port={world.port} onChange={setDomain} />}
 

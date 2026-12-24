@@ -20,7 +20,7 @@ Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y 
 
 La página principal muestra todas las instancias con su estado, y los totales de jugadores conectados, espacio en disco, CPU y RAM. Los de CPU y RAM dicen también a cuánto está la máquina entera, contando los demás programas, y arden desde el 80 %. Desde ahí se inician, detienen y reinician.
 
-**Nueva instancia** es un asistente de cuatro pasos: instancia, servidor, mundo y revisar. Al confirmar instala el servidor, genera `server.properties` y acepta el EULA. Propone un puerto libre, avisa si eliges uno que ya usa otro servidor u otro programa del equipo, y tiene un dado que pone uno libre al azar. También deja poner una semilla. Si cierras la página a la mitad, la instalación sigue, y el asistente retoma desde lo que falte.
+**Nueva instancia** es un asistente de cuatro pasos: instancia, servidor, mundo y revisar. Al confirmar instala el servidor, genera `server.properties` y acepta el EULA. Propone un puerto libre, avisa si eliges uno que ya usa otro servidor u otro programa del equipo, y tiene un dado que pone uno libre al azar. También deja poner una semilla, y el icono y el mensaje con el mismo editor de Ajustes. Si cierras la página a la mitad, la instalación sigue, y el asistente retoma desde lo que falte.
 
 ## Dentro de una instancia
 
