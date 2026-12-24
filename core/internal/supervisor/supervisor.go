@@ -203,6 +203,14 @@ func javaCommand(dir, javaPath string, args []string) *exec.Cmd {
 	return cmd
 }
 
+// consoleArgs hacen que la consola hable en UTF-8. sin ellos Java usa en Windows
+// la codificacion del sistema, y las tildes llegan rotas. hasta Java 18 la
+// propiedad de la salida empezaba con sun
+var consoleArgs = []string{
+	"-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dstdin.encoding=UTF-8",
+	"-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8",
+}
+
 type plan struct {
 	meta     *instance.InstanceMeta
 	javaPath string
@@ -317,7 +325,7 @@ func (s *Supervisor) check(summary instance.Summary, opts StartOptions) (plan, e
 	return plan{
 		meta:     meta,
 		javaPath: javaPath,
-		args:     launch.JavaArgs(cfg.JarName, meta, ramGB),
+		args:     append(slices.Clone(consoleArgs), launch.JavaArgs(cfg.JarName, meta, ramGB)...),
 		ramGB:    ramGB,
 		tunnel:   summary.Tunnel(),
 	}, nil
