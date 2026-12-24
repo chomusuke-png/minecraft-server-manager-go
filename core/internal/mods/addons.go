@@ -176,6 +176,20 @@ func SetEnabled(serverDir string, kind Kind, name string, enabled bool) error {
 	return nil
 }
 
+// EnableNeeded activa las que estaban desactivadas y otra necesita para cargar
+func EnableNeeded(serverDir string, kind Kind, names []string) error {
+	for _, name := range names {
+		_, enabled, err := locate(serverDir, kind, name)
+		if err == nil && !enabled {
+			err = SetEnabled(serverDir, kind, name, true)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Exists dice si ya hay un archivo con ese nombre, activo o no
 func Exists(serverDir string, kind Kind, name string) bool {
 	_, _, err := locate(serverDir, kind, name)

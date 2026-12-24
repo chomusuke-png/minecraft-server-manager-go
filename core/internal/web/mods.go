@@ -345,7 +345,7 @@ type chosenMod struct {
 func (s *Server) installMod(site modsites.Site, request modRequest, report func(JobProgress)) error {
 	dir := request.summary.Dir
 	installed := newInstalledMods(dir)
-	chosen, err := resolveMods(site, request, installed)
+	chosen, needed, err := resolveMods(site, request, installed)
 	if err != nil {
 		return err
 	}
@@ -405,7 +405,12 @@ func (s *Server) installMod(site modsites.Site, request modRequest, report func(
 		jar := item.version.File.Name
 		if i > 0 {
 			// la pagina puede llamarse distinto que el mod
-			if _, already := installed.sharing(item.mod); already || mods.Exists(dir, mods.KindMods, jar) {
+			if other, already := installed.sharing(item.mod); already {
+				needed = append(needed, other.Jar)
+				continue
+			}
+			if mods.Exists(dir, mods.KindMods, jar) {
+				needed = append(needed, jar)
 				continue
 			}
 		}
@@ -416,6 +421,11 @@ func (s *Server) installMod(site modsites.Site, request modRequest, report func(
 			jar = old.Jar
 		}
 		origins[jar] = mods.ModOrigin{Source: request.source, ID: item.project.ID, Version: item.version.ID}
+	}
+	if !found || old.Enabled {
+		if err := mods.EnableNeeded(dir, mods.KindMods, needed); err != nil {
+			return err
+		}
 	}
 	return mods.RememberModOrigins(dir, origins)
 }
@@ -433,24 +443,24 @@ func placeMod(dir, path, jar string, old mods.Mod, replace bool) error {
 }
 
 // resolveMods elige la version del mod y las de todo lo que necesita y no esta
-// instalado. el pedido va primero
-func resolveMods(site modsites.Site, request modRequest, installed installedMods) ([]chosenMod, error) {
+// instalado. el pedido va primero. needed son los .jar de lo que ya estaba
+func resolveMods(site modsites.Site, request modRequest, installed installedMods) (chosen []chosenMod, needed []string, err error) {
 	type wanted struct{ id, parent string }
-	var chosen []chosenMod
 	seen := map[string]bool{request.project: true}
 	for pending := []wanted{{id: request.project}}; len(pending) > 0; pending = pending[1:] {
 		current := pending[0]
 		project, err := site.Project(current.id)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if current.parent != "" {
-			if _, already := installed.find(request.source, project); already {
+			if mod, already := installed.find(request.source, project); already {
+				needed = append(needed, mod.Jar)
 				continue
 			}
 		}
 		if len(chosen) == maxModDownloads {
-			return nil, i18n.NewError(codeModTooMany, nil)
+			return nil, nil, i18n.NewError(codeModTooMany, nil)
 		}
 
 		var version modsites.Version
@@ -461,17 +471,17 @@ func resolveMods(site modsites.Site, request modRequest, installed installedMods
 			version, ok, err = modsites.Latest(site, project.ID, request.target)
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		switch {
 		case ok && version.File.URL != "":
 			chosen = append(chosen, chosenMod{project: project, version: version})
 		case current.parent != "":
-			return nil, i18n.NewError(codeModDependency, i18n.Params{"name": current.parent, "dependency": project.Title, "version": request.target.MCVersion})
+			return nil, nil, i18n.NewError(codeModDependency, i18n.Params{"name": current.parent, "dependency": project.Title, "version": request.target.MCVersion})
 		case ok:
-			return nil, i18n.NewError(codeModExternal, i18n.Params{"name": project.Title})
+			return nil, nil, i18n.NewError(codeModExternal, i18n.Params{"name": project.Title})
 		default:
-			return nil, i18n.NewError(codeModNoVersion, i18n.Params{"name": project.Title, "version": request.target.MCVersion})
+			return nil, nil, i18n.NewError(codeModNoVersion, i18n.Params{"name": project.Title, "version": request.target.MCVersion})
 		}
 		for _, id := range version.Requires {
 			if !seen[id] {
@@ -480,7 +490,7 @@ func resolveMods(site modsites.Site, request modRequest, installed installedMods
 			}
 		}
 	}
-	return chosen, nil
+	return chosen, needed, nil
 }
 
 // modViews suma a cada mod lo que declara y de donde se instalo

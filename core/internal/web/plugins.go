@@ -404,7 +404,7 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 	dir, site := request.summary.Dir, s.pluginSource(request.source)
 	known := readInstalled(dir)
 	installed := known.byName
-	chosen, err := resolvePlugins(site, request, known)
+	chosen, needed, err := resolvePlugins(site, request, known)
 	if err != nil {
 		return err
 	}
@@ -434,6 +434,8 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 	}
 
 	origins := map[string]mods.Origin{}
+	// si estaba desactivado, lo que necesita se deja como esta
+	staysOff := false
 	// primero las dependencias
 	for i := len(chosen) - 1; i >= 0; i-- {
 		name, plugin := filepath.Base(paths[i]), mods.ReadPlugin(paths[i])
@@ -447,7 +449,12 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 		}
 		if i > 0 {
 			// el nombre que declara puede no ser el de su pagina
-			if _, already := installed[strings.ToLower(plugin.Name)]; already || mods.Exists(dir, mods.KindPlugins, name) {
+			if other, already := installed[strings.ToLower(plugin.Name)]; already {
+				needed = append(needed, other.Jar)
+				continue
+			}
+			if mods.Exists(dir, mods.KindPlugins, name) {
+				needed = append(needed, name)
 				continue
 			}
 			if err := savePlugin(dir, paths[i], name); err != nil {
@@ -455,10 +462,17 @@ func (s *Server) installPlugin(request pluginRequest, report func(JobProgress)) 
 			}
 		} else if err := s.placePlugin(request, installed, plugin, paths[i], name); err != nil {
 			return err
+		} else if old, replaced := installed[strings.ToLower(plugin.Name)]; replaced {
+			staysOff = !old.Enabled
 		}
 		origins[plugin.Name] = mods.Origin{
 			Source: request.source, ID: mods.SiteID(chosen[i].project),
 			Version: mods.SiteID(chosen[i].release.id), SHA256: checksum,
+		}
+	}
+	if !staysOff {
+		if err := mods.EnableNeeded(dir, mods.KindPlugins, needed); err != nil {
+			return err
 		}
 	}
 	return mods.RememberOrigins(dir, origins)
@@ -511,8 +525,12 @@ func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgr
 	installed := mods.InstalledPlugins(dir)
 	// no se buscan solas: con solo el nombre se podria bajar otro que se llame
 	// igual
-	missing := slices.DeleteFunc(mods.PluginDepends(path), func(needed string) bool {
-		_, already := installed[strings.ToLower(needed)]
+	var needed []string
+	missing := slices.DeleteFunc(mods.PluginDepends(path), func(name string) bool {
+		found, already := installed[strings.ToLower(name)]
+		if already {
+			needed = append(needed, found.Jar)
+		}
 		return already
 	})
 	if len(missing) > 0 {
@@ -520,6 +538,11 @@ func (s *Server) installSpigotPlugin(request pluginRequest, report func(JobProgr
 	}
 	if err := s.placePlugin(request, installed, plugin, path, file+".jar"); err != nil {
 		return err
+	}
+	if old, replaced := installed[strings.ToLower(plugin.Name)]; !replaced || old.Enabled {
+		if err := mods.EnableNeeded(dir, mods.KindPlugins, needed); err != nil {
+			return err
+		}
 	}
 	return mods.RememberOrigins(dir, map[string]mods.Origin{plugin.Name: {Source: sourceSpigot, ID: mods.SiteID(request.project)}})
 }
@@ -531,27 +554,26 @@ type chosenPlugin struct {
 }
 
 // resolvePlugins elige la version del plugin y las de todo lo que necesita y no
-// esta instalado. el pedido va primero
-func resolvePlugins(site pluginSource, request pluginRequest, installed installedPlugins) ([]chosenPlugin, error) {
+// esta instalado. el pedido va primero. needed son los .jar de lo que ya estaba
+func resolvePlugins(site pluginSource, request pluginRequest, installed installedPlugins) (chosen []chosenPlugin, needed []string, err error) {
 	project, mcVersion := request.project, request.summary.Meta.MCVersion
 	title, err := site.title(project)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	type wanted struct {
 		pluginNeed
 		parent string
 	}
-	var chosen []chosenPlugin
 	seen := map[string]bool{project: true}
 	for pending := []wanted{{pluginNeed: pluginNeed{project, title}}}; len(pending) > 0; pending = pending[1:] {
 		if len(chosen) == maxPluginDownloads {
-			return nil, i18n.Errorf("el plugin pide demasiadas dependencias")
+			return nil, nil, i18n.Errorf("el plugin pide demasiadas dependencias")
 		}
 		current := pending[0]
 		missing := i18n.NewError(codePluginDependency, i18n.Params{"name": current.parent, "dependency": current.name, "version": mcVersion})
 		if current.project == "" {
-			return nil, missing
+			return nil, nil, missing
 		}
 		var release pluginRelease
 		ok := true
@@ -561,23 +583,26 @@ func resolvePlugins(site pluginSource, request pluginRequest, installed installe
 			release, ok, err = site.latest(current.project, mcVersion)
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		switch {
 		case ok && release.file != "":
 			chosen = append(chosen, chosenPlugin{current.project, release})
 		case current.parent != "":
-			return nil, missing
+			return nil, nil, missing
 		case ok:
 			// se baja del sitio de su autor, sin nada con que comprobarlo
-			return nil, i18n.NewError(codePluginExternal, i18n.Params{"name": current.name})
+			return nil, nil, i18n.NewError(codePluginExternal, i18n.Params{"name": current.name})
 		default:
-			return nil, i18n.NewError(codePluginNoVersion, i18n.Params{"name": current.name, "version": mcVersion})
+			return nil, nil, i18n.NewError(codePluginNoVersion, i18n.Params{"name": current.name, "version": mcVersion})
 		}
 
 		for _, need := range release.needs {
-			_, already := installed.find(request.source, need.project, need.name)
-			if already || seen[need.project] {
+			if plugin, already := installed.find(request.source, need.project, need.name); already {
+				needed = append(needed, plugin.Jar)
+				continue
+			}
+			if seen[need.project] {
 				continue
 			}
 			if need.project != "" {
@@ -586,5 +611,5 @@ func resolvePlugins(site pluginSource, request pluginRequest, installed installe
 			pending = append(pending, wanted{need, current.name})
 		}
 	}
-	return chosen, nil
+	return chosen, needed, nil
 }

@@ -207,6 +207,9 @@ func TestAPluginInstalledByHandCountsAsADependency(t *testing.T) {
 	if job := c.installPlugin(1); job["state"] != "succeeded" {
 		t.Errorf("got %v", job)
 	}
+	if !fileExists(filepath.Join(dir, "plugins", "vault-de-spigot.jar")) {
+		t.Error("sin activarlo, Uno no cargaria")
+	}
 }
 
 func TestPluginsThatCannotBeInstalledLeaveNothingBehind(t *testing.T) {

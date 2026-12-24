@@ -249,6 +249,27 @@ func TestInstallingAModBringsWhatItNeeds(t *testing.T) {
 	}
 }
 
+func TestInstallingAModEnablesWhatItNeeds(t *testing.T) {
+	panel, c, dir := setupPlugins(t, "fabric")
+	var facets string
+	fakeModrinthMods(t, panel, &facets, fakeMod{id: "uno", title: "Uno", needs: []string{"dos"}}, fakeMod{id: "dos", title: "Dos"})
+	c.installFrom(modsPath + "modrinth/dos/install")
+	toggle := func(file string) {
+		c.do("PATCH", "/api/instances/mia/addons/mods/"+file, map[string]any{"enabled": false})
+	}
+	toggle("Dos-2+1.jar")
+	if job := c.installFrom(modsPath + "modrinth/uno/install"); job["state"] != "succeeded" || modFiles(dir) != "Dos-2+1.jar Uno-2+1.jar" {
+		t.Errorf("got %v %s", job, modFiles(dir))
+	}
+
+	// a uno desactivado se le cambia la version sin activar nada
+	toggle("Dos-2+1.jar")
+	toggle("Uno-2+1.jar")
+	if job := c.installFrom(modsPath + "modrinth/uno/install?version=unov1"); job["state"] != "succeeded" || modFiles(dir) != "Dos-2+1.jar.disabled Uno-1+1.jar.disabled" {
+		t.Errorf("got %v %s", job, modFiles(dir))
+	}
+}
+
 func TestChoosingAModVersion(t *testing.T) {
 	panel, c, dir := setupPlugins(t, "fabric")
 	var facets string

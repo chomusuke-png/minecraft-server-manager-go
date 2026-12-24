@@ -44,13 +44,13 @@ En Paper y Arclight también hay un buscador de plugins, con una pestaña por si
 |---|---|---|
 | De dónde se baja | Del mismo sitio | De [Spiget](https://spiget.org), una copia de la comunidad, porque SpigotMC no deja que los programas descarguen |
 | Compatibilidad | Solo aparecen los de tu versión de Minecraft | Avisa si el plugin no declara tu versión |
-| Dependencias | Se instalan solas | Te dice cuáles instalar primero |
+| Dependencias | Se instalan solas, y se activan si estaban desactivadas | Te dice cuáles instalar primero |
 | Checksum | Se comprueba | No hay |
 | Versiones | Cualquiera | Solo la última; para las demás da el enlace |
 
 La versión de un plugin ya instalado se cambia con el servidor detenido. Los que solo se descargan desde el sitio de su autor hay que bajarlos de ahí y subirlos.
 
-En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en [Modrinth](https://modrinth.com/mods) y [CurseForge](https://www.curseforge.com/minecraft/search?class=mc-mods). Muestra solo los que declaran tu versión de Minecraft y tu loader (en Quilt también los de Fabric, y en Arclight los del loader sobre el que corre). Cada mod se instala con los que necesita y se comprueba con su checksum.
+En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en [Modrinth](https://modrinth.com/mods) y [CurseForge](https://www.curseforge.com/minecraft/search?class=mc-mods). Muestra solo los que declaran tu versión de Minecraft y tu loader (en Quilt también los de Fabric, y en Arclight los del loader sobre el que corre). Cada mod se instala con los que necesita, activando los que estuvieran desactivados, y se comprueba con su checksum.
 
 - **CurseForge pide una clave de API**: se consigue gratis en [console.curseforge.com](https://console.curseforge.com/), es personal y se pone en Ajustes → CurseForge. Sin ella se busca solo en Modrinth.
 - Algunos autores de CurseForge no dejan que otros programas descarguen sus mods: esos hay que bajarlos de su página y subirlos.
