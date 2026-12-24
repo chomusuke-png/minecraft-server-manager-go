@@ -14,6 +14,7 @@ import { SettingsPage } from './pages/Settings'
 import { SetupWizard } from './pages/SetupWizard'
 import { UsersPage } from './pages/Users'
 import { SessionContext, useSession } from './session'
+import { visibleSections } from './settingsSections'
 
 type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'temporary'; me: Me } | { kind: 'ready'; me: Me } | { kind: 'error'; error: unknown }
 
@@ -97,6 +98,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const { pathname } = useLocation()
   // las instancias y el asistente cuelgan de Servidores, aunque su ruta no
   const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
+  const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
 
   async function logout() {
     await api.logout().catch(() => undefined)
@@ -135,9 +137,19 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                 {t('nav.users')}
               </NavLink>
             )}
-            <NavLink to="/settings" className={({ isActive }) => (isActive ? 'slot active' : '')}>
+            {/* en el celular el menu sigue abierto, para elegir la seccion */}
+            <Link to="/settings/appearance" className={inSettings ? 'slot active' : ''} aria-current={inSettings || undefined} onClick={(e) => e.stopPropagation()}>
               {t('nav.settings')}
-            </NavLink>
+            </Link>
+            {inSettings && (
+              <div className="subnav">
+                {visibleSections(admin).map(({ id, label }) => (
+                  <NavLink key={id} to={`/settings/${id}`} className={({ isActive }) => (isActive ? 'slot active' : '')}>
+                    {t(label)}
+                  </NavLink>
+                ))}
+              </div>
+            )}
           </div>
           <div className="panel" style={{ marginTop: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <span>{username}</span>
@@ -168,7 +180,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           {admin && <Route path="/users" element={<UsersPage />} />}
           <Route path="/instances/:name" element={<InstancePage />} />
           <Route path="/instances/:name/setup" element={<SetupWizard />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:section?" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

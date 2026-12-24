@@ -40,7 +40,7 @@ Al borrar una instancia sus copias se conservan. Para recuperarla, crea otra con
 
 ## Dónde quedan
 
-En `backups/`, al lado del programa, o en la carpeta que elijas en Ajustes. Mejor en otro disco: en el mismo no te salvan si ese disco falla. Al cambiarla, las copias que ya hiciste quedan en la anterior.
+En `backups/`, al lado del programa, o en la carpeta que elijas en Ajustes → Programa. Mejor en otro disco: en el mismo no te salvan si ese disco falla. Al cambiarla, las copias que ya hiciste quedan en la anterior.
 
 No van cifradas ni tienen clave. También se pueden abrir con restic sin el panel:
 

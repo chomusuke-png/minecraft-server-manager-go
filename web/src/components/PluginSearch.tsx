@@ -158,7 +158,7 @@ export function PluginSearch({
       {kind === 'mods' && <p className="muted small" style={{ margin: 0 }}>{t('mods.hint')}</p>}
       {keyProblem && (
         <div className="alert alert-info">
-          {t(`mods.curseforge.${keyProblem}`)} {admin ? <Link to="/settings#curseforge">{t('mods.curseforge.settings')}</Link> : t('mods.curseforge.askAdmin')}
+          {t(`mods.curseforge.${keyProblem}`)} {admin ? <Link to="/settings/connections#curseforge">{t('mods.curseforge.settings')}</Link> : t('mods.curseforge.askAdmin')}
         </div>
       )}
       {kind === 'plugins' && (source === 'spigot' || instance.loaderType === 'arclight') && (
