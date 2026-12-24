@@ -18,6 +18,7 @@ import {
 } from '../theme'
 import { chooseTheme, maxSeconds, minSeconds, rotationPool, rotationSeconds, setRotationSeconds, themeChanged } from '../rotation'
 import { BackdropPicker } from './BackdropPicker'
+import { FontPicker } from './FontPicker'
 import { openThemeEditor } from '../themeEditorEvent'
 import { PixelIcon } from './PixelIcon'
 import { LanguageSwitch } from './ui'
@@ -109,6 +110,7 @@ export function AppearanceSettings() {
             <LanguageSwitch id="panel-language" className="field" />
           </div>
         </div>
+        <FontPicker />
         <div className="form-row">
           <span id="theme-label" style={{ color: 'var(--muted)' }}>
             {t('appearance.theme')}

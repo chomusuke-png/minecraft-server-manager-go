@@ -951,5 +951,15 @@
   "backdrop.shadeHint": "Applies to every theme.",
   "themeEditor.color.edges": "Menu and edges",
   "themeEditor.block": "Background block:",
-  "themeEditor.noBlocks": "To give it a background block, an administrator has to download the textures in Appearance first."
+  "themeEditor.noBlocks": "To give it a background block, an administrator has to download the textures in Appearance first.",
+  "font.label": "Panel font",
+  "font.monocraft": "Monocraft",
+  "font.galactic": "Enchanting table",
+  "font.galacticHint": "Good luck. Notices, what you type and this option can still be read.",
+  "font.console": "Console font",
+  "font.same": "Same as the panel",
+  "font.atkinson": "Atkinson · easy to read",
+  "font.pixelify": "Pixelify Sans",
+  "font.jetbrains": "JetBrains Mono",
+  "font.vt323": "VT323 · old terminal"
 }

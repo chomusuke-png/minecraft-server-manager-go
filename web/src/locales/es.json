@@ -951,5 +951,15 @@
   "backdrop.shadeHint": "Vale para todos los temas.",
   "themeEditor.color.edges": "Menú y bordes",
   "themeEditor.block": "Bloque de fondo:",
-  "themeEditor.noBlocks": "Para ponerle un bloque de fondo, un administrador tiene que descargar antes las texturas en Apariencia."
+  "themeEditor.noBlocks": "Para ponerle un bloque de fondo, un administrador tiene que descargar antes las texturas en Apariencia.",
+  "font.label": "Fuente del panel",
+  "font.monocraft": "Monocraft",
+  "font.galactic": "Mesa de encantamientos",
+  "font.galacticHint": "Suerte. Los avisos, lo que escribes y esta opción se siguen leyendo.",
+  "font.console": "Fuente de la consola",
+  "font.same": "La misma del panel",
+  "font.atkinson": "Atkinson · fácil de leer",
+  "font.pixelify": "Pixelify Sans",
+  "font.jetbrains": "JetBrains Mono",
+  "font.vt323": "VT323 · terminal antigua"
 }

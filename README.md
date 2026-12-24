@@ -56,6 +56,7 @@ Los servidores funcionan mientras el panel esté abierto. `Ctrl+C` en la termina
 
 - Icono: [cubo-de-hierba-minecraft](https://icons8.com/icon/XfjNd4vkhBBy/cubo-de-hierba-minecraft), de [Icons8](https://icons8.com).
 - Fuente del panel: [Monocraft](https://github.com/IdreesInc/Monocraft), de Idrees Hassan, bajo la [SIL Open Font License 1.1](web/public/fonts/Monocraft-LICENSE.txt).
+- Otras fuentes para elegir, con la misma licencia: [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), del Braille Institute ([texto](web/public/fonts/Atkinson-LICENSE.txt)), [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), de The Pixelify Sans Project Authors ([texto](web/public/fonts/PixelifySans-LICENSE.txt)), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), de JetBrains ([texto](web/public/fonts/JetBrainsMono-LICENSE.txt)), [VT323](https://fonts.google.com/specimen/VT323), de Peter Hull ([texto](web/public/fonts/VT323-LICENSE.txt)).
 
 ## Licencia
 

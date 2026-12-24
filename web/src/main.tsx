@@ -5,6 +5,7 @@ import './i18n'
 import './theme'
 import './backdrop'
 import './rotation'
+import './font'
 import './styles.css'
 import App from './App'
 

@@ -46,6 +46,10 @@ Los dibujos de cada tipo de servidor están aparte, en `loaders.png`: son de 16�
 
 Para sumar uno al primero, dibújalo en la siguiente celda libre y agrega su nombre a la lista de `web/src/components/PixelIcon.tsx`, en el mismo orden. Si se llena, agranda el atlas a 63×63, reacomoda las celdas y cambia `perSide`.
 
+### La fuente de la mesa de encantamientos
+
+Sus letras están dibujadas punto por punto en `web/scripts/galactic-font.mjs`. Después de cambiar alguna, `node scripts/galactic-font.mjs` vuelve a generar `public/fonts/Galactic.ttf`.
+
 ### Integraciones
 
 Las ventanas que manejan un plugin o un mod, como Chunky, van cada una en dos carpetas con su mismo ID:
