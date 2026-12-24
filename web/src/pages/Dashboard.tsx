@@ -268,7 +268,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
           {ready && can(instance, active ? 'server.stop' : 'server.start') && (
             <button
               type="button"
-              className={active ? 'btn' : 'btn btn-green'}
+              className={active ? 'btn btn-red' : 'btn btn-green'}
               disabled={instance.status.state === 'stopping' || instance.job?.state === 'running'}
               onClick={() => void toggle()}
             >
