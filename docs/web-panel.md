@@ -18,7 +18,11 @@ Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y 
 
 ## Moverse por el panel
 
-El menú está a la izquierda. En pantallas angostas, como las de un celular, es un botón abajo que dice dónde estás: al tocarlo sube una hoja con todo, incluidas las secciones del servidor abierto.
+El menú está a la izquierda, con tus servidores y un punto que dice si están encendidos. El que abras se despliega con sus secciones, y al pasar a otro sigues en la misma. **Servidores**, arriba de la lista, lleva a la página con todos.
+
+Abajo está tu perfil, con los ajustes del panel, los usuarios y el botón de cerrar sesión.
+
+En pantallas angostas, como las de un celular, el menú es un botón abajo que dice dónde estás: al tocarlo sube una hoja con todo eso.
 
 ## Servidores
 
@@ -36,8 +40,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
 - **Backups**: hacer, restaurar, descargar y borrar copias, ver [Backups](backups.md).
 - **Tareas**: lo que el servidor hace solo, ver [más abajo](#tareas-programadas).
-- **Instalación**: cambiar el tipo de servidor, la versión de Minecraft o la del loader. La descarga sigue aunque cierres la pestaña.
-- **Ajustes**: el icono (cualquier imagen, el panel la deja en 64×64) y el mensaje del servidor con sus colores, RAM, túnel, puerto, `server.properties` y borrar la instancia. Se puede editar cualquier clave de `server.properties`, y el archivo conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
+- **Ajustes**: la versión del servidor (el tipo, la de Minecraft o la del loader; la descarga sigue aunque cierres la página), el icono (cualquier imagen, el panel la deja en 64×64) y el mensaje del servidor con sus colores, RAM, túnel, puerto, `server.properties` y borrar la instancia. Se puede editar cualquier clave de `server.properties`, y el archivo conserva sus comentarios y su orden. Los cambios se aplican al reiniciar.
 
 ## Complementos
 

@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Me } from './api'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { flushAppearance, syncAppearance } from './accountAppearance'
 import { api, setUnauthorizedHandler } from './api'
 import { MobileMenu } from './components/MobileMenu'
 import { Notices } from './components/Notices'
-import { PixelIcon } from './components/PixelIcon'
+import { ProfileBox } from './components/ProfileBox'
+import { ServerMenu } from './components/ServerMenu'
 import { ThemeEditor } from './components/ThemeEditor'
 import { ErrorAlert } from './components/ui'
+import { useServers } from './components/useServers'
 import { useUpdate } from './components/useUpdate'
-import { MenuContext } from './menu'
 import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
 import { SettingsPage } from './pages/Settings'
 import { SetupWizard } from './pages/SetupWizard'
 import { UsersPage } from './pages/Users'
+import { currentSection, ExtraSectionsContext, sectionGroups, sectionLabel, useExtraSections } from './serverSections'
 import { SessionContext, useSession } from './session'
 import { visibleSections } from './settingsSections'
 import { themeEditorAsked } from './themeEditorEvent'
@@ -94,17 +96,19 @@ function ErrorScreen({ error, onRetry }: { error: unknown; onRetry: () => void }
 
 function Shell({ onLogout }: { onLogout: () => void }) {
   const { t } = useTranslation()
-  const { username, admin, version } = useSession()
+  const { username, admin } = useSession()
   const update = useUpdate(admin)
   // si se cerro el aviso, desde el menu se vuelve a ver
   const [updateAsked, setUpdateAsked] = useState(false)
   // solo cuenta en pantallas angostas: en las demas el menu esta siempre a la vista
   const [menuOpen, setMenuOpen] = useState(false)
-  const [menuSections, setMenuSections] = useState<HTMLElement | null>(null)
-  const [menuTitle, setMenuTitle] = useState<HTMLElement | null>(null)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
-  const slots = useMemo(() => ({ sections: menuSections, title: menuTitle, close: closeMenu }), [menuSections, menuTitle, closeMenu])
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const { servers, load: loadServers } = useServers()
+  // al crear o borrar uno siempre se cambia de pagina
+  useEffect(() => {
+    void loadServers()
+  }, [loadServers, pathname])
   useEffect(() => syncAppearance(username), [username])
 
   const [editor, setEditor] = useState<{ id?: string } | null>(null)
@@ -116,8 +120,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     return () => window.removeEventListener(themeEditorAsked, open)
   }, [])
 
-  // las instancias y el asistente cuelgan de Servidores, aunque su ruta no
-  const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
   const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
 
   async function logout() {
@@ -126,63 +128,43 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     onLogout()
   }
 
-  const instanceName = /^\/instances\/([^/]+)/.exec(pathname)?.[1]
-  const section = visibleSections(admin).find(({ id }) => pathname === `/settings/${id}`)
-  const place = instanceName
-    ? decodeURIComponent(instanceName)
+  const [, encodedName, rest] = /^\/instances\/([^/]+)(\/.*)?$/.exec(pathname) ?? []
+  const openName = encodedName && decodeURIComponent(encodedName)
+  const server = rest ? undefined : servers?.find((item) => item.name === openName)
+  const extras = useExtraSections(server)
+  const section = server ? currentSection(server, extras, new URLSearchParams(search).get('tab')) : null
+  const menu = { servers: servers ?? [], open: openName, sections: server ? sectionGroups(server, extras) : [], current: section, home: pathname === '/' }
+
+  const settingsSection = visibleSections(admin).find(({ id }) => pathname === `/settings/${id}`)
+  const place = openName
+    ? [openName, server && section && sectionLabel(server, section, t)].filter(Boolean).join(' · ')
     : inSettings
-      ? t(section?.label ?? 'nav.settings')
+      ? t(settingsSection?.label ?? 'nav.settings')
       : t(pathname === '/users' ? 'nav.users' : pathname === '/new' ? 'dashboard.new' : 'nav.servers')
-  const account = (
-    <div className="panel account-box">
-      <span>{username}</span>
-      <button type="button" className="btn btn-small" onClick={() => void logout()}>
-        {t('nav.logout')}
-      </button>
-      <span className="muted small">{version}</span>
-      {update.info?.newer && (
-        <button
-          type="button"
-          className="link small"
-          style={{ color: 'var(--yellow)' }}
-          onClick={() => {
-            setUpdateAsked(true)
-            closeMenu()
-          }}
-        >
-          {t('update.available', { latest: update.info.latest })}
-        </button>
-      )}
-    </div>
-  )
+  const profile = {
+    latest: update.info?.newer ? update.info.latest : undefined,
+    onNavigate: closeMenu,
+    onUpdate: () => {
+      setUpdateAsked(true)
+      closeMenu()
+    },
+    onLogout: () => void logout(),
+  }
 
   return (
     <div className="shell" data-editing={editor !== null}>
       <nav className="sidebar" aria-label={t('nav.main')}>
-        <div className="brand">
+        <Link to="/" className="brand">
           <img src="/icon.png" alt="" width="40" height="40" />
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
             <span className="shadow" style={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>
               {t('app.name')}
             </span>
             <span className="muted small">{t('app.subtitle')}</span>
-          </div>
-        </div>
-        <div className="nav">
-          <Link to="/" className={inServers ? 'slot active' : ''} aria-current={pathname === '/' ? 'page' : inServers || undefined}>
-            <PixelIcon name="server" />
-            {t('nav.servers')}
-          </Link>
-          {admin && (
-            <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
-              <PixelIcon name="user" />
-              {t('nav.users')}
-            </NavLink>
-          )}
-          <Link to="/settings/appearance" className={inSettings ? 'slot active' : ''} aria-current={inSettings || undefined}>
-            <PixelIcon name="wrench" />
-            {t('nav.settings')}
-          </Link>
+          </span>
+        </Link>
+        <ServerMenu {...menu} />
+        <ProfileBox {...profile}>
           {inSettings && (
             <div className="subnav">
               {visibleSections(admin).map(({ id, label }) => (
@@ -192,35 +174,31 @@ function Shell({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
           )}
-        </div>
-        {account}
+        </ProfileBox>
       </nav>
       <main className="content">
-        <MenuContext value={slots}>
+        <ExtraSectionsContext value={extras}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             {admin && <Route path="/new" element={<SetupWizard />} />}
             {admin && <Route path="/users" element={<UsersPage />} />}
-            <Route path="/instances/:name" element={<InstancePage />} />
+            <Route path="/instances/:name" element={<OpenInstance />} />
             <Route path="/instances/:name/setup" element={<SetupWizard />} />
             <Route path="/settings/:section?" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </MenuContext>
+        </ExtraSectionsContext>
       </main>
-      <MobileMenu
-        open={menuOpen}
-        setOpen={setMenuOpen}
-        admin={admin}
-        title={place}
-        inServers={inServers}
-        inSettings={inSettings}
-        onSections={setMenuSections}
-        onTitle={setMenuTitle}
-        account={account}
-      />
+      <MobileMenu {...menu} shown={menuOpen} setShown={setMenuOpen} title={place} inSettings={inSettings} profile={<ProfileBox {...profile} />} />
       {editor && <ThemeEditor key={editor.id} editing={editor.id} onClose={closeEditor} />}
       <Notices update={update} updateAsked={updateAsked} onUpdateAnswered={() => setUpdateAsked(false)} />
     </div>
   )
+}
+
+// se pasa de un servidor a otro sin salir de la pagina: sin la key quedaria a la
+// vista lo del anterior
+function OpenInstance() {
+  const { name } = useParams()
+  return <InstancePage key={name} />
 }

@@ -141,7 +141,7 @@
     "backup.not_ready": "The server is starting or stopping. Wait until it finishes before making a backup.",
     "backup.save_timeout": "The server did not confirm that it saved the world, so no backup was made. Try with the server stopped.",
     "backup.server_changed": "The server stopped or restarted during the backup, so it was discarded. Make it again.",
-    "backup.restored_without_server": "The backup was restored, but {loader} {version} could not be installed. Install it from the Install tab before starting. {error}",
+    "backup.restored_without_server": "The backup was restored, but {loader} {version} could not be installed. Install it from the server's Settings before starting. {error}",
     "backup.note_invalid": "The note can't contain line breaks or be longer than {max} characters.",
     "backup.plugin_changed": "{name} is no longer the same file the backup had.",
     "backup.tool_failed": "Could not download restic, the program that stores the backups: {error}",

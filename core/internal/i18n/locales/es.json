@@ -141,7 +141,7 @@
     "backup.not_ready": "El servidor está arrancando o deteniéndose. Espera a que termine para hacer la copia.",
     "backup.save_timeout": "El servidor no confirmó que guardó el mundo, así que no se hizo la copia. Prueba con el servidor detenido.",
     "backup.server_changed": "El servidor se detuvo o se reinició mientras se copiaba, así que la copia se descartó. Vuelve a hacerla.",
-    "backup.restored_without_server": "La copia se restauró, pero no se pudo instalar {loader} {version}. Instálalo desde Instalación antes de iniciar. {error}",
+    "backup.restored_without_server": "La copia se restauró, pero no se pudo instalar {loader} {version}. Instálalo desde los Ajustes del servidor antes de iniciar. {error}",
     "backup.note_invalid": "La nota no puede tener saltos de línea ni más de {max} caracteres.",
     "backup.plugin_changed": "{name} ya no es el mismo archivo que tenía la copia.",
     "backup.tool_failed": "No se pudo descargar restic, el programa que guarda las copias: {error}",

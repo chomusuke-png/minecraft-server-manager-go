@@ -28,6 +28,13 @@ export function StatusBadge({ state }: { state: string }) {
   )
 }
 
+// el mismo color que su estado, donde el texto no entra
+export function StateLamp({ state }: { state: string }) {
+  const { t } = useTranslation()
+  const look = statusLook[state] ?? statusLook.stopped
+  return <span className="lamp" style={{ background: look.lamp }} role="img" aria-label={t(`status.${state}`)} title={t(`status.${state}`)} />
+}
+
 export function ErrorAlert({ error }: { error: unknown }) {
   const { t } = useTranslation()
   if (!error) return null

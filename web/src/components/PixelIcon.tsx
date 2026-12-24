@@ -6,7 +6,7 @@ const icons = [
   ...(['folder', 'file', 'list', 'up', 'down'] as const),
   ...(['menu', 'close', 'broken', 'upload-file', 'search'] as const),
   ...(['star', 'copy', 'check', 'puzzle', 'send', 'dice'] as const),
-  ...(['server', 'user', 'wrench'] as const),
+  ...(['server', 'user', 'wrench', 'exit'] as const),
 ]
 
 const perSide = 6

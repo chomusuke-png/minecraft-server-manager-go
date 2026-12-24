@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Instance } from '../api'
@@ -13,15 +13,14 @@ import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { can, canSetUp, useSession } from '../session'
 import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSizes } from '../components/useDiskSize'
-import { useStream } from '../stream'
+import { useServers } from '../components/useServers'
 
 const burnsAt = 80
 const machineEveryMs = 10000
 
 export function Dashboard() {
   const { t, i18n } = useTranslation()
-  const [instances, setInstances] = useState<Instance[] | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { servers: instances, error, load } = useServers()
   const [search, setSearch] = useState('')
   const { admin } = useSession()
   const playit = usePlayitStatus()
@@ -35,36 +34,9 @@ export function Dashboard() {
     return () => clearInterval(timer)
   }, [])
 
-  const load = useCallback(async () => {
-    try {
-      setInstances(await api.instances())
-      setError(null)
-    } catch (err) {
-      setError(err)
-    }
-  }, [])
-
   useEffect(() => {
     void load()
   }, [load])
-
-  useStream(undefined, {
-    onEvent: (event, status) => {
-      setInstances((current) => current?.map((item) => (item.name === event.instance ? { ...item, status } : item)) ?? current)
-    },
-    // al terminar una tarea cambia si esta instalada, la version, el java...
-    onJob: (job) => {
-      if (job.state === 'running') {
-        setInstances((current) => current?.map((item) => (item.name === job.instance ? { ...item, job } : item)) ?? current)
-      } else {
-        void load()
-      }
-    },
-    onStatus: (status) => {
-      setInstances((current) => current?.map((item) => (item.name === status.name ? { ...item, status } : item)) ?? current)
-    },
-    onReconnect: () => void load(),
-  })
 
   const filtered = useMemo(
     () => (instances ?? []).filter((instance) => instance.name.toLowerCase().includes(search.trim().toLowerCase())),
