@@ -1,6 +1,6 @@
 # Backups
 
-Se hacen desde la pestaña **Backups** de cada instancia, en el panel web. El menú de consola no los tiene.
+Se hacen desde **Backups**, en el menú de cada servidor del panel web. El menú de consola no los tiene.
 
 Los guarda [restic](https://restic.net), que el panel descarga solo la primera vez (unos 14 MB). Todo queda en tu equipo: no hace falta cuenta ni internet después de eso.
 
@@ -9,6 +9,8 @@ Los guarda [restic](https://restic.net), que el panel descarga solo la primera v
 - Los mundos, la configuración, los datos de los plugins, y los mods.
 - La lista de plugins y mods, con su versión y su checksum.
 - Los `.jar` que el panel no podría volver a bajar iguales: los mods, los plugins de SpigotMC y los que subiste a mano. Los que instalaste de Hangar o Modrinth desde el buscador van solo en la lista y se bajan de nuevo al restaurar.
+
+Van todos los [mundos](web-panel.md#mundos), también los que no están en uso. Si solo quieres guardar uno, lo puedes descargar suelto.
 
 No guarda lo que se vuelve a instalar, como el servidor y sus librerías, ni los registros. Tampoco el mapa de BlueMap, que puede pesar varios GB y se vuelve a dibujar solo: si después de restaurar muestra algo viejo, bórralo y rehazlo desde su ventana.
 
@@ -26,7 +28,7 @@ En Windows, algunos plugins bloquean su base de datos mientras corren, como Luck
 - **Antes de cambiar el servidor**: al instalar otra versión u otro loader. Si la copia falla, no se cambia nada. Se puede desmarcar en los Ajustes del servidor, al cambiar la versión.
 - **Antes de restaurar** otra.
 
-De cada tipo se conservan las últimas 10; en la pestaña Backups se elige otra cantidad, o que se queden todas. Las que sobran se borran al hacer una nueva. Las que hiciste a mano nunca se borran solas, y tampoco las que fijes con la estrella.
+De cada tipo se conservan las últimas 10; en Backups se elige otra cantidad, o que se queden todas. Las que sobran se borran al hacer una nueva. Las que hiciste a mano nunca se borran solas, y tampoco las que fijes con la estrella.
 
 ## Restaurar
 
@@ -36,7 +38,7 @@ Pide el servidor detenido. La instancia vuelve a como estaba en la copia y lo qu
 - Si un plugin de Hangar o Modrinth ya no se puede bajar, no se cambia nada y el panel te pregunta si seguir sin él.
 - Si la copia era incompleta, los archivos que le faltaban se dejan como están.
 
-Al borrar una instancia sus copias se conservan. Para recuperarla, crea otra con el mismo nombre y restaura una desde su pestaña Backups.
+Al borrar una instancia sus copias se conservan. Para recuperarla, crea otra con el mismo nombre y restaura una desde Backups.
 
 ## Dónde quedan
 

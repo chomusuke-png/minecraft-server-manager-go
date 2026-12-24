@@ -20,7 +20,7 @@ Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y 
 
 El menú está a la izquierda, con tus servidores y un punto que dice si están encendidos. El que abras se despliega con sus secciones, y al pasar a otro sigues en la misma. **Servidores**, arriba de la lista, lleva a la página con todos.
 
-Abajo está tu perfil, con los ajustes del panel, tu cuenta y el botón de cerrar sesión. A los administradores, el icono de usuario les muestra también **Usuarios**.
+Abajo está tu perfil: la llave inglesa abre los ajustes del panel, el icono de usuario tu cuenta, y el último cierra la sesión. A los administradores, el icono de usuario les muestra también **Usuarios**. En esta documentación, "Ajustes → algo" son siempre los del panel; los de cada servidor están en su menú.
 
 En pantallas angostas, como las de un celular, el menú es un botón abajo que dice dónde estás: al tocarlo sube una hoja con todo eso.
 
@@ -70,14 +70,14 @@ El panel trae ventanas para manejar Chunky, LuckPerms, spark, BlueMap, Simple Vo
 
 ### Chunky
 
-Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. En la consola, al lado de Enviar, hay un botón con una pieza que lleva a lo mismo. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor. En la pestaña [Mundos](#mundos) también sale el avance de cada uno, con un botón que abre lo mismo.
+Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. En la consola, al lado de Enviar, hay un botón con una pieza que lleva a lo mismo. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor. En [Mundos](#mundos) también sale el avance de cada uno, con un botón que abre lo mismo.
 
 ### LuckPerms
 
 Si un servidor tiene LuckPerms, como plugin o como mod, se abre igual que Chunky. Necesita el servidor encendido.
 
 - **Grupos**: crearlos, borrarlos, y agregarles o quitarles permisos. Un permiso negado queda prohibido aunque otro grupo de menos peso lo permita.
-- **Jugadores**: meterlos o sacarlos de un grupo, para siempre, por 7 días o por 30. Si alguien no sale en la lista, se escribe su nombre: tiene que haber entrado al menos una vez. En la pestaña **Jugadores** del servidor también se ven los grupos de cada uno, con un botón que lleva aquí.
+- **Jugadores**: meterlos o sacarlos de un grupo, para siempre, por 7 días o por 30. Si alguien no sale en la lista, se escribe su nombre: tiene que haber entrado al menos una vez. En **Jugadores**, en el menú del servidor, también se ven los grupos de cada uno, con un botón que lleva aquí.
 - **Editor web**: abre el editor oficial de LuckPerms, para lo demás: permisos por mundo, prefijos, herencia y rangos. Sube los grupos, los permisos y los nombres de los jugadores a los servidores de LuckPerms. La primera vez en cada navegador, el panel pregunta si eres tú y muestra un código, que tiene que ser el mismo que sale en el editor. Sin confirmarlo, los cambios no llegan.
 
 El panel lee los datos con `lp export` y borra el archivo enseguida, así que en la consola quedan unas líneas cada vez.
@@ -91,7 +91,7 @@ Si un servidor tiene spark, como plugin o como mod, se abre igual que Chunky. Pa
 
 ### BlueMap
 
-Si un servidor tiene BlueMap, como plugin o como mod, aparece la pestaña **Mapa**: el mundo en 3D, con los jugadores en vivo. La ve quien puede ver los jugadores. Se maneja desde su ventana, que se abre desde ahí o igual que Chunky.
+Si un servidor tiene BlueMap, como plugin o como mod, aparece **Mapa** en su menú: el mundo en 3D, con los jugadores en vivo. La ve quien puede ver los jugadores. Se maneja desde su ventana, que se abre desde ahí o igual que Chunky.
 
 - **Activarlo**: BlueMap descarga un archivo de Minecraft, y para eso hay que aceptar el contrato de Mojang. El panel lo pregunta una sola vez.
 - **Lo que dibuja**: se ve el avance y se puede pausar todo, congelar un mapa para que no se actualice, o borrarlo y rehacerlo. El mundo no se toca. La primera vez puede tardar horas en un mundo grande.
@@ -132,7 +132,7 @@ Los plugins que guardan datos por mundo lo buscan por su nombre. Al cambiar de m
 Cada servidor puede hacer un backup, reiniciarse, encenderse, apagarse o mandar un comando, a una hora (todos los días o los que elijas) o cada cierto tiempo. Al reiniciar o apagar se puede avisar antes en el chat: con la anticipación que elijas, un minuto antes y diez segundos antes. El mensaje se puede cambiar, y `{tiempo}` se reemplaza por lo que falta.
 
 - Corren mientras el panel esté abierto. Una de una hora fija que se pasó con el panel cerrado no se recupera; una de cada cierto tiempo que quedó atrasada corre al abrirlo.
-- Las horas son las de la máquina del panel. Si estás en otra zona horaria, la pestaña te dice qué hora es allá.
+- Las horas son las de la máquina del panel. Si estás en otra zona horaria, ahí mismo te dice qué hora es allá.
 - Reiniciar, apagar y mandar comandos se saltan si el servidor está apagado. Si está ocupado, por ejemplo con una copia, esperan hasta media hora.
 - Cada tarea muestra cuándo le toca y cómo le fue la última vez.
 

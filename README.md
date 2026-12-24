@@ -5,14 +5,17 @@
 Crea y administra servidores de Minecraft desde un panel web o desde la consola, en Windows y Linux.
 
 - **Instala el servidor por ti**: Paper, Fabric, Quilt, Forge, NeoForge, Arclight o Vanilla, con el Java que necesite cada versión.
-- **Panel web**: consola en vivo, jugadores, archivos, ajustes y consumo de todos tus servidores en un solo lugar.
+- **Panel web**: consola en vivo, jugadores, archivos, ajustes y consumo de todos tus servidores en un solo lugar, también desde el celular.
+- **Mundos**: sube el tuyo, crea otros y elige cuál usa cada servidor.
 - **Plugins y mods en un clic**, desde Hangar, Modrinth, SpigotMC y CurseForge.
-- **Chunky, LuckPerms, spark y BlueMap** se manejan desde el panel, sin escribir comandos.
-- **Juega con amigos sin abrir puertos**, con Playit o ngrok. También con tu propio dominio.
+- **Chunky, LuckPerms, spark, BlueMap y el chat de voz** se manejan desde el panel, sin escribir comandos.
+- **Juega con amigos sin abrir puertos**, con Playit o ngrok. También con tu propio dominio, que el panel puede configurar y mantener.
 - **Se recupera solo**: si el servidor se cae, lo reinicia y te muestra qué pasó.
 - **Backups** a mano o automáticos, que solo ocupan lo que cambió y se restauran en un clic.
 - **Tareas programadas**: reiniciar, encender, apagar, copiar o mandar comandos a la hora que quieras.
 - **Varias cuentas**, con roles y permisos a tu medida.
+- **Se actualiza desde el panel**, y vuelve a la versión anterior si algo sale mal.
+- **A tu gusto**: temas, colores, fuentes y bloques de fondo.
 - En español e inglés.
 
 ## Empezar
@@ -40,7 +43,7 @@ Los servidores funcionan mientras el panel esté abierto. `Ctrl+C` en la termina
 
 ## Documentación
 
-- [El panel web](docs/web-panel.md): qué se puede hacer, usuarios y permisos
+- [El panel web](docs/web-panel.md): qué se puede hacer, mundos, integraciones, usuarios y permisos
 - [Acceso remoto](docs/remote-access.md): abrir el panel desde el celular u otro PC
 - [El menú de consola](docs/console-menu.md)
 - [Tipos de servidor](docs/server-types.md): cuál elegir y qué versiones hay
@@ -60,4 +63,4 @@ Los servidores funcionan mientras el panel esté abierto. `Ctrl+C` en la termina
 
 ## Licencia
 
-MIT, ver [LICENSE](LICENSE).
+MIT, ver [LICENSE.md](LICENSE.md).

@@ -7,7 +7,7 @@ Para que se entre a tu servidor con `survival.tudominio.com`, sin escribir el pu
 
 ## Abriendo un puerto
 
-1. Al crear la instancia, elige **Dominio propio** como túnel: el asistente suma un paso para escribirlo. En una que ya existe, está en Ajustes, con el servidor detenido.
+1. Al crear la instancia, elige **Dominio propio** como túnel: el asistente suma un paso para escribirlo. En una que ya existe, está en los Ajustes del servidor, con él detenido.
 2. El panel muestra los registros DNS que hay que crear en el sitio donde lo compraste:
    - Un registro **A** con tu IP pública.
    - Un registro **SRV** con el puerto, solo si no es el 25565.

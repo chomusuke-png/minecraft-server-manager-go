@@ -46,6 +46,10 @@ Los dibujos de cada tipo de servidor están aparte, en `loaders.png`: son de 16�
 
 Para sumar uno al primero, dibújalo en la siguiente celda libre y agrega su nombre a la lista de `web/src/components/PixelIcon.tsx`, en el mismo orden. Si se llena, agranda el atlas a 63×63, reacomoda las celdas y cambia `perSide`.
 
+### El menú de un servidor
+
+Sus secciones, el grupo donde va cada una y los permisos que piden están en `web/src/serverSections.ts`. De ahí salen el menú lateral y el del celular.
+
 ### La fuente de la mesa de encantamientos
 
 Sus letras están dibujadas punto por punto en `web/scripts/galactic-font.mjs`. Después de cambiar alguna, `node scripts/galactic-font.mjs` vuelve a generar `public/fonts/Galactic.ttf`.
@@ -57,15 +61,17 @@ Las ventanas que manejan un plugin o un mod, como Chunky, van cada una en dos ca
 | Carpeta | Qué lleva |
 |---|---|
 | `core/internal/integration/<id>/` | Lo que habla con el servidor: detectar el plugin, sus datos, sus acciones y sus errores. Implementa `integration.Integration`. |
-| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en la pestaña Jugadores, el estado de cada mundo en Mundos o una pestaña propia en la instancia. |
+| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en Jugadores, el estado de cada mundo en Mundos o una sección propia en el menú del servidor. |
 
 Cada una tiene además su `locales/es.json` y su `locales/en.json`, con claves que empiezan con el ID. En la web son obligatorias `<id>.title` y `<id>.about`.
 
 Afuera de esas carpetas solo hay que agregarla a dos listas: `newIntegrations` en `core/internal/web/integrations.go` e `integrations` en `web/src/integrations/index.ts`. Lo más fácil es partir copiando la de spark.
 
-Una pestaña es para lo que se mira seguido o necesita espacio, como el mapa de BlueMap; el resto va en la ventana. En la web se declara con `Tab`, y su nombre va en `<id>.tab`. En el servidor hay que implementar también `integration.Page`. La ve quien puede ver los jugadores, así que no debe cambiar nada en el servidor.
+Una sección es para lo que se mira seguido o necesita espacio, como el mapa de BlueMap; el resto va en la ventana. En la web se declara con `Tab`, y su nombre va en `<id>.tab`. En el servidor hay que implementar también `integration.Page`. La ve quien puede ver los jugadores, así que no debe cambiar nada en el servidor.
 
-Si la pestaña muestra una página que sirve el plugin, se pide su dirección con `api.openIntegrationTab` y se pone en un `<iframe sandbox="allow-scripts">`. El panel la trae desde `127.0.0.1` y la deja aislada, sin acceso a la sesión: ver `embed.go`.
+Si la sección muestra una página que sirve el plugin, se pide su dirección con `api.openIntegrationTab` y se pone en un `<iframe sandbox="allow-scripts">`. El panel la trae desde `127.0.0.1` y la deja aislada, sin acceso a la sesión: ver `embed.go`.
+
+Para mostrar algo en cada [mundo](web-panel.md#mundos), como el avance de Chunky, se declara `worldTools` en la web: recibe cada mundo y devuelve sus textos y si va el botón que abre la ventana. Si el plugin guarda datos de cada mundo por su nombre, en el servidor se implementa `integration.Worlds`, que avisa cuando uno se usa, se renombra o se borra.
 
 Si el plugin necesita que entren desde internet por otro puerto, como el del chat de voz, se implementa `integration.Ports` con el número y si es TCP o UDP. Cuando el servidor tiene marcado abrir el puerto en el router, el panel abre también esos. No es para lo que se ve desde el panel: un puerto abierto lo usa cualquiera, sin cuenta.
 

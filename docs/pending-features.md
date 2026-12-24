@@ -2,7 +2,7 @@
 
 ## Dejar el panel como lo principal
 
-El menú de consola se quedó atrás: no tiene backups, tareas, buscador de plugins, jugadores ni roles, y tiene su propia forma de ejecutar los servidores. Para poder quitarlo:
+El menú de consola se quedó atrás: no tiene backups, mundos, tareas, buscador de plugins y mods, jugadores ni roles, y tiene su propia forma de ejecutar los servidores. Para poder quitarlo:
 
 1. Que el programa sin argumentos, o con doble clic, abra el panel y el navegador. El menú queda en `msm menu`, con un aviso de que se va.
 2. Quitar el menú y dejar los comandos sueltos: `msm serve` y `msm passwd`. Rompe lo que alguien puede estar usando, así que va en una versión 4.0.0.

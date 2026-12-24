@@ -2,11 +2,13 @@
 
 Es lo que se abre al ejecutar el programa sin `serve`. Puede estar abierto a la vez que el [panel web](web-panel.md), pero no sobre la misma instancia: quien la abre primero deja un `instance.lock` en su carpeta y el otro avisa que está en uso. Si el programa que la tenía se cerró de golpe, el bloqueo se ignora solo.
 
+Solo tiene lo básico: crear, actualizar, iniciar y borrar. Los mundos, los backups, las tareas, los jugadores y el buscador de plugins y mods están en el panel.
+
 No pide cuenta: quien tiene acceso a la máquina ya puede todo.
 
 ```
 ==========================================================================================
-  BLOCK MACHINE                                                                     v2.0.0
+  BLOCK MACHINE                                                                     v3.2.0
   por chomusuke-png (Zumito)
 ==========================================================================================
 

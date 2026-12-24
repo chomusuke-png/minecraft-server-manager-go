@@ -10,9 +10,11 @@
 | Arclight | Sí | Sí |
 | Vanilla | No | No |
 
+Se elige al crear la instancia. Para cambiarlo después, está en los Ajustes del servidor, en **Versión del servidor**, o con `U` en el menú de consola.
+
 ## Versión de Minecraft
 
-Se consulta cuáles soporta el tipo de servidor que elegiste. Enter toma la más reciente, o escribes la que quieras, incluidas las `-rc`, `-pre` o snapshots que ese loader publique. Si no la soporta, te sugiere las más cercanas: para `1.20.3` en Arclight, por ejemplo, `1.20.4, 1.20.2, 1.20.1`.
+Se consulta cuáles soporta el tipo de servidor que elegiste. Vacío toma la más reciente, o escribes la que quieras, incluidas las `-rc`, `-pre` o snapshots que ese loader publique. Si no la soporta, te sugiere las más cercanas: para `1.20.3` en Arclight, por ejemplo, `1.20.4, 1.20.2, 1.20.1`.
 
 Se aceptan la numeración clásica (`1.X`) y la numeración por año que Minecraft usa desde la `26.1`. Si la API del loader no responde, se escribe a mano sin validar.
 
