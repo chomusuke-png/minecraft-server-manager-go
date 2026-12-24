@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Line, type Permission, type ServerEvent, type WorldInfo } from '../api'
@@ -25,6 +26,7 @@ import { IntegrationWindow } from '../integrations/IntegrationWindow'
 import { FilesTab } from './FilesTab'
 import { ActivityTab } from './ActivityTab'
 import { BackupsTab } from './BackupsTab'
+import { useMenu } from '../menu'
 import { AddonsTab, PropertiesTab } from './InstanceTabs'
 import { PlayersTab } from './PlayersTab'
 import { TasksTab } from './TasksTab'
@@ -55,6 +57,7 @@ export function InstancePage() {
   const [javaProblem, setJavaProblem] = useState<string | null>(null)
   const [extraTabs, setExtraTabs] = useState<string[] | null>(null)
   const [managing, setManaging] = useState<string | null>(null)
+  const menu = useMenu()
   const closeManaging = useCallback(() => setManaging(null), [])
 
   const load = useCallback(async () => {
@@ -141,6 +144,9 @@ export function InstancePage() {
   // la pidieron por la direccion, pero falta saber si la tiene
   const waiting = tab === 'console' && seesExtras && extraTabs === null && requested !== null && integrations[requested]?.Tab !== undefined
   const ExtraTab = extras.includes(tab) ? integrations[tab]?.Tab : undefined
+  const allTabs: string[] = [...visible, ...extras]
+  const tabLabel = (item: string) =>
+    extras.includes(item) ? t(`${item}.tab`) : t(item === 'console' && !can(instance, 'console.read') ? 'detail.tab.status' : `detail.tab.${item}`)
   const selectTab = (next: string) => setParams(next === 'console' ? {} : { tab: next }, { replace: true })
 
   return (
@@ -151,25 +157,38 @@ export function InstancePage() {
       {instance.tunnel === 'playit' && <PlayitBanner />}
       <Readiness instance={instance} javaProblem={javaProblem ?? crashedByJava} onChanged={load} onJavaFixed={() => setJavaProblem(null)} />
 
-      <nav className="tabs" role="tablist" aria-label={t('detail.tabs')}>
-        {visible.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            className="btn btn-small"
-            aria-selected={tab === item}
-            onClick={() => selectTab(item)}
-          >
-            {t(item === 'console' && !can(instance, 'console.read') ? 'detail.tab.status' : `detail.tab.${item}`)}
-          </button>
-        ))}
-        {extras.map((id) => (
-          <button key={id} type="button" role="tab" className="btn btn-small" aria-selected={tab === id} onClick={() => selectTab(id)}>
-            {t(`${id}.tab`)}
+      <nav className="tabs instance-tabs" role="tablist" aria-label={t('detail.tabs')}>
+        {allTabs.map((item) => (
+          <button key={item} type="button" role="tab" className="btn btn-small" aria-selected={tab === item} onClick={() => selectTab(item)}>
+            {tabLabel(item)}
           </button>
         ))}
       </nav>
+      {menu.title && createPortal(` · ${tabLabel(tab)}`, menu.title)}
+      {menu.sections &&
+        createPortal(
+          <>
+            <p className="shadow sheet-title">{instance.name}</p>
+            <div className="tiles">
+              {allTabs.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={tab === item ? 'tile slot active' : 'tile'}
+                  aria-current={tab === item || undefined}
+                  onClick={() => {
+                    selectTab(item)
+                    menu.close()
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  {tabLabel(item)}
+                </button>
+              ))}
+            </div>
+          </>,
+          menu.sections,
+        )}
 
       {waiting && <p className="shadow">{t('common.loading')}</p>}
       {ExtraTab && <ExtraTab instance={instance} onManage={can(instance, 'console.send') ? () => setManaging(tab) : undefined} />}

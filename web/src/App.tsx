@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Me } from './api'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api, setUnauthorizedHandler } from './api'
+import { MobileMenu } from './components/MobileMenu'
 import { Notices } from './components/Notices'
 import { PixelIcon } from './components/PixelIcon'
 import { ErrorAlert } from './components/ui'
 import { useUpdate } from './components/useUpdate'
+import { MenuContext } from './menu'
 import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
@@ -95,6 +97,10 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const [updateAsked, setUpdateAsked] = useState(false)
   // solo cuenta en pantallas angostas: en las demas el menu esta siempre a la vista
   const [menuOpen, setMenuOpen] = useState(false)
+  const [menuSections, setMenuSections] = useState<HTMLElement | null>(null)
+  const [menuTitle, setMenuTitle] = useState<HTMLElement | null>(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const slots = useMemo(() => ({ sections: menuSections, title: menuTitle, close: closeMenu }), [menuSections, menuTitle, closeMenu])
   const { pathname } = useLocation()
   // las instancias y el asistente cuelgan de Servidores, aunque su ruta no
   const inServers = pathname === '/' || pathname === '/new' || pathname.startsWith('/instances/')
@@ -105,9 +111,39 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     onLogout()
   }
 
+  const instanceName = /^\/instances\/([^/]+)/.exec(pathname)?.[1]
+  const section = visibleSections(admin).find(({ id }) => pathname === `/settings/${id}`)
+  const place = instanceName
+    ? decodeURIComponent(instanceName)
+    : inSettings
+      ? t(section?.label ?? 'nav.settings')
+      : t(pathname === '/users' ? 'nav.users' : pathname === '/new' ? 'dashboard.new' : 'nav.servers')
+  const account = (
+    <div className="panel account-box">
+      <span>{username}</span>
+      <button type="button" className="btn btn-small" onClick={() => void logout()}>
+        {t('nav.logout')}
+      </button>
+      <span className="muted small">{version}</span>
+      {update.info?.newer && (
+        <button
+          type="button"
+          className="link small"
+          style={{ color: 'var(--yellow)' }}
+          onClick={() => {
+            setUpdateAsked(true)
+            closeMenu()
+          }}
+        >
+          {t('update.available', { latest: update.info.latest })}
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label={t('nav.main')} onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}>
+      <nav className="sidebar" aria-label={t('nav.main')}>
         <div className="brand">
           <img src="/icon.png" alt="" width="40" height="40" />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -116,74 +152,58 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             </span>
             <span className="muted small">{t('app.subtitle')}</span>
           </div>
-          <button
-            type="button"
-            className="btn btn-icon menu-toggle"
-            aria-label={t('nav.menu')}
-            aria-expanded={menuOpen}
-            aria-controls="sidebar-menu"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <PixelIcon name={menuOpen ? 'close' : 'menu'} />
-          </button>
         </div>
-        <div id="sidebar-menu" className="sidebar-menu" data-open={menuOpen}>
-          <div className="nav" onClick={() => setMenuOpen(false)}>
-            <Link to="/" className={inServers ? 'slot active' : ''} aria-current={pathname === '/' ? 'page' : inServers || undefined}>
-              {t('nav.servers')}
-            </Link>
-            {admin && (
-              <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
-                {t('nav.users')}
-              </NavLink>
-            )}
-            {/* en el celular el menu sigue abierto, para elegir la seccion */}
-            <Link to="/settings/appearance" className={inSettings ? 'slot active' : ''} aria-current={inSettings || undefined} onClick={(e) => e.stopPropagation()}>
-              {t('nav.settings')}
-            </Link>
-            {inSettings && (
-              <div className="subnav">
-                {visibleSections(admin).map(({ id, label }) => (
-                  <NavLink key={id} to={`/settings/${id}`} className={({ isActive }) => (isActive ? 'slot active' : '')}>
-                    {t(label)}
-                  </NavLink>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="panel" style={{ marginTop: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <span>{username}</span>
-            <button type="button" className="btn btn-small" onClick={() => void logout()}>
-              {t('nav.logout')}
-            </button>
-            <span className="muted small">{version}</span>
-            {update.info?.newer && (
-              <button
-                type="button"
-                className="link small"
-                style={{ color: 'var(--yellow)' }}
-                onClick={() => {
-                  setUpdateAsked(true)
-                  setMenuOpen(false)
-                }}
-              >
-                {t('update.available', { latest: update.info.latest })}
-              </button>
-            )}
-          </div>
+        <div className="nav">
+          <Link to="/" className={inServers ? 'slot active' : ''} aria-current={pathname === '/' ? 'page' : inServers || undefined}>
+            <PixelIcon name="server" />
+            {t('nav.servers')}
+          </Link>
+          {admin && (
+            <NavLink to="/users" className={({ isActive }) => (isActive ? 'slot active' : '')}>
+              <PixelIcon name="user" />
+              {t('nav.users')}
+            </NavLink>
+          )}
+          <Link to="/settings/appearance" className={inSettings ? 'slot active' : ''} aria-current={inSettings || undefined}>
+            <PixelIcon name="wrench" />
+            {t('nav.settings')}
+          </Link>
+          {inSettings && (
+            <div className="subnav">
+              {visibleSections(admin).map(({ id, label }) => (
+                <NavLink key={id} to={`/settings/${id}`} className={({ isActive }) => (isActive ? 'slot active' : '')}>
+                  {t(label)}
+                </NavLink>
+              ))}
+            </div>
+          )}
         </div>
+        {account}
       </nav>
       <main className="content">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          {admin && <Route path="/new" element={<SetupWizard />} />}
-          {admin && <Route path="/users" element={<UsersPage />} />}
-          <Route path="/instances/:name" element={<InstancePage />} />
-          <Route path="/instances/:name/setup" element={<SetupWizard />} />
-          <Route path="/settings/:section?" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <MenuContext value={slots}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            {admin && <Route path="/new" element={<SetupWizard />} />}
+            {admin && <Route path="/users" element={<UsersPage />} />}
+            <Route path="/instances/:name" element={<InstancePage />} />
+            <Route path="/instances/:name/setup" element={<SetupWizard />} />
+            <Route path="/settings/:section?" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </MenuContext>
       </main>
+      <MobileMenu
+        open={menuOpen}
+        setOpen={setMenuOpen}
+        admin={admin}
+        title={place}
+        inServers={inServers}
+        inSettings={inSettings}
+        onSections={setMenuSections}
+        onTitle={setMenuTitle}
+        account={account}
+      />
       <Notices update={update} updateAsked={updateAsked} onUpdateAnswered={() => setUpdateAsked(false)} />
     </div>
   )

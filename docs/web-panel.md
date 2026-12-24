@@ -16,6 +16,10 @@ El navegador te pide ese código, un usuario y una contraseña de al menos 8 car
 
 Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y el archivo anterior queda como `panel_auth.json.bak`.
 
+## Moverse por el panel
+
+El menú está a la izquierda. En pantallas angostas, como las de un celular, es un botón abajo que dice dónde estás: al tocarlo sube una hoja con todo, incluidas las secciones del servidor abierto.
+
 ## Servidores
 
 La página principal muestra todas las instancias con su estado, y los totales de jugadores conectados, espacio en disco, CPU y RAM. Los de CPU y RAM dicen también a cuánto está la máquina entera, contando los demás programas, y arden desde el 80 %. Desde ahí se inician, detienen y reinician.
@@ -52,7 +56,7 @@ La versión de un plugin ya instalado se cambia con el servidor detenido. Los qu
 
 En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en [Modrinth](https://modrinth.com/mods) y [CurseForge](https://www.curseforge.com/minecraft/search?class=mc-mods). Muestra solo los que declaran tu versión de Minecraft y tu loader (en Quilt también los de Fabric, y en Arclight los del loader sobre el que corre). Cada mod se instala con los que necesita, activando los que estuvieran desactivados, y se comprueba con su checksum.
 
-- **CurseForge pide una clave de API**: se consigue gratis en [console.curseforge.com](https://console.curseforge.com/), es personal y se pone en Ajustes → CurseForge. Sin ella se busca solo en Modrinth.
+- **CurseForge pide una clave de API**: se consigue gratis en [console.curseforge.com](https://console.curseforge.com/), es personal y se pone en Ajustes → Conexiones. Sin ella se busca solo en Modrinth.
 - Algunos autores de CurseForge no dejan que otros programas descarguen sus mods: esos hay que bajarlos de su página y subirlos.
 - Un mod que solo sirve en el cliente no se instala. CurseForge no avisa cuáles son en los resultados: se sabe al descargarlo.
 
@@ -110,7 +114,7 @@ Salen en la esquina, en cualquier página del panel, y también cambian el títu
 - Hay una versión nueva del panel, con un botón para [actualizarlo](automation.md#actualizaciones-del-programa). También lo ven solo los administradores.
 - Queda poco disco donde están los servidores: menos de 5 GB, o del 10 % en discos chicos. Este lo ven solo los administradores.
 
-Las de problemas se quedan hasta que las cierres. En Ajustes se elige cuáles salen, y se guarda en cada navegador. Tiene que haber una pestaña del panel abierta.
+Las de problemas se quedan hasta que las cierres. En Ajustes → Notificaciones se elige cuáles salen, y se guarda en cada navegador. Tiene que haber una pestaña del panel abierta.
 
 ## Usuarios y permisos
 
