@@ -2,8 +2,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router-dom'
 import { sectionLabel, sectionPath } from '../serverSections'
-import { useSession } from '../session'
-import { visibleSections } from '../settingsSections'
+import type { ProfileGroup } from '../settingsSections'
 import { displayState } from './helpers'
 import { PixelIcon } from './PixelIcon'
 import type { ServerMenuProps } from './ServerMenu'
@@ -13,15 +12,14 @@ interface MobileMenuProps extends ServerMenuProps {
   shown: boolean
   setShown: (shown: boolean) => void
   title: string
-  inSettings: boolean
+  group: ProfileGroup | null
   profile: ReactNode
 }
 
 // en pantallas angostas reemplaza al menu lateral: un boton abajo, al alcance
 // del pulgar, que sube una hoja con todo
-export function MobileMenu({ shown, setShown, title, servers, open, sections, current, home, inSettings, profile }: MobileMenuProps) {
+export function MobileMenu({ shown, setShown, title, servers, open, sections, current, home, group, profile }: MobileMenuProps) {
   const { t } = useTranslation()
-  const { admin } = useSession()
   const toggle = useRef<HTMLButtonElement>(null)
   const tile = (active: boolean) => (active ? 'tile slot active' : 'tile')
   const server = servers.find((item) => item.name === open)
@@ -78,12 +76,12 @@ export function MobileMenu({ shown, setShown, title, servers, open, sections, cu
                   </div>
                 </div>
               ))}
-            {inSettings && (
+            {group && group.pages.length > 1 && (
               <div>
-                <p className="menu-title">{t('nav.panelSettings')}</p>
+                <p className="menu-title">{t(group.title)}</p>
                 <div className="tiles">
-                  {visibleSections(admin).map(({ id, label }) => (
-                    <NavLink key={id} to={`/settings/${id}`} className={({ isActive }) => tile(isActive)} onClick={choose}>
+                  {group.pages.map(({ to, label }) => (
+                    <NavLink key={to} to={to} className={({ isActive }) => tile(isActive)} onClick={choose}>
                       {t(label)}
                     </NavLink>
                   ))}

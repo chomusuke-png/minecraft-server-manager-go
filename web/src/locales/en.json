@@ -189,7 +189,7 @@
   "error.session": "The session expired. Log in again.",
   "nav.settings": "Settings",
   "global.title": "Settings",
-  "global.subtitle": "Your panel, your account and the program.",
+  "global.subtitle": "How the panel looks and how the program works.",
   "global.appliesNext": "Changes apply the next time you start each server.",
   "global.javaPath": "Default Java",
   "global.javaPathHint": "\"java\" uses the one on the PATH. Instances with their own Java don't use it.",
@@ -508,8 +508,7 @@
   "dashboard.noAccess": "You don't have access to any instance yet. Ask an administrator.",
   "detail.tab.status": "Status",
   "account.title": "My account",
-  "account.subtitle": "Your account and how the panel looks.",
-  "account.intro": "You're logged in as {{name}}. Changing the password closes your other sessions.",
+  "account.intro": "You're logged in as {{name}}.",
   "account.current": "Current password",
   "account.temporary": "Temporary password",
   "account.new": "New password",
@@ -1008,5 +1007,9 @@
   "detail.group.content": "Content",
   "detail.group.maintenance": "Maintenance",
   "install.version": "Server version",
-  "install.change": "Change"
+  "install.change": "Change",
+  "global.subtitleUser": "How the panel looks and its notifications.",
+  "account.password": "Password",
+  "account.passwordHint": "Changing it closes your other sessions.",
+  "nav.accounts": "Account and users"
 }

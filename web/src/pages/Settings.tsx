@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { api, type Settings } from '../api'
 import { AppearanceSettings } from '../components/Appearance'
-import { ChangePasswordForm } from '../components/ChangePassword'
 import { ConnectionSettings } from '../components/Connections'
 import { IntegrationSettings } from '../components/IntegrationSettings'
 import { NoticeSettings } from '../components/NoticeSettings'
@@ -13,7 +12,7 @@ import { visibleSections } from '../settingsSections'
 
 export function SettingsPage() {
   const { t } = useTranslation()
-  const { username, admin } = useSession()
+  const { admin } = useSession()
   const { section } = useParams()
   const known = visibleSections(admin).find(({ id }) => id === section)
   const { hash } = useLocation()
@@ -30,23 +29,11 @@ export function SettingsPage() {
       <header>
         <h1 className="page-title">{t('global.title')}</h1>
         <p className="muted shadow" style={{ margin: '4px 0 0' }}>
-          {t(admin ? 'global.subtitle' : 'account.subtitle')}
+          {t(admin ? 'global.subtitle' : 'global.subtitleUser')}
         </p>
       </header>
       {known.id === 'appearance' && <AppearanceSettings />}
       {known.id === 'notices' && <NoticeSettings />}
-      {known.id === 'account' && (
-        <section className="panel">
-          <div className="grass-edge" />
-          <div className="section">
-            <h2>{t('account.title')}</h2>
-            <p className="muted" style={{ margin: 0 }}>
-              {t('account.intro', { name: username })}
-            </p>
-            <ChangePasswordForm username={username} />
-          </div>
-        </section>
-      )}
       {known.admin && <AdminSettings section={known.id} />}
     </>
   )

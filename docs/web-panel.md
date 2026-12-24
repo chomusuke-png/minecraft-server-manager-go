@@ -20,7 +20,7 @@ Si vienes de la v2.0.0, tu cuenta se convierte sola con la misma contraseña, y 
 
 El menú está a la izquierda, con tus servidores y un punto que dice si están encendidos. El que abras se despliega con sus secciones, y al pasar a otro sigues en la misma. **Servidores**, arriba de la lista, lleva a la página con todos.
 
-Abajo está tu perfil, con los ajustes del panel, los usuarios y el botón de cerrar sesión.
+Abajo está tu perfil, con los ajustes del panel, tu cuenta y el botón de cerrar sesión. A los administradores, el icono de usuario les muestra también **Usuarios**.
 
 En pantallas angostas, como las de un celular, el menú es un botón abajo que dice dónde estás: al tocarlo sube una hoja con todo eso.
 
@@ -182,7 +182,7 @@ Cualquier rol deja ver la instancia, si está encendida y su dirección. Crear i
 
 ### Contraseñas olvidadas
 
-Cada uno cambia la suya en Ajustes → Mi cuenta. Si un usuario la olvida, un administrador le pone otra temporal. Si la olvida un administrador, se recupera desde la consola, incluso con el panel abierto:
+Cada uno cambia la suya en **Mi cuenta**, con el icono de usuario de su perfil. Si un usuario la olvida, un administrador le pone otra temporal. Si la olvida un administrador, se recupera desde la consola, incluso con el panel abierto:
 
 ```bash
 msm passwd admin

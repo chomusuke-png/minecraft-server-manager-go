@@ -77,7 +77,7 @@
     "user.exists": "Ya existe el usuario '{username}'.",
     "user.not_found": "El usuario '{username}' no existe.",
     "user.last_admin": "Tiene que quedar al menos un administrador.",
-    "user.own_password": "Tu propia contraseña se cambia en Ajustes, en Mi cuenta.",
+    "user.own_password": "Tu propia contraseña se cambia en Mi cuenta.",
     "role.not_found": "El rol ya no existe.",
     "role.exists": "Ya existe un rol llamado '{name}'.",
     "role.name_invalid": "El rol necesita un nombre de hasta {max} caracteres.",

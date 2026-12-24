@@ -189,7 +189,7 @@
   "error.session": "La sesión expiró. Vuelve a iniciar sesión.",
   "nav.settings": "Ajustes",
   "global.title": "Ajustes",
-  "global.subtitle": "Tu panel, tu cuenta y el programa.",
+  "global.subtitle": "Cómo se ve el panel y cómo funciona el programa.",
   "global.appliesNext": "Los cambios se aplican la próxima vez que inicies cada servidor.",
   "global.javaPath": "Java por defecto",
   "global.javaPathHint": "\"java\" usa el que esté en el PATH. Las instancias con un Java propio no lo usan.",
@@ -508,8 +508,7 @@
   "dashboard.noAccess": "Todavía no tienes acceso a ninguna instancia. Pídeselo a un administrador.",
   "detail.tab.status": "Estado",
   "account.title": "Mi cuenta",
-  "account.subtitle": "Tu cuenta y la apariencia del panel.",
-  "account.intro": "Entraste como {{name}}. Al cambiar la contraseña se cierran tus otras sesiones.",
+  "account.intro": "Entraste como {{name}}.",
   "account.current": "Contraseña actual",
   "account.temporary": "Contraseña temporal",
   "account.new": "Contraseña nueva",
@@ -1008,5 +1007,9 @@
   "detail.group.content": "Contenido",
   "detail.group.maintenance": "Mantenimiento",
   "install.version": "Versión del servidor",
-  "install.change": "Cambiar"
+  "install.change": "Cambiar",
+  "global.subtitleUser": "La apariencia del panel y sus notificaciones.",
+  "account.password": "Contraseña",
+  "account.passwordHint": "Al cambiarla se cierran tus otras sesiones.",
+  "nav.accounts": "Cuenta y usuarios"
 }

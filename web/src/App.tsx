@@ -13,6 +13,7 @@ import { ErrorAlert } from './components/ui'
 import { useServers } from './components/useServers'
 import { useUpdate } from './components/useUpdate'
 import { LoginPage, SetupPage, TemporaryPasswordPage } from './pages/Auth'
+import { AccountPage } from './pages/Account'
 import { Dashboard } from './pages/Dashboard'
 import { InstancePage } from './pages/InstancePage'
 import { SettingsPage } from './pages/Settings'
@@ -20,7 +21,7 @@ import { SetupWizard } from './pages/SetupWizard'
 import { UsersPage } from './pages/Users'
 import { currentSection, ExtraSectionsContext, sectionGroups, sectionLabel, useExtraSections } from './serverSections'
 import { SessionContext, useSession } from './session'
-import { visibleSections } from './settingsSections'
+import { openProfileGroup } from './settingsSections'
 import { themeEditorAsked } from './themeEditorEvent'
 
 type Phase = { kind: 'loading' } | { kind: 'setup' } | { kind: 'login' } | { kind: 'temporary'; me: Me } | { kind: 'ready'; me: Me } | { kind: 'error'; error: unknown }
@@ -120,8 +121,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     return () => window.removeEventListener(themeEditorAsked, open)
   }, [])
 
-  const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
-
   async function logout() {
     await flushAppearance()
     await api.logout().catch(() => undefined)
@@ -135,13 +134,14 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const section = server ? currentSection(server, extras, new URLSearchParams(search).get('tab')) : null
   const menu = { servers: servers ?? [], open: openName, sections: server ? sectionGroups(server, extras) : [], current: section, home: pathname === '/' }
 
-  const settingsSection = visibleSections(admin).find(({ id }) => pathname === `/settings/${id}`)
+  const group = openProfileGroup(pathname, admin)
   const place = openName
     ? [openName, server && section && sectionLabel(server, section, t)].filter(Boolean).join(' · ')
-    : inSettings
-      ? t(settingsSection?.label ?? 'nav.settings')
-      : t(pathname === '/users' ? 'nav.users' : pathname === '/new' ? 'dashboard.new' : 'nav.servers')
+    : group
+      ? t(group.pages.find(({ to }) => to === pathname)?.label ?? group.title)
+      : t(pathname === '/new' ? 'dashboard.new' : 'nav.servers')
   const profile = {
+    group: group?.id,
     latest: update.info?.newer ? update.info.latest : undefined,
     onNavigate: closeMenu,
     onUpdate: () => {
@@ -165,10 +165,11 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         </Link>
         <ServerMenu {...menu} />
         <ProfileBox {...profile}>
-          {inSettings && (
+          {/* con una sola no hay que elegir */}
+          {group && group.pages.length > 1 && (
             <div className="subnav">
-              {visibleSections(admin).map(({ id, label }) => (
-                <NavLink key={id} to={`/settings/${id}`} className={({ isActive }) => (isActive ? 'slot active' : '')}>
+              {group.pages.map(({ to, label }) => (
+                <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'slot active' : '')}>
                   {t(label)}
                 </NavLink>
               ))}
@@ -184,12 +185,14 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             {admin && <Route path="/users" element={<UsersPage />} />}
             <Route path="/instances/:name" element={<OpenInstance />} />
             <Route path="/instances/:name/setup" element={<SetupWizard />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/settings/account" element={<Navigate to="/account" replace />} />
             <Route path="/settings/:section?" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ExtraSectionsContext>
       </main>
-      <MobileMenu {...menu} shown={menuOpen} setShown={setMenuOpen} title={place} inSettings={inSettings} profile={<ProfileBox {...profile} />} />
+      <MobileMenu {...menu} shown={menuOpen} setShown={setMenuOpen} title={place} group={group} profile={<ProfileBox {...profile} />} />
       {editor && <ThemeEditor key={editor.id} editing={editor.id} onClose={closeEditor} />}
       <Notices update={update} updateAsked={updateAsked} onUpdateAnswered={() => setUpdateAsked(false)} />
     </div>

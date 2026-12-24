@@ -77,7 +77,7 @@
     "user.exists": "User '{username}' already exists.",
     "user.not_found": "User '{username}' does not exist.",
     "user.last_admin": "At least one administrator must remain.",
-    "user.own_password": "Your own password is changed in Settings, under My account.",
+    "user.own_password": "Your own password is changed in My account.",
     "role.not_found": "The role no longer exists.",
     "role.exists": "There is already a role named '{name}'.",
     "role.name_invalid": "The role needs a name of up to {max} characters.",
