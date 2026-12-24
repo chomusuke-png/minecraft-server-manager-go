@@ -71,7 +71,7 @@ var webCodes = []string{
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
 	codeDomainFailed, codeDomainConflict, codeDomainNotReady, codeDomainUpdated, codeDomainUpdateFailed, codeCloudflareMissing,
 	cloudflare.CodeFailed, cloudflare.CodeBadToken, cloudflare.CodeNoZones, cloudflare.CodeZoneMissing,
-	codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
+	codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationOff, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 	codeModsUnsupported, codeModSearchFailed, codeModNoVersion, codeModInstalled, codeModExternal, codeModDependency,
 	codeModInstallFailed, codeModStopFirst, codeModClientOnly, codeModTooMany,
 }
@@ -123,6 +123,7 @@ var statusFor = map[string]int{
 	codePlayerNoStats:                http.StatusNotFound,
 	codeIntegrationNotFound:          http.StatusNotFound,
 	codeIntegrationMissing:           http.StatusConflict,
+	codeIntegrationOff:               http.StatusConflict,
 	codeIntegrationNoPage:            http.StatusConflict,
 	codeDomainFailed:                 http.StatusBadGateway,
 	codeDomainConflict:               http.StatusConflict,

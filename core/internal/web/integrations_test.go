@@ -63,6 +63,26 @@ func TestIntegrations(t *testing.T) {
 		t.Errorf("got %v", body)
 	}
 
+	turnOff := func(ids ...string) map[string]any {
+		_, body := c.do("PATCH", "/api/settings", map[string]any{"disabledIntegrations": append([]string{}, ids...)})
+		return body
+	}
+	if body := turnOff("nada"); errorCode(body) != codeIntegrationNotFound {
+		t.Errorf("got %v", body)
+	}
+	if body := turnOff("chunky"); body["integrations"].([]any)[0].(map[string]any)["enabled"] != false {
+		t.Errorf("got %v", body)
+	}
+	available(0)
+	if status, body := c.do("GET", path, nil); status != http.StatusConflict || errorCode(body) != codeIntegrationOff {
+		t.Errorf("got %d %v", status, body)
+	}
+	if _, body := c.do("GET", "/api/instances/mia/addons", nil); len(body["integrations"].(map[string]any)) != 0 {
+		t.Errorf("got %v", body)
+	}
+	turnOff()
+	available(1)
+
 	fake.setState("mia", supervisor.StateStopped)
 	c.do("PATCH", "/api/instances/mia/addons/plugins/Chunky.jar", map[string]any{"enabled": false})
 	available(0)

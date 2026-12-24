@@ -963,5 +963,7 @@
   "font.atkinson": "Atkinson · fácil de leer",
   "font.pixelify": "Pixelify Sans",
   "font.jetbrains": "JetBrains Mono",
-  "font.vt323": "VT323 · terminal antigua"
+  "font.vt323": "VT323 · terminal antigua",
+  "integrations.title": "Integraciones",
+  "integrations.intro": "El panel trae ventanas para manejar estos plugins y mods en los servidores que los tengan. Al desactivar una desaparecen sus botones, su pestaña y sus avisos en todos los servidores; el plugin sigue instalado y funcionando."
 }

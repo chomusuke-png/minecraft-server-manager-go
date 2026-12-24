@@ -8,17 +8,19 @@ import (
 )
 
 type Config struct {
-	JavaPath           string `json:"java_path"`
-	JarName            string `json:"jar_name"`
-	RAMGB              int    `json:"ram_gb"`
-	PlayitPath         string `json:"playit_path"`
-	NgrokPath          string `json:"ngrok_path"`
-	NgrokAuthToken     string `json:"ngrok_authtoken,omitempty"`
-	BackupsPath        string `json:"backups_path,omitempty"`
-	CurseForgeAPIKey   string `json:"curseforge_api_key,omitempty"`
-	CloudflareToken    string `json:"cloudflare_token,omitempty"`
-	DisableUpdateCheck bool   `json:"disable_update_check,omitempty"`
-	Language           string `json:"language,omitempty"`
+	JavaPath         string `json:"java_path"`
+	JarName          string `json:"jar_name"`
+	RAMGB            int    `json:"ram_gb"`
+	PlayitPath       string `json:"playit_path"`
+	NgrokPath        string `json:"ngrok_path"`
+	NgrokAuthToken   string `json:"ngrok_authtoken,omitempty"`
+	BackupsPath      string `json:"backups_path,omitempty"`
+	CurseForgeAPIKey string `json:"curseforge_api_key,omitempty"`
+	CloudflareToken  string `json:"cloudflare_token,omitempty"`
+	// las que se apagan, y no las activas: una nueva viene encendida
+	DisabledIntegrations []string `json:"disabled_integrations,omitempty"`
+	DisableUpdateCheck   bool     `json:"disable_update_check,omitempty"`
+	Language             string   `json:"language,omitempty"`
 }
 
 func DefaultConfig() *Config {

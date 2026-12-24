@@ -60,6 +60,10 @@ En Fabric, Quilt, Forge, NeoForge y Arclight hay un buscador igual para mods, en
 - Algunos autores de CurseForge no dejan que otros programas descarguen sus mods: esos hay que bajarlos de su página y subirlos.
 - Un mod que solo sirve en el cliente no se instala. CurseForge no avisa cuáles son en los resultados: se sabe al descargarlo.
 
+### Integraciones con plugins
+
+El panel trae ventanas para manejar Chunky, LuckPerms, spark y BlueMap en los servidores que los tengan. Vienen activadas, y un administrador puede desactivar las que no use en Ajustes → Integraciones. El plugin sigue instalado y funcionando.
+
 ### Chunky
 
 Si un servidor tiene Chunky, como plugin o como mod, en su fila aparece un botón **Abrir**, que ven quienes también pueden mandar comandos. En la consola, al lado de Enviar, hay un botón con una pieza que lleva a lo mismo. Desde ahí se genera el mundo por adelantado, para que no haya tirones cuando alguien explora zonas nuevas. Se elige el mundo, la forma, el radio y el centro, y se ve el avance con lo que falta. Se puede pausar y seguir otro día, aunque se reinicie el servidor.

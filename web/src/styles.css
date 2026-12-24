@@ -187,6 +187,7 @@ select.field { appearance: auto; }
 .connection-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; }
 .connection-name { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .connection-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 12px 14px; }
+.integration-row { padding: 10px 12px; gap: 14px; cursor: pointer; }
 .connection-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .content { flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px; }
 

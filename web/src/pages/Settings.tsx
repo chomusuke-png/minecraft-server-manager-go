@@ -5,6 +5,7 @@ import { api, type Settings } from '../api'
 import { AppearanceSettings } from '../components/Appearance'
 import { ChangePasswordForm } from '../components/ChangePassword'
 import { ConnectionSettings } from '../components/Connections'
+import { IntegrationSettings } from '../components/IntegrationSettings'
 import { NoticeSettings } from '../components/NoticeSettings'
 import { ErrorAlert } from '../components/ui'
 import { useSession } from '../session'
@@ -51,7 +52,7 @@ export function SettingsPage() {
   )
 }
 
-function AdminSettings({ section }: { section: 'program' | 'connections' }) {
+function AdminSettings({ section }: { section: 'program' | 'integrations' | 'connections' }) {
   const { t } = useTranslation()
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -75,7 +76,9 @@ function AdminSettings({ section }: { section: 'program' | 'connections' }) {
   return (
     <>
       <ErrorAlert error={error} />
-      {section === 'program' ? <ProgramForm settings={settings} onSaved={setSettings} /> : <ConnectionSettings settings={settings} onSaved={setSettings} reload={load} />}
+      {section === 'program' && <ProgramForm settings={settings} onSaved={setSettings} />}
+      {section === 'integrations' && <IntegrationSettings settings={settings} onSaved={setSettings} />}
+      {section === 'connections' && <ConnectionSettings settings={settings} onSaved={setSettings} reload={load} />}
     </>
   )
 }

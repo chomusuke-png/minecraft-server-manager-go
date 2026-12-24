@@ -263,11 +263,13 @@ export interface Settings {
   defaultBackupsPath: string
   curseForgeKeySet: boolean
   cloudflareTokenSet: boolean
+  integrations: { id: string; enabled: boolean }[]
   playit: PlayitStatus
   ngrok: { installed: boolean }
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'cloudflareTokenSet' | 'defaultBackupsPath' | 'playit' | 'ngrok'>> & {
+export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'cloudflareTokenSet' | 'defaultBackupsPath' | 'integrations' | 'playit' | 'ngrok'>> & {
+  disabledIntegrations?: string[]
   ngrokAuthToken?: string
   curseForgeKey?: string
   cloudflareToken?: string

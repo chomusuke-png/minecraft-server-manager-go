@@ -3,6 +3,7 @@ export const settingsSections = [
   { id: 'notices', label: 'notices.title', admin: false },
   { id: 'account', label: 'account.title', admin: false },
   { id: 'program', label: 'program.title', admin: true },
+  { id: 'integrations', label: 'integrations.title', admin: true },
   { id: 'connections', label: 'connections.title', admin: true },
 ] as const
 

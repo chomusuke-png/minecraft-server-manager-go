@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"slices"
 
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
@@ -17,6 +18,7 @@ import (
 const (
 	codeIntegrationNotFound = "integration.not_found"
 	codeIntegrationMissing  = "integration.missing"
+	codeIntegrationOff      = "integration.off"
 )
 
 func newIntegrations() []integration.Integration {
@@ -31,18 +33,58 @@ var integrationErrors = func() map[string]int {
 	return all
 }()
 
+func (s *Server) integrationOn(id string) bool {
+	return !slices.Contains(s.store.Get().DisabledIntegrations, id)
+}
+
+func (s *Server) activeIntegrations() []integration.Integration {
+	var active []integration.Integration
+	for _, item := range s.integrations {
+		if s.integrationOn(item.ID()) {
+			active = append(active, item)
+		}
+	}
+	return active
+}
+
+type integrationSetting struct {
+	ID      string `json:"id"`
+	Enabled bool   `json:"enabled"`
+}
+
+func (s *Server) integrationSettings() []integrationSetting {
+	settings := make([]integrationSetting, len(s.integrations))
+	for i, item := range s.integrations {
+		settings[i] = integrationSetting{ID: item.ID(), Enabled: s.integrationOn(item.ID())}
+	}
+	return settings
+}
+
+func (s *Server) checkIntegrations(ids []string) error {
+	for _, id := range ids {
+		if !slices.ContainsFunc(s.integrations, func(item integration.Integration) bool { return item.ID() == id }) {
+			return i18n.NewError(codeIntegrationNotFound, nil)
+		}
+	}
+	return nil
+}
+
 func (s *Server) findIntegration(id string) (integration.Integration, error) {
 	for _, found := range s.integrations {
-		if found.ID() == id {
-			return found, nil
+		if found.ID() != id {
+			continue
 		}
+		if !s.integrationOn(id) {
+			return nil, i18n.NewError(codeIntegrationOff, nil)
+		}
+		return found, nil
 	}
 	return nil, i18n.NewError(codeIntegrationNotFound, nil)
 }
 
 func (s *Server) integrationJars(dir string) map[string]string {
 	jars := map[string]string{}
-	for _, item := range s.integrations {
+	for _, item := range s.activeIntegrations() {
 		if jar := item.Jar(dir); jar != "" {
 			jars[jar] = item.ID()
 		}
@@ -58,7 +100,7 @@ func (s *Server) handleListIntegrations(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ids := []string{}
-	for _, item := range s.integrations {
+	for _, item := range s.activeIntegrations() {
 		if integration.Available(item, summary.Dir) {
 			ids = append(ids, item.ID())
 		}
@@ -115,7 +157,7 @@ func (s *Server) handleIntegrationAction(w http.ResponseWriter, r *http.Request)
 }
 
 func (s *Server) watchLine(name, line string) *integration.Alert {
-	for _, item := range s.integrations {
+	for _, item := range s.activeIntegrations() {
 		if alert := item.Watch(instance.Dir(name), line); alert != nil {
 			return alert
 		}

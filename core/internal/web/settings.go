@@ -26,6 +26,8 @@ type settingsView struct {
 	CurseForgeKeySet   bool   `json:"curseForgeKeySet"`
 	CloudflareTokenSet bool   `json:"cloudflareTokenSet"`
 
+	Integrations []integrationSetting `json:"integrations"`
+
 	Playit playit.Status `json:"playit"`
 	Ngrok  struct {
 		Installed bool `json:"installed"`
@@ -45,6 +47,7 @@ func (s *Server) settingsView() settingsView {
 		DefaultBackupsPath: approot.Path(defaultBackupsFolder),
 		CurseForgeKeySet:   cfg.CurseForgeAPIKey != "",
 		CloudflareTokenSet: cfg.CloudflareToken != "",
+		Integrations:       s.integrationSettings(),
 		Playit:             s.ops.playitStatus(cfg),
 	}
 	view.Ngrok.Installed = fileExists(cfg.NgrokPath)
@@ -70,6 +73,8 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		BackupsPath        *string `json:"backupsPath"`
 		CurseForgeKey      *string `json:"curseForgeKey"`
 		CloudflareToken    *string `json:"cloudflareToken"`
+
+		DisabledIntegrations *[]string `json:"disabledIntegrations"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -84,6 +89,12 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
+	if body.DisabledIntegrations != nil {
+		if err := s.checkIntegrations(*body.DisabledIntegrations); err != nil {
+			writeError(w, r, err)
+			return
+		}
+	}
 	if body.CloudflareToken != nil {
 		*body.CloudflareToken = strings.TrimSpace(*body.CloudflareToken)
 		if token := *body.CloudflareToken; token != "" {
@@ -114,6 +125,9 @@ func (s *Server) handleUpdateSettingsGlobal(w http.ResponseWriter, r *http.Reque
 				return i18n.NewError("settings.language_invalid", i18n.Params{"language": language})
 			}
 			cfg.Language = language
+		}
+		if body.DisabledIntegrations != nil {
+			cfg.DisabledIntegrations = *body.DisabledIntegrations
 		}
 		if body.DisableUpdateCheck != nil {
 			cfg.DisableUpdateCheck = *body.DisableUpdateCheck

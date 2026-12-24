@@ -963,5 +963,7 @@
   "font.atkinson": "Atkinson · easy to read",
   "font.pixelify": "Pixelify Sans",
   "font.jetbrains": "JetBrains Mono",
-  "font.vt323": "VT323 · old terminal"
+  "font.vt323": "VT323 · old terminal",
+  "integrations.title": "Integrations",
+  "integrations.intro": "The panel has windows to manage these plugins and mods on the servers that have them. Turning one off removes its buttons, its tab and its notices on every server; the plugin stays installed and running."
 }

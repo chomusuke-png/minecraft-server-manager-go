@@ -75,7 +75,7 @@ func (s *Server) handleListTabs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids := []string{}
-	for _, item := range s.integrations {
+	for _, item := range s.activeIntegrations() {
 		if _, ok := item.(integration.Page); ok && integration.Available(item, summary.Dir) {
 			ids = append(ids, item.ID())
 		}

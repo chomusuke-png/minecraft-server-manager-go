@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
 )
 
@@ -15,7 +16,7 @@ func TestLoadCreatesDefaultWhenMissing(t *testing.T) {
 	}
 
 	want := DefaultConfig()
-	if *cfg != *want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
 
@@ -47,7 +48,7 @@ func TestLoadReadsExistingConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if *cfg != custom {
+	if !reflect.DeepEqual(*cfg, custom) {
 		t.Errorf("got %+v, want %+v", cfg, custom)
 	}
 }
