@@ -11,6 +11,7 @@ import (
 	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/integration/chunky"
 	"minecraft-manager/internal/integration/luckperms"
+	"minecraft-manager/internal/integration/spark"
 	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/supervisor"
 )
@@ -120,6 +121,8 @@ var statusFor = map[string]int{
 	codeIntegrationNotFound:          http.StatusNotFound,
 	codeIntegrationMissing:           http.StatusConflict,
 	chunky.CodeNoAnswer:              http.StatusBadGateway,
+	spark.CodeNoAnswer:               http.StatusBadGateway,
+	spark.CodeBusy:                   http.StatusConflict,
 	luckperms.CodeNoAnswer:           http.StatusBadGateway,
 	luckperms.CodeEditorFailed:       http.StatusBadGateway,
 	luckperms.CodeNotApplied:         http.StatusConflict,

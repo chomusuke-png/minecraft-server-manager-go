@@ -1,6 +1,6 @@
 // los avisos de la esquina que se pueden apagar. la eleccion se guarda en el
 // navegador, igual que el tema
-export const noticeKinds = ['started', 'crashed', 'install', 'backup', 'tasks', 'chunky', 'disk'] as const
+export const noticeKinds = ['started', 'crashed', 'install', 'backup', 'tasks', 'chunky', 'spark', 'disk'] as const
 export type NoticeKind = (typeof noticeKinds)[number]
 
 const storageKey = 'msm.noticesOff'

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { Instance } from '../api'
 import { ChunkyWindow } from './chunky/ChunkyWindow'
 import { LuckPermsWindow } from './luckperms/LuckPermsWindow'
+import { SparkWindow } from './spark/SparkWindow'
 
 export interface IntegrationWindowProps {
   instance: Instance
@@ -15,4 +16,5 @@ export interface IntegrationWindowProps {
 export const integrationWindows: Record<string, ComponentType<IntegrationWindowProps>> = {
   chunky: ChunkyWindow,
   luckperms: LuckPermsWindow,
+  spark: SparkWindow,
 }

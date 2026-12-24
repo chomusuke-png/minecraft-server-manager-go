@@ -70,6 +70,13 @@ Si un servidor tiene LuckPerms, como plugin o como mod, se abre igual que Chunky
 
 El panel lee los datos con `lp export` y borra el archivo enseguida, así que en la consola quedan unas líneas cada vez.
 
+### spark
+
+Si un servidor tiene spark, como plugin o como mod, se abre igual que Chunky. Paper ya lo trae desde la 1.21: ahí no sale en la lista de plugins, pero sí en el botón de la consola, después del primer inicio.
+
+- **Cómo anda**: los ticks por segundo, lo que tarda cada tick y el CPU. Se piden al abrir la ventana y con el botón de actualizar.
+- **Buscar qué lo frena**: mide durante 30 segundos, 1 minuto o 5, y deja un informe con lo que más tiempo gasta. Se puede medir solo los tirones, los ticks de más de 50 ms. El informe se sube a los servidores de spark con los plugins o mods y la configuración del servidor.
+
 ## Tareas programadas
 
 Cada servidor puede hacer un backup, reiniciarse, encenderse, apagarse o mandar un comando, a una hora (todos los días o los que elijas) o cada cierto tiempo. Al reiniciar o apagar se puede avisar antes en el chat: con la anticipación que elijas, un minuto antes y diez segundos antes. El mensaje se puede cambiar, y `{tiempo}` se reemplaza por lo que falta.
@@ -89,6 +96,7 @@ Salen en la esquina, en cualquier página del panel, y también cambian el títu
 - Terminó o falló una instalación, una copia de seguridad o una restauración.
 - Falló una tarea programada. De las copias programadas solo se avisa si fallan.
 - Chunky terminó de generar un mundo.
+- spark terminó de medir un servidor.
 - Queda poco disco donde están los servidores: menos de 5 GB, o del 10 % en discos chicos. Este lo ven solo los administradores.
 
 Las de problemas se quedan hasta que las cierres. En Ajustes se elige cuáles salen, y se guarda en cada navegador. Tiene que haber una pestaña del panel abierta.
@@ -104,7 +112,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Iniciar, Detener, Reiniciar | Van por separado. |
 | Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
-| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky) y [LuckPerms](#luckperms). |
+| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky), [LuckPerms](#luckperms) y [spark](#spark). |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |

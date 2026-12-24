@@ -447,6 +447,8 @@ select.field { appearance: auto; }
 .lp-open { display: flex; flex-direction: column; gap: 8px; }
 .lp-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 2px 2px 8px; border: 2px solid #000; background: var(--panel); overflow-wrap: anywhere; }
 .lp-remove { width: 32px; padding: 0; }
+.spark-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.spark-value { font-size: 22px; }
 .backup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 12px; }
 .backup-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .backup-note { color: var(--yellow); }

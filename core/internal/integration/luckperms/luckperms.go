@@ -469,28 +469,22 @@ type Editor struct {
 }
 
 var (
-	// las partes que el servidor pone antes de cada mensaje, como la hora. un
-	// jugador podria escribir lo mismo en el chat, pero su nombre va antes
-	lineStart    = `^(?:\s*(?:\[[^\]]*\]|\([^)]*\)):?)*\s*`
-	editorURL    = regexp.MustCompile(lineStart + `(https?://\S+)$`)
-	trustCommand = regexp.MustCompile(lineStart + `[^<>]*/\S+ trusteditor ([A-Za-z0-9_-]{1,40})\b`)
+	editorURL    = regexp.MustCompile(`^https?://\S+$`)
+	trustCommand = regexp.MustCompile(`^[^<>]*/\S+ trusteditor ([A-Za-z0-9_-]{1,40})\b`)
 )
 
 const trustEcho = "> lp trusteditor "
 
 func (l *LuckPerms) openEditor(target integration.Target) (Editor, error) {
-	var last uint64
-	if lines := target.Servers.Logs(target.Name, 0); len(lines) > 0 {
-		last = lines[len(lines)-1].Seq
-	}
+	last := integration.LastSeq(target)
 	if err := target.Servers.Send(target.Name, "lp editor"); err != nil {
 		return Editor{}, err
 	}
 	for deadline := time.Now().Add(l.editorTimeout); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 		for _, line := range target.Servers.Logs(target.Name, last) {
 			last = line.Seq
-			if match := editorURL.FindStringSubmatch(strings.TrimSpace(supervisor.PlainText(line.Text))); match != nil {
-				return Editor{URL: match[1]}, nil
+			if text := integration.Message(line.Text); editorURL.MatchString(text) {
+				return Editor{URL: text}, nil
 			}
 		}
 	}
@@ -511,7 +505,7 @@ func waiting(lines []supervisor.Line) Waiting {
 		text := strings.TrimSpace(supervisor.PlainText(line.Text))
 		if strings.HasPrefix(text, "> lp editor") || found.Session != "" && text == trustEcho+found.Session {
 			found = Waiting{}
-		} else if match := trustCommand.FindStringSubmatch(text); match != nil {
+		} else if match := trustCommand.FindStringSubmatch(integration.Message(line.Text)); match != nil {
 			found = Waiting{Session: match[1], Browser: browserOf(previous, match[1])}
 		}
 		previous = text

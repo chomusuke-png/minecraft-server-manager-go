@@ -128,6 +128,10 @@ export function Notices() {
       add({ id: `task:${instance}`, kind: 'tasks', title: t('notice.taskFailed', { name: instance, task: t(`tasks.action.${String(params.action)}`) }), text: String(params.error), bad: true, page })
       return
     }
+    if (code === 'spark.done') {
+      add({ id: `spark:${instance}`, kind: 'spark', title: t('notice.spark', { name: instance }), text: t('notice.sparkText'), page: instancePage(instance) })
+      return
+    }
     if (code !== 'chunky.done') return
     const world = String(params.world)
     add({

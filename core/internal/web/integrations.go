@@ -9,6 +9,7 @@ import (
 	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/integration/chunky"
 	"minecraft-manager/internal/integration/luckperms"
+	"minecraft-manager/internal/integration/spark"
 )
 
 const (
@@ -18,7 +19,7 @@ const (
 
 // newIntegrations son las que trae el programa, en el orden del panel
 func newIntegrations() []integration.Integration {
-	return []integration.Integration{chunky.New(), luckperms.New()}
+	return []integration.Integration{chunky.New(), luckperms.New(), spark.New()}
 }
 
 func (s *Server) findIntegration(id string) (integration.Integration, error) {
@@ -51,7 +52,7 @@ func (s *Server) handleListIntegrations(w http.ResponseWriter, r *http.Request) 
 	}
 	ids := []string{}
 	for _, item := range s.integrations {
-		if item.Jar(summary.Dir) != "" {
+		if integration.Available(item, summary.Dir) {
 			ids = append(ids, item.ID())
 		}
 	}
@@ -69,7 +70,7 @@ func (s *Server) integrationTarget(r *http.Request) (integration.Integration, in
 	if err != nil {
 		return nil, integration.Target{}, err
 	}
-	if found.Jar(summary.Dir) == "" {
+	if !integration.Available(found, summary.Dir) {
 		return nil, integration.Target{}, i18n.NewError(codeIntegrationMissing, nil)
 	}
 	return found, integration.Target{Name: summary.Name, Dir: summary.Dir, Servers: s.servers}, nil

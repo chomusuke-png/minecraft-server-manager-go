@@ -220,10 +220,7 @@ func (c *Chunky) Run(target integration.Target, action string, input json.RawMes
 
 // ask manda un comando y espera lo que conteste
 func (c *Chunky) ask(target integration.Target, command string) (Answer, error) {
-	var last uint64
-	if lines := target.Servers.Logs(target.Name, 0); len(lines) > 0 {
-		last = lines[len(lines)-1].Seq
-	}
+	last := integration.LastSeq(target)
 	if err := target.Servers.Send(target.Name, command); err != nil {
 		return Answer{}, err
 	}

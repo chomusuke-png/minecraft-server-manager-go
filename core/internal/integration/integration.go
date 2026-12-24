@@ -29,6 +29,21 @@ type Alert struct {
 	Params map[string]any `json:"params"`
 }
 
+// BuiltIn lo tiene ademas la integracion de algo que algunos servidores ya traen,
+// sin un .jar en sus carpetas
+type BuiltIn interface {
+	BuiltIn(instanceDir string) bool
+}
+
+// Available dice si se puede usar en una instancia
+func Available(item Integration, instanceDir string) bool {
+	if item.Jar(instanceDir) != "" {
+		return true
+	}
+	found, ok := item.(BuiltIn)
+	return ok && found.BuiltIn(instanceDir)
+}
+
 type Integration interface {
 	ID() string
 	// Jar es el archivo del plugin o mod que necesita, vacio si no esta
