@@ -1,0 +1,7 @@
+{
+    "luckperms.invalid": "Revisa los datos. Un grupo lleva solo letras minúsculas, números, guiones y guiones bajos, y un permiso no lleva espacios.",
+    "luckperms.no_answer": "LuckPerms no respondió. Si lo acabas de instalar, reinicia el servidor. Si no, revisa la consola.",
+    "luckperms.not_applied": "LuckPerms no hizo el cambio. En la consola dice por qué.",
+    "luckperms.player_unknown": "LuckPerms no conoce a {name}. Tiene que haber entrado al servidor al menos una vez.",
+    "luckperms.editor_failed": "LuckPerms no pudo crear el editor web. En la consola dice por qué."
+}

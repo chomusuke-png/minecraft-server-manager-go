@@ -1,0 +1,4 @@
+.lp-link { color: var(--aqua); text-decoration: underline; }
+.lp-done { margin: 0; min-height: 1.4em; color: var(--green); }
+.lp-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 2px 2px 8px; border: 2px solid #000; background: var(--panel); overflow-wrap: anywhere; }
+.lp-remove { width: 32px; padding: 0; }

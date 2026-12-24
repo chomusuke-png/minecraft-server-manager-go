@@ -4,7 +4,9 @@
 package chunky
 
 import (
+	"embed"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,6 +21,13 @@ import (
 	"minecraft-manager/internal/supervisor"
 	"minecraft-manager/internal/world"
 )
+
+const id = "chunky"
+
+//go:embed locales/*.json
+var texts embed.FS
+
+func init() { i18n.Register(id, texts) }
 
 const (
 	CodeInvalid  = "chunky.invalid"
@@ -49,7 +58,14 @@ func New() *Chunky {
 	return &Chunky{answerTimeout: defaultAnswerTimeout, finder: integration.Finder{Plugin: "chunky", Mod: "chunky"}}
 }
 
-func (*Chunky) ID() string { return "chunky" }
+func (*Chunky) ID() string { return id }
+
+func (*Chunky) Errors() map[string]int {
+	return map[string]int{
+		CodeInvalid:  http.StatusBadRequest,
+		CodeNoAnswer: http.StatusBadGateway,
+	}
+}
 
 func (c *Chunky) Jar(instanceDir string) string { return c.finder.Find(instanceDir).Jar }
 

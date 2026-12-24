@@ -4,45 +4,47 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"testing/fstest"
 )
 
-// todos los idiomas tienen que traducir exactamente los mismos codigos, si no
-// a alguien le aparece el codigo pelado o el texto en otro idioma
-func TestCatalogsHaveTheSameKeys(t *testing.T) {
-	base := catalogs[Default]
-	for language, catalog := range catalogs {
-		for code := range base {
-			if _, ok := catalog[code]; !ok {
-				t.Errorf("%s: falta %q", language, code)
-			}
-		}
-		for code := range catalog {
-			if _, ok := base[code]; !ok {
-				t.Errorf("%s: sobra %q, no esta en %s", language, code, Default)
-			}
-		}
+// todos los idiomas tienen que traducir los mismos codigos con los mismos
+// datos, si no a alguien le aparece el codigo pelado o un texto a medias
+func TestCatalogsMatch(t *testing.T) {
+	for _, problem := range check(catalogs) {
+		t.Error(problem)
 	}
 }
 
-// un placeholder mal escrito en una traduccion se mostraria tal cual
-func TestCatalogsUseTheSamePlaceholders(t *testing.T) {
-	for code, text := range catalogs[Default] {
-		want := placeholders(text)
-		for language, catalog := range catalogs {
-			if got := placeholders(catalog[code]); !slices.Equal(got, want) {
-				t.Errorf("%s %s: placeholders %v, want %v", language, code, got, want)
-			}
-		}
+func TestRegister(t *testing.T) {
+	files := func(es, en string) fstest.MapFS {
+		return fstest.MapFS{"locales/es.json": {Data: []byte(es)}, "locales/en.json": {Data: []byte(en)}}
 	}
-}
+	for name, bad := range map[string]fstest.MapFS{
+		"falta un codigo":   files(`{"prueba.a": "a", "prueba.b": "b"}`, `{"prueba.a": "a"}`),
+		"sobra un codigo":   files(`{"prueba.a": "a"}`, `{"prueba.a": "a", "prueba.b": "b"}`),
+		"datos distintos":   files(`{"prueba.a": "{x}"}`, `{"prueba.a": "{y}"}`),
+		"codigo de otro":    files(`{"server.a": "a"}`, `{"server.a": "a"}`),
+		"falta un idioma":   {"locales/es.json": {Data: []byte(`{"prueba.a": "a"}`)}},
+		"no es un catalogo": files(`[]`, `[]`),
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: deberia fallar", name)
+				}
+			}()
+			Register("prueba", bad)
+		}()
+	}
 
-func placeholders(text string) []string {
-	var names []string
-	for _, match := range placeholder.FindAllStringSubmatch(text, -1) {
-		names = append(names, match[1])
+	for _, catalog := range catalogs {
+		delete(catalog, "prueba.a")
+		defer delete(catalog, "prueba.a")
 	}
-	slices.Sort(names)
-	return slices.Compact(names)
+	Register("prueba", files(`{"prueba.a": "hola {x}"}`, `{"prueba.a": "hi {x}"}`))
+	if got := T("en", "prueba.a", Params{"x": "ana"}); got != "hi ana" {
+		t.Errorf("got %q", got)
+	}
 }
 
 func TestLanguagesAreSpanishAndEnglish(t *testing.T) {

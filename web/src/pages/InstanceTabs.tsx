@@ -9,7 +9,8 @@ import { PluginVersions } from '../components/PluginVersions'
 import { PortField } from '../components/PortField'
 import { ErrorAlert } from '../components/ui'
 import { useFileDrop } from '../components/useFileDrop'
-import { integrationWindows } from '../integrations'
+import { integrations as known } from '../integrations'
+import { IntegrationWindow } from '../integrations/IntegrationWindow'
 import { can } from '../session'
 import { AddonBulk } from './AddonBulk'
 
@@ -43,8 +44,6 @@ export function AddonsTab({ instance }: { instance: Instance }) {
     )
   }
 
-  const IntegrationWindow = integration ? integrationWindows[integration] : undefined
-
   return (
     <>
       <ErrorAlert error={error} />
@@ -70,7 +69,7 @@ export function AddonsTab({ instance }: { instance: Instance }) {
           />
         )
       })}
-      {IntegrationWindow && <IntegrationWindow instance={instance} onClose={closeIntegration} />}
+      {integration && <IntegrationWindow id={integration} instance={instance} onClose={closeIntegration} />}
       {searching && <PluginSearch instance={instance} kind={searching.kind} initial={searching.text} onInstalled={load} onClose={closeSearch} />}
       {changing?.addon.origin && (
         <PluginVersions
@@ -225,11 +224,11 @@ function AddonList({
                   {addon.enabled ? t('addons.enabled') : t('addons.disabled')}
                 </span>
                 <span className="muted small">{formatBytes(addon.size, i18n.language)}</span>
-                {integrationWindows[integrations[addon.name]] && (
+                {known[integrations[addon.name]] && (
                   <button
                     type="button"
                     className="btn btn-green btn-small"
-                    aria-label={t('integration.openName', { name: t(`integration.${integrations[addon.name]}.title`) })}
+                    aria-label={t('integration.openName', { name: t(`${integrations[addon.name]}.title`) })}
                     onClick={() => onIntegration(integrations[addon.name])}
                   >
                     {t('integration.open')}

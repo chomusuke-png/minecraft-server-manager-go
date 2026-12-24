@@ -8,6 +8,14 @@ export type Language = (typeof languages)[number]
 // "system" sigue el idioma del sistema (el que informa el navegador)
 export type LanguagePreference = Language | 'system'
 
+// cada integracion trae los suyos en su carpeta
+const catalogs = import.meta.glob<Record<string, string>>('./integrations/*/locales/*.json', { eager: true, import: 'default' })
+
+function textsOf(language: Language, own: Record<string, string>) {
+  const others = Object.entries(catalogs).filter(([path]) => path.endsWith(`/${language}.json`))
+  return Object.assign({}, own, ...others.map(([, texts]) => texts)) as Record<string, string>
+}
+
 const storageKey = 'msm.language'
 
 // si el sistema esta en un idioma que el panel no tiene, se usa ingles
@@ -38,7 +46,7 @@ function resolve(preference: LanguagePreference): Language {
 }
 
 void i18n.use(initReactI18next).init({
-  resources: { es: { translation: es }, en: { translation: en } },
+  resources: { es: { translation: textsOf('es', es) }, en: { translation: textsOf('en', en) } },
   lng: resolve(languagePreference()),
   fallbackLng: fallbackLanguage,
   interpolation: { escapeValue: false },

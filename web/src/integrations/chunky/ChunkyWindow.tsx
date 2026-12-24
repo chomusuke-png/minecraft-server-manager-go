@@ -1,10 +1,12 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Instance } from '../../api'
+import { api } from '../../api'
 import { duration, formatBytes } from '../../components/helpers'
 import { PixelIcon } from '../../components/PixelIcon'
 import { ErrorAlert, Modal } from '../../components/ui'
+import type { IntegrationWindowProps } from '../types'
 import { worldName } from './worldName'
+import './style.css'
 
 interface Task {
   world: string
@@ -43,7 +45,7 @@ const maxCenter = 30000000
 const bytesPerChunk = 7031
 
 // ChunkyWindow genera el mundo por adelantado con Chunky y muestra su avance
-export function ChunkyWindow({ instance, onClose }: { instance: Instance; onClose: () => void }) {
+export function ChunkyWindow({ instance, onClose }: IntegrationWindowProps) {
   const { t } = useTranslation()
   const [state, setState] = useState<ChunkyState | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -97,7 +99,7 @@ export function ChunkyWindow({ instance, onClose }: { instance: Instance; onClos
   return (
     <Modal
       wide
-      title={t('integration.chunky.title')}
+      title={t('chunky.title')}
       actions={
         <button type="button" className="toast-close" aria-label={t('common.close')} onClick={onClose}>
           <PixelIcon name="close" />
@@ -105,7 +107,7 @@ export function ChunkyWindow({ instance, onClose }: { instance: Instance; onClos
       }
       onClose={onClose}
     >
-      <p className="muted" style={{ margin: 0 }}>{t('integration.chunky.about')}</p>
+      <p className="muted" style={{ margin: 0 }}>{t('chunky.about')}</p>
       <ErrorAlert error={error} />
       {!state && !error && <p className="muted" style={{ margin: 0 }}>{t('common.loading')}</p>}
       {state && (

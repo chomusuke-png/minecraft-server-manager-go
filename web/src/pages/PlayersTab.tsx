@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type Instance, type ListedPlayer, type PlayerAction, type Players } from '../api'
 import { PlayerHead } from '../components/PlayerHead'
 import { PlayerStats } from '../components/PlayerStats'
-import { LuckPermsWindow } from '../integrations/luckperms/LuckPermsWindow'
-import { usePlayerGroups } from '../integrations/luckperms/usePlayerGroups'
+import { IntegrationWindow } from '../integrations/IntegrationWindow'
+import { usePlayerTools } from '../integrations/usePlayerTools'
 import { ErrorAlert, Modal } from '../components/ui'
 import { can } from '../session'
 
@@ -27,9 +27,9 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<{ player: string; action: ReasonAction } | null>(null)
-  const { groups, reload: reloadGroups } = usePlayerGroups(instance)
-  // de quien se estan viendo los grupos de LuckPerms
-  const [grouping, setGrouping] = useState<string | null>(null)
+  const { tools, reload: reloadTools } = usePlayerTools(instance)
+  // la integracion abierta y en que jugador
+  const [tool, setTool] = useState<{ id: string; player: string } | null>(null)
   const running = instance.status.state === 'running'
   const online = instance.status.players
 
@@ -55,10 +55,10 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   }
 
   const closeAsking = useCallback(() => setAsking(null), [])
-  const closeGrouping = useCallback(() => {
-    setGrouping(null)
-    reloadGroups()
-  }, [reloadGroups])
+  const closeTool = useCallback(() => {
+    setTool(null)
+    reloadTools()
+  }, [reloadTools])
 
   if (!players) return error ? <ErrorAlert error={error} /> : <p className="shadow">{t('common.loading')}</p>
 
@@ -68,13 +68,13 @@ export function PlayersTab({ instance }: { instance: Instance }) {
   const manage = can(instance, 'players.manage')
   // dar op equivale a mandar comandos
   const giveOp = can(instance, 'console.send')
-  const groupsOf = (name: string) => groups?.get(name.toLowerCase()) ?? []
-  const groupsButton = (name: string) =>
-    groups && (
-      <button type="button" className="btn btn-small" aria-label={t('luckperms.groupsOf', { player: name })} onClick={() => setGrouping(name)}>
-        {t('luckperms.tab.groups')}
+  const tagsOf = (name: string) => tools.flatMap(({ tags }) => tags.get(name.toLowerCase()) ?? [])
+  const toolButtons = (name: string) =>
+    tools.map(({ id }) => (
+      <button key={id} type="button" className="btn btn-small" aria-label={t(`${id}.players.open`, { player: name })} onClick={() => setTool({ id, player: name })}>
+        {t(`${id}.players.button`)}
       </button>
-    )
+    ))
 
   return (
     <>
@@ -94,8 +94,8 @@ export function PlayersTab({ instance }: { instance: Instance }) {
           {online.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('side.noPlayers')}</p>}
           <div className="file-list">
             {online.map((player) => (
-              <PlayerRow key={player} instance={instance} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist'), ...groupsOf(player)]}>
-                {groupsButton(player)}
+              <PlayerRow key={player} instance={instance} name={player} badges={[isOp(player) && t('players.badgeOp'), isWhitelisted(player) && t('players.badgeWhitelist'), ...tagsOf(player)]}>
+                {toolButtons(player)}
                 {manage && (
                   <>
                     <button type="button" className="btn btn-small" disabled={disabled} onClick={() => setAsking({ player, action: 'kick' })}>
@@ -134,10 +134,10 @@ export function PlayersTab({ instance }: { instance: Instance }) {
 
       {manage && <AddPlayer giveOp={giveOp} disabled={disabled} onAction={(player, action) => (action === 'ban' ? setAsking({ player, action }) : void run(player, action))} />}
 
-      <PlayerList instance={instance} title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} badges={groupsOf} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
+      <PlayerList instance={instance} title={t('players.ops')} empty={t('players.opsEmpty')} players={players.ops} badges={tagsOf} detail={(op) => (op.level ? t('players.level', { level: op.level }) : '')}>
         {(op) => (
           <>
-            {groupsButton(op.name)}
+            {toolButtons(op.name)}
             {giveOp && (
               <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(op.name, 'deop')}>
                 {t('players.deop')}
@@ -161,11 +161,11 @@ export function PlayersTab({ instance }: { instance: Instance }) {
         empty={t('players.whitelistEmpty')}
         hint={players.whitelistEnabled ? t('players.whitelistOn') : t('players.whitelistOff')}
         players={players.whitelist}
-        badges={groupsOf}
+        badges={tagsOf}
       >
         {(entry) => (
           <>
-            {groupsButton(entry.name)}
+            {toolButtons(entry.name)}
             {manage && (
               <button type="button" className="btn btn-small" disabled={disabled} onClick={() => void run(entry.name, 'whitelist-remove')}>
                 {t('players.whitelistRemove')}
@@ -175,7 +175,7 @@ export function PlayersTab({ instance }: { instance: Instance }) {
         )}
       </PlayerList>
 
-      {grouping && <LuckPermsWindow instance={instance} player={grouping} onClose={closeGrouping} />}
+      {tool && <IntegrationWindow id={tool.id} instance={instance} player={tool.player} onClose={closeTool} />}
       {asking && (
         <ReasonModal
           player={asking.player}

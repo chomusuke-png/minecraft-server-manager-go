@@ -20,7 +20,7 @@ import { ServerBanner } from '../components/ServerBanner'
 import { ServerIcon } from '../components/ServerIcon'
 import { useDiskSize } from '../components/useDiskSize'
 import { useServerChoice } from '../components/useServerChoice'
-import { integrationWindows } from '../integrations'
+import { IntegrationWindow } from '../integrations/IntegrationWindow'
 import { FilesTab } from './FilesTab'
 import { ActivityTab } from './ActivityTab'
 import { BackupsTab } from './BackupsTab'
@@ -336,7 +336,6 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
   // el ID de la integracion que tiene la ventana abierta
   const [integration, setIntegration] = useState<string | null>(null)
   const closeIntegration = useCallback(() => setIntegration(null), [])
-  const IntegrationWindow = integration ? integrationWindows[integration] : undefined
 
   // baja sola mientras se este mirando el final; si se subio a leer, se queda.
   // va antes de pintar para que no se vea un salto
@@ -415,7 +414,7 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
             )}
           </section>
           <ErrorAlert error={error} />
-          {IntegrationWindow && <IntegrationWindow instance={instance} onClose={closeIntegration} />}
+          {integration && <IntegrationWindow id={integration} instance={instance} onClose={closeIntegration} />}
         </div>
       )}
 

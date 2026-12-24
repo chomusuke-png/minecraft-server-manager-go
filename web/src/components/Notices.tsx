@@ -2,8 +2,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { api, type Alert, type Job, type ServerEvent, type State, type Status } from '../api'
-import { worldName } from '../integrations/chunky/worldName'
-import { type NoticeKind, noticeOn } from '../notices'
+import { integrations } from '../integrations'
+import { noticeOn } from '../notices'
 import { useSession } from '../session'
 import { useStream } from '../stream'
 import { CrashLog } from './CrashNotice'
@@ -15,7 +15,8 @@ import { TextureToast } from './TextureToast'
 interface Notice {
   // uno nuevo con el mismo id reemplaza al anterior
   id: string
-  kind: NoticeKind
+  // como en noticeKinds
+  kind: string
   title: string
   text?: string
   // un problema se queda hasta que lo cierren; lo demas se va solo
@@ -121,26 +122,20 @@ export function Notices() {
     }
   }
 
-  function followAlert({ instance, code, params }: Alert) {
+  function followAlert(alert: Alert) {
+    const { instance, code, params } = alert
     if (code === 'task.failed') {
       const page = `${instancePage(instance)}?tab=tasks`
       if (looking(page)) return
       add({ id: `task:${instance}`, kind: 'tasks', title: t('notice.taskFailed', { name: instance, task: t(`tasks.action.${String(params.action)}`) }), text: String(params.error), bad: true, page })
       return
     }
-    if (code === 'spark.done') {
-      add({ id: `spark:${instance}`, kind: 'spark', title: t('notice.spark', { name: instance }), text: t('notice.sparkText'), page: instancePage(instance) })
-      return
-    }
-    if (code !== 'chunky.done') return
-    const world = String(params.world)
-    add({
-      id: `chunky:${instance}:${world}`,
-      kind: 'chunky',
-      title: t('notice.chunky', { name: instance }),
-      text: t('notice.chunkyWorld', { world: worldName(world, params.main === true, t) }),
-      page: `${instancePage(instance)}?tab=addons`,
-    })
+    // los de una integracion empiezan con su ID
+    const id = code.split('.')[0]
+    const notice = integrations[id]?.notice?.(alert, t)
+    if (!notice) return
+    const { key = '', title, text, tab } = notice
+    add({ id: `${id}:${instance}:${key}`, kind: id, title, text, page: instancePage(instance) + (tab ? `?tab=${tab}` : '') })
   }
 
   useStream(undefined, {

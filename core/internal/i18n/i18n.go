@@ -8,7 +8,9 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -25,15 +27,18 @@ var files embed.FS
 
 var catalogs = mustLoad()
 
-func mustLoad() map[string]map[string]string {
-	entries, err := files.ReadDir("locales")
+func mustLoad() map[string]map[string]string { return load(files) }
+
+// load lee los catalogos de locales/, uno por idioma
+func load(files fs.FS) map[string]map[string]string {
+	entries, err := fs.ReadDir(files, "locales")
 	if err != nil {
 		panic(err)
 	}
 
 	loaded := make(map[string]map[string]string, len(entries))
 	for _, entry := range entries {
-		data, err := files.ReadFile("locales/" + entry.Name())
+		data, err := fs.ReadFile(files, "locales/"+entry.Name())
 		if err != nil {
 			panic(err)
 		}
@@ -44,6 +49,64 @@ func mustLoad() map[string]map[string]string {
 		loaded[strings.TrimSuffix(entry.Name(), ".json")] = catalog
 	}
 	return loaded
+}
+
+// Register suma los textos de una parte del programa que los trae en su propia
+// carpeta. sus codigos empiezan con su nombre, para no pisar los de otra. se
+// llama desde init: un texto mal puesto no deja ni arrancar los tests
+func Register(name string, files fs.FS) {
+	added := load(files)
+	if problems := check(added); len(problems) > 0 {
+		panic(fmt.Sprintf("i18n: %s: %s", name, strings.Join(problems, ", ")))
+	}
+	for language, catalog := range added {
+		if _, ok := catalogs[language]; !ok {
+			panic(fmt.Sprintf("i18n: %s: sobra el idioma %s", name, language))
+		}
+		for code, text := range catalog {
+			if _, taken := catalogs[language][code]; taken || !strings.HasPrefix(code, name+".") {
+				panic(fmt.Sprintf("i18n: %s: el codigo %q es de otro", name, code))
+			}
+			catalogs[language][code] = text
+		}
+	}
+	for language := range catalogs {
+		if _, ok := added[language]; !ok {
+			panic(fmt.Sprintf("i18n: %s: falta el idioma %s", name, language))
+		}
+	}
+}
+
+// check busca lo que no coincide con el idioma default: codigos que faltan o
+// sobran, y datos distintos dentro del texto
+func check(catalogs map[string]map[string]string) []string {
+	var problems []string
+	base := catalogs[Default]
+	for language, catalog := range catalogs {
+		for code, text := range base {
+			translated, ok := catalog[code]
+			if !ok {
+				problems = append(problems, fmt.Sprintf("%s: falta %q", language, code))
+			} else if got, want := placeholders(translated), placeholders(text); !slices.Equal(got, want) {
+				problems = append(problems, fmt.Sprintf("%s: %q usa %v y %s usa %v", language, code, got, Default, want))
+			}
+		}
+		for code := range catalog {
+			if _, ok := base[code]; !ok {
+				problems = append(problems, fmt.Sprintf("%s: sobra %q", language, code))
+			}
+		}
+	}
+	return problems
+}
+
+func placeholders(text string) []string {
+	var names []string
+	for _, match := range placeholder.FindAllStringSubmatch(text, -1) {
+		names = append(names, match[1])
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 // Languages son los idiomas disponibles, ordenados

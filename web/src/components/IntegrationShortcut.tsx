@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Instance } from '../api'
-import { integrationWindows } from '../integrations'
+import { integrations } from '../integrations'
 import { PixelIcon } from './PixelIcon'
 
 // IntegrationShortcut abre las integraciones desde la consola. con una sola la
@@ -19,7 +19,7 @@ export function IntegrationShortcut({ instance, onOpen }: { instance: Instance; 
   useEffect(() => {
     let active = true
     api.integrations(instance.name).then(
-      (found) => active && setIDs(found.integrations.filter((id) => id in integrationWindows)),
+      (found) => active && setIDs(found.integrations.filter((id) => integrations[id])),
       () => active && setIDs([]),
     )
     return () => {
@@ -40,7 +40,7 @@ export function IntegrationShortcut({ instance, onOpen }: { instance: Instance; 
   if (ids.length === 0) return null
 
   const single = ids.length === 1
-  const label = single ? t('integration.openName', { name: t(`integration.${ids[0]}.title`) }) : t('integration.list')
+  const label = single ? t('integration.openName', { name: t(`${ids[0]}.title`) }) : t('integration.list')
 
   function choose(id: string) {
     setOpen(false)
@@ -72,8 +72,8 @@ export function IntegrationShortcut({ instance, onOpen }: { instance: Instance; 
         <div className="panel shortcut-menu">
           {ids.map((id) => (
             <button key={id} type="button" className="btn" onClick={() => choose(id)}>
-              <span>{t(`integration.${id}.title`)}</span>
-              <span className="small">{t(`integration.${id}.about`)}</span>
+              <span>{t(`${id}.title`)}</span>
+              <span className="small">{t(`${id}.about`)}</span>
             </button>
           ))}
         </div>

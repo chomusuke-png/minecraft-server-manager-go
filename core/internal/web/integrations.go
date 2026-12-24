@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 
 	"minecraft-manager/internal/i18n"
@@ -17,10 +18,20 @@ const (
 	codeIntegrationMissing  = "integration.missing"
 )
 
-// newIntegrations son las que trae el programa, en el orden del panel
+// newIntegrations son las que trae el programa, en el orden del panel. para
+// sumar una basta con agregarla aca: lo demas va en su carpeta
 func newIntegrations() []integration.Integration {
 	return []integration.Integration{chunky.New(), luckperms.New(), spark.New()}
 }
+
+// integrationErrors son los codigos de error de todas, como statusFor
+var integrationErrors = func() map[string]int {
+	all := map[string]int{}
+	for _, item := range newIntegrations() {
+		maps.Copy(all, item.Errors())
+	}
+	return all
+}()
 
 func (s *Server) findIntegration(id string) (integration.Integration, error) {
 	for _, found := range s.integrations {

@@ -1,0 +1,7 @@
+{
+    "luckperms.invalid": "Check what you entered. A group only takes lowercase letters, numbers, dashes and underscores, and a permission has no spaces.",
+    "luckperms.no_answer": "LuckPerms did not answer. If you just installed it, restart the server. Otherwise, check the console.",
+    "luckperms.not_applied": "LuckPerms did not make the change. The console says why.",
+    "luckperms.player_unknown": "LuckPerms does not know {name}. They must have joined the server at least once.",
+    "luckperms.editor_failed": "LuckPerms could not create the web editor. The console says why."
+}

@@ -1,20 +1,8 @@
-import type { ComponentType } from 'react'
-import type { Instance } from '../api'
-import { ChunkyWindow } from './chunky/ChunkyWindow'
-import { LuckPermsWindow } from './luckperms/LuckPermsWindow'
-import { SparkWindow } from './spark/SparkWindow'
+import { chunky } from './chunky'
+import { luckperms } from './luckperms'
+import { spark } from './spark'
+import type { Integration } from './types'
 
-export interface IntegrationWindowProps {
-  instance: Instance
-  // el jugador del que se quiere ver algo, si la ventana los maneja
-  player?: string
-  onClose: () => void
-}
-
-// integrationWindows es la ventana de cada integracion, por el ID que le da el
-// servidor. su nombre y su descripcion van en integration.<id>.title y integration.<id>.about
-export const integrationWindows: Record<string, ComponentType<IntegrationWindowProps>> = {
-  chunky: ChunkyWindow,
-  luckperms: LuckPermsWindow,
-  spark: SparkWindow,
-}
+// integrations son las que conoce el panel, por el ID que les da el servidor.
+// para sumar una basta con agregarla aca: lo demas va en su carpeta
+export const integrations: Record<string, Integration | undefined> = { chunky, luckperms, spark }

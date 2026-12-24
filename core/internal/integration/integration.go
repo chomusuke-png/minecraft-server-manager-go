@@ -45,7 +45,10 @@ func Available(item Integration, instanceDir string) bool {
 }
 
 type Integration interface {
+	// ID es tambien el nombre de su carpeta y como empiezan sus textos y codigos
 	ID() string
+	// Errors son sus codigos de error, con el estado HTTP que le toca a cada uno
+	Errors() map[string]int
 	// Jar es el archivo del plugin o mod que necesita, vacio si no esta
 	// instalado y activo
 	Jar(instanceDir string) string

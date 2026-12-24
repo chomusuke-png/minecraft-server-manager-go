@@ -5,11 +5,29 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"minecraft-manager/internal/i18n"
 	"minecraft-manager/internal/instance"
 	"minecraft-manager/internal/supervisor"
 )
+
+// lo de cada una empieza con su ID, y sus errores tienen texto
+func TestIntegrationErrorsAreTranslated(t *testing.T) {
+	seen := map[string]bool{}
+	for _, item := range newIntegrations() {
+		if seen[item.ID()] {
+			t.Errorf("%s esta dos veces", item.ID())
+		}
+		seen[item.ID()] = true
+		for code := range item.Errors() {
+			if !strings.HasPrefix(code, item.ID()+".") || !i18n.Has(code) {
+				t.Errorf("%s: el codigo %q no es suyo o no tiene texto", item.ID(), code)
+			}
+		}
+	}
+}
 
 func TestIntegrations(t *testing.T) {
 	panel, fake, c := setup(t)

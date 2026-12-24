@@ -3,7 +3,9 @@
 package spark
 
 import (
+	"embed"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,6 +20,13 @@ import (
 	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/supervisor"
 )
+
+const id = "spark"
+
+//go:embed locales/*.json
+var texts embed.FS
+
+func init() { i18n.Register(id, texts) }
 
 const (
 	CodeInvalid  = "spark.invalid"
@@ -45,7 +54,15 @@ func New() *Spark {
 	return &Spark{finder: integration.Finder{Plugin: "spark", Mod: "spark"}, answerTimeout: 15 * time.Second}
 }
 
-func (*Spark) ID() string { return "spark" }
+func (*Spark) ID() string { return id }
+
+func (*Spark) Errors() map[string]int {
+	return map[string]int{
+		CodeInvalid:  http.StatusBadRequest,
+		CodeNoAnswer: http.StatusBadGateway,
+		CodeBusy:     http.StatusConflict,
+	}
+}
 
 func (s *Spark) Jar(instanceDir string) string { return s.finder.Find(instanceDir).Jar }
 

@@ -1,0 +1,5 @@
+{
+    "spark.invalid": "Elige cuánto medir.",
+    "spark.no_answer": "spark no respondió. Si lo acabas de instalar, reinicia el servidor. Si no, revisa la consola.",
+    "spark.busy": "Ya hay una medición en curso. Espera a que termine o cancélala."
+}

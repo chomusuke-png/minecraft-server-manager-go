@@ -8,7 +8,9 @@ import (
 	"bytes"
 	"compress/gzip"
 	"crypto/rand"
+	"embed"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,6 +25,13 @@ import (
 	"minecraft-manager/internal/supervisor"
 	"minecraft-manager/internal/world"
 )
+
+const id = "luckperms"
+
+//go:embed locales/*.json
+var texts embed.FS
+
+func init() { i18n.Register(id, texts) }
 
 const (
 	CodeInvalid       = "luckperms.invalid"
@@ -67,7 +76,17 @@ func New() *LuckPerms {
 	}
 }
 
-func (*LuckPerms) ID() string { return "luckperms" }
+func (*LuckPerms) ID() string { return id }
+
+func (*LuckPerms) Errors() map[string]int {
+	return map[string]int{
+		CodeInvalid:       http.StatusBadRequest,
+		CodeNoAnswer:      http.StatusBadGateway,
+		CodeNotApplied:    http.StatusConflict,
+		CodePlayerUnknown: http.StatusNotFound,
+		CodeEditorFailed:  http.StatusBadGateway,
+	}
+}
 
 func (l *LuckPerms) Jar(instanceDir string) string { return l.finder.Find(instanceDir).Jar }
 

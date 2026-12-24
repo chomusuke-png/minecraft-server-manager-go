@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { PixelIcon } from '../../components/PixelIcon'
 import { ErrorAlert, Modal } from '../../components/ui'
-import type { IntegrationWindowProps } from '..'
+import type { IntegrationWindowProps } from '../types'
+import './style.css'
 
 interface SparkState {
   running: boolean
@@ -86,7 +87,7 @@ export function SparkWindow({ instance, onClose }: IntegrationWindowProps) {
   return (
     <Modal
       wide
-      title={t('integration.spark.title')}
+      title={t('spark.title')}
       actions={
         <button type="button" className="toast-close" aria-label={t('common.close')} onClick={onClose}>
           <PixelIcon name="close" />
@@ -94,14 +95,14 @@ export function SparkWindow({ instance, onClose }: IntegrationWindowProps) {
       }
       onClose={onClose}
     >
-      <p className="muted" style={{ margin: 0 }}>{t('integration.spark.about')}</p>
+      <p className="muted" style={{ margin: 0 }}>{t('spark.about')}</p>
       <ErrorAlert error={error} />
       {!state && !error && <p className="muted" style={{ margin: 0 }}>{t('common.loading')}</p>}
       {state && !state.running && <div className="alert alert-warn">{t('spark.notRunning')}</div>}
       {state?.running && (
         <>
           <Performance reading={reading} measuring={measuring} onMeasure={() => void measure()} />
-          <section className="slot lp-item">
+          <section className="slot win-item">
             <h3 style={{ margin: 0 }}>{t('spark.find')}</h3>
             {state.profile ? <Progress profile={state.profile} busy={busy} onRun={(action) => void run(action)} /> : <StartForm busy={busy} onStart={(input) => void run('start', input)} />}
           </section>
@@ -119,7 +120,7 @@ function Performance({ reading, measuring, onMeasure }: { reading: Reading | nul
 
   return (
     <>
-      <div className="lp-head">
+      <div className="win-head">
         <h3 style={{ margin: 0 }}>{t('spark.performance')}</h3>
         <button type="button" className="btn btn-small btn-icon" aria-label={t('spark.refresh')} title={t('spark.refresh')} disabled={measuring} onClick={onMeasure}>
           <PixelIcon name="reload" />
@@ -130,19 +131,19 @@ function Performance({ reading, measuring, onMeasure }: { reading: Reading | nul
         <>
           <div className={verdictLook[verdict].alert} role="status">{t(`spark.verdict.${verdict}`)}</div>
           <div className="spark-stats">
-            <div className="slot lp-item">
+            <div className="slot win-item">
               <span className="muted small">{t('spark.tps')}</span>
               <span className="spark-value" style={{ color: verdict === 'slow' ? verdictLook.slow.color : 'var(--green)' }}>{number(reading.tps.now)}</span>
               <span className="muted small">{t('spark.tpsBefore', { minutes5: number(reading.tps.minutes5), minutes15: number(reading.tps.minutes15) })}</span>
             </div>
             {reading.tick && (
-              <div className="slot lp-item">
+              <div className="slot win-item">
                 <span className="muted small">{t('spark.tick')}</span>
                 <span className="spark-value" style={{ color: reading.tick.median > 50 ? verdictLook.slow.color : 'var(--green)' }}>{number(reading.tick.median)} ms</span>
                 <span className="small" style={{ color: verdict === 'spikes' ? verdictLook.spikes.color : 'var(--muted)' }}>{t('spark.worst', { ms: number(reading.tick.max, 0) })}</span>
               </div>
             )}
-            <div className="slot lp-item">
+            <div className="slot win-item">
               <span className="muted small">{t('spark.cpu')}</span>
               <span className="spark-value">{number(reading.processCpu, 0)} %</span>
               <span className="muted small">{t('spark.systemCpu', { percent: number(reading.systemCpu, 0) })}</span>
@@ -165,8 +166,8 @@ function StartForm({ busy, onStart }: { busy: boolean; onStart: (input: object) 
   }
 
   return (
-    <form className="lp-open" onSubmit={submit}>
-      <div className="lp-row">
+    <form className="win-stack" onSubmit={submit}>
+      <div className="win-row">
         <label htmlFor="spark-seconds">{t('spark.duration')}</label>
         <select id="spark-seconds" className="field" value={seconds} onChange={(event) => setSeconds(Number(event.target.value))}>
           {durations.map((item) => (
@@ -205,8 +206,8 @@ function Progress({ profile, busy, onRun }: { profile: NonNullable<SparkState['p
           <div style={{ width: `${percent}%` }} />
         </div>
       )}
-      <div className="lp-row">
-        <span className="lp-name">
+      <div className="win-row">
+        <span className="win-name">
           <span>{profile.seconds > 0 ? t('spark.left', { seconds: profile.left }) : t('spark.byHand')}</span>
           <span className="muted small">{t('spark.keepsGoing')}</span>
         </span>
@@ -227,13 +228,13 @@ function Reports({ reports }: { reports: SparkState['reports'] }) {
   const { t, i18n } = useTranslation()
   if (reports.length === 0) return null
   return (
-    <section className="lp-open">
+    <section className="win-stack">
       <h3 style={{ margin: 0 }}>{t('spark.reports')}</h3>
       <div className="file-list">
         {reports.map((report) => (
-          <div key={report.time} className="slot lp-item">
-            <div className="lp-row">
-              <span className="lp-name">
+          <div key={report.time} className="slot win-item">
+            <div className="win-row">
+              <span className="win-name">
                 <span>{new Date(report.time).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}</span>
                 <span className="muted small">
                   {report.file ? t('spark.saved', { file: report.file }) : report.seconds && durations.includes(report.seconds) ? t('spark.measured', { time: t(`spark.time.${report.seconds}`) }) : ''}

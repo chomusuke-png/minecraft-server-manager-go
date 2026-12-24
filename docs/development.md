@@ -46,6 +46,19 @@ Los dibujos de cada tipo de servidor están aparte, en `loaders.png`: son de 16�
 
 Para sumar uno al primero, dibújalo en la siguiente celda libre y agrega su nombre a la lista de `web/src/components/PixelIcon.tsx`, en el mismo orden. Si se llena, agranda el atlas a 63×63, reacomoda las celdas y cambia `perSide`.
 
+### Integraciones
+
+Las ventanas que manejan un plugin o un mod, como Chunky, van cada una en dos carpetas con su mismo ID:
+
+| Carpeta | Qué lleva |
+|---|---|
+| `core/internal/integration/<id>/` | Lo que habla con el servidor: detectar el plugin, sus datos, sus acciones y sus errores. Implementa `integration.Integration`. |
+| `web/src/integrations/<id>/` | Su ventana y sus estilos. Exporta un `Integration` de `types.ts`, que también puede sumar una notificación y etiquetas en la pestaña Jugadores. |
+
+Cada una tiene además su `locales/es.json` y su `locales/en.json`, con claves que empiezan con el ID. En la web son obligatorias `<id>.title` y `<id>.about`.
+
+Afuera de esas carpetas solo hay que agregarla a dos listas: `newIntegrations` en `core/internal/web/integrations.go` e `integrations` en `web/src/integrations/index.ts`. Lo más fácil es partir copiando la de spark.
+
 ## Antes de subir cambios
 
 En `core/`:
@@ -64,7 +77,7 @@ npm run lint
 npm run build
 ```
 
-`check:locales` revisa que el español y el inglés tengan los mismos textos.
+`check:locales` revisa que el español y el inglés tengan los mismos textos, también los de cada integración.
 
 ## Publicar una versión
 

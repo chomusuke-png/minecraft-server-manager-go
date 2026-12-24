@@ -4,8 +4,9 @@ import { api } from '../../api'
 import { duration } from '../../components/helpers'
 import { PixelIcon } from '../../components/PixelIcon'
 import { ErrorAlert, Modal } from '../../components/ui'
-import type { IntegrationWindowProps } from '..'
+import type { IntegrationWindowProps } from '../types'
 import { defaultGroup, type Group, type GroupPlayer, integrationID, type Limits, type LuckPermsState, type Permission } from './types'
+import './style.css'
 
 const tabs = ['groups', 'players', 'editor'] as const
 type Tab = (typeof tabs)[number]
@@ -83,7 +84,7 @@ export function LuckPermsWindow({ instance, player, onClose }: IntegrationWindow
   return (
     <Modal
       wide
-      title={t('integration.luckperms.title')}
+      title={t('luckperms.title')}
       actions={
         <button type="button" className="toast-close" aria-label={t('common.close')} onClick={onClose}>
           <PixelIcon name="close" />
@@ -91,10 +92,10 @@ export function LuckPermsWindow({ instance, player, onClose }: IntegrationWindow
       }
       onClose={onClose}
     >
-      <p className="muted" style={{ margin: 0 }}>{t('integration.luckperms.about')}</p>
+      <p className="muted" style={{ margin: 0 }}>{t('luckperms.about')}</p>
       {state?.running && (
-        <div className="lp-head">
-          <div className="tabs" role="tablist" aria-label={t('integration.luckperms.title')}>
+        <div className="win-head">
+          <div className="tabs" role="tablist" aria-label={t('luckperms.title')}>
             {tabs.map((id) => (
               <button key={id} type="button" role="tab" className="btn btn-small" aria-selected={tab === id} onClick={() => choose(id)}>
                 {t(`luckperms.tab.${id}`)}
@@ -134,9 +135,9 @@ function Groups({ groups, busy, run }: { groups: Group[]; busy: boolean; run: Ru
     <>
       <div className="file-list">
         {groups.map((group) => (
-          <div key={group.name} className="slot lp-item">
-            <div className="lp-row">
-              <div className="lp-name">
+          <div key={group.name} className="slot win-item">
+            <div className="win-row">
+              <div className="win-name">
                 <span>{group.name}</span>
                 <span className="muted small">
                   {[
@@ -196,12 +197,12 @@ function Permissions({ group, busy, run }: { group: Group; busy: boolean; run: R
   }
 
   return (
-    <div className="lp-open">
+    <div className="win-stack">
       {all && <div className="alert alert-warn">{t('luckperms.all')}</div>}
       {group.permissions.length === 0 && <p className="muted small" style={{ margin: 0 }}>{t('luckperms.noPermissions')}</p>}
       {group.permissions.map((permission, index) => (
-        <div key={`${permission.key}/${index}`} className="lp-row">
-          <div className="lp-name">
+        <div key={`${permission.key}/${index}`} className="win-row">
+          <div className="win-name">
             <span>{permission.key}</span>
             <LimitsNote limits={permission} />
           </div>
@@ -270,8 +271,8 @@ function PlayerGroups({ state, initial, busy, run }: { state: LuckPermsState; in
         ))}
         {/* alguien que no esta en ninguna lista del servidor: LuckPerms dice si lo conoce */}
         {missing && groups.length > 0 && (
-          <div className="slot lp-item">
-            <div className="lp-name">
+          <div className="slot win-item">
+            <div className="win-name">
               <span>{text}</span>
               <span className="muted small">{t('luckperms.unlisted')}</span>
             </div>
@@ -289,12 +290,12 @@ function PlayerItem({ player, groups, busy, run }: { player: GroupPlayer; groups
   const free = groups.filter((name) => !player.groups.some((group) => group.name === name && !group.scoped))
 
   return (
-    <div className="slot lp-item">
-      <div className="lp-row">
-        <span className="lp-name">{player.name}</span>
+    <div className="slot win-item">
+      <div className="win-row">
+        <span className="win-name">{player.name}</span>
         {player.online && <span className="small" style={{ color: 'var(--green)' }}>{t('luckperms.online')}</span>}
       </div>
-      <div className="lp-row">
+      <div className="win-row">
         {player.groups.length === 0 && <span className="muted small">{t('luckperms.onlyDefault')}</span>}
         {player.groups.map((group, index) => (
           <span key={`${group.name}/${index}`} className="lp-group">
@@ -326,7 +327,7 @@ function JoinForm({ player, name, groups, busy, run }: { player: string; name: s
   }
 
   return (
-    <form className="lp-row" onSubmit={submit}>
+    <form className="win-row" onSubmit={submit}>
       <select className="field" aria-label={t('luckperms.groupFor', { player: name })} value={group} onChange={(event) => setGroup(event.target.value)}>
         {groups.map((item) => (
           <option key={item} value={item}>
@@ -408,7 +409,7 @@ function WebEditor({ name, onError, onOpen }: { name: string; onError: (error: u
     <>
       <p style={{ margin: 0 }}>{t('luckperms.editor.about')}</p>
       <div className="alert alert-warn">{t('luckperms.editor.upload')}</div>
-      <div className="lp-row">
+      <div className="win-row">
         <button type="button" className="btn btn-green" disabled={opening} onClick={() => void open()}>
           {t(opening ? 'luckperms.editor.opening' : 'luckperms.editor.open')}
         </button>
@@ -419,7 +420,7 @@ function WebEditor({ name, onError, onOpen }: { name: string; onError: (error: u
         )}
       </div>
       {waiting && (
-        <div className="alert alert-warn lp-open" role="alert">
+        <div className="alert alert-warn win-stack" role="alert">
           <span>{t(waiting.browser ? 'luckperms.editor.trustBrowser' : 'luckperms.editor.trust', { browser: waiting.browser, code: waiting.session })}</span>
           <div>
             <button type="button" className="btn btn-green btn-small" onClick={() => void trust(waiting.session)}>
@@ -466,7 +467,7 @@ function AddForm({ label, placeholder, button, busy, check, onAdd }: { label: st
   return (
     <form className="form-row" onSubmit={(event) => void submit(event)}>
       <label htmlFor={id}>{label}</label>
-      <div className="lp-row">
+      <div className="win-row">
         <input
           id={id}
           className="field"

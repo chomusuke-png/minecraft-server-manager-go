@@ -1,0 +1,4 @@
+.chunky-task { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+.chunky-task .kv > :last-child { flex: none; }
+.chunky-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.chunky-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }

@@ -9,9 +9,6 @@ import (
 	"minecraft-manager/internal/backup"
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
-	"minecraft-manager/internal/integration/chunky"
-	"minecraft-manager/internal/integration/luckperms"
-	"minecraft-manager/internal/integration/spark"
 	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/supervisor"
 )
@@ -120,13 +117,6 @@ var statusFor = map[string]int{
 	codePlayerNoStats:                http.StatusNotFound,
 	codeIntegrationNotFound:          http.StatusNotFound,
 	codeIntegrationMissing:           http.StatusConflict,
-	chunky.CodeNoAnswer:              http.StatusBadGateway,
-	spark.CodeNoAnswer:               http.StatusBadGateway,
-	spark.CodeBusy:                   http.StatusConflict,
-	luckperms.CodeNoAnswer:           http.StatusBadGateway,
-	luckperms.CodeEditorFailed:       http.StatusBadGateway,
-	luckperms.CodeNotApplied:         http.StatusConflict,
-	luckperms.CodePlayerUnknown:      http.StatusNotFound,
 	codeDomainFailed:                 http.StatusBadGateway,
 	codeModSearchFailed:              http.StatusBadGateway,
 	"addon.not_found":                http.StatusNotFound,
@@ -161,6 +151,9 @@ func toAPIError(err error, language string) (int, apiError) {
 	}
 
 	status, ok := statusFor[translatable.Code]
+	if !ok {
+		status, ok = integrationErrors[translatable.Code]
+	}
 	if !ok {
 		// el resto son validaciones de lo que mando el cliente
 		status = http.StatusBadRequest
