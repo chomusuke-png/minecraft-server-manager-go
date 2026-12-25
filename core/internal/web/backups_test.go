@@ -29,6 +29,7 @@ type fakeBackups struct {
 	onCreate  func()
 	cleaned   []int
 	unchanged bool
+	skipped   []string
 }
 
 func newFakeBackups(store backup.Store) *fakeBackups { return &fakeBackups{store: store} }
@@ -54,8 +55,9 @@ func (f *fakeBackups) Create(_ string, options backup.CreateOptions, _ backup.Pr
 			return nil, err
 		}
 	}
-	f.copies = append(f.copies, backup.Copy{ID: strings.Repeat("a", 64), Time: time.Now(), Kind: options.Kind, Note: options.Note})
-	return nil, nil
+	item := backup.Copy{ID: strings.Repeat("a", 64), Time: time.Now(), Kind: options.Kind, Note: options.Note, Skipped: f.skipped}
+	f.copies = append([]backup.Copy{item}, f.copies...)
+	return f.skipped, nil
 }
 
 func (f *fakeBackups) Restore(id, dir string, _ backup.RestoreOptions, _ backup.Progress) (backup.Manifest, error) {
@@ -330,4 +332,16 @@ func TestInstallingAnotherServerBacksUpFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	backupJob(t, c, "POST", "/api/instances/nueva/install", "succeeded", map[string]any{"loaderType": "paper"})
+}
+
+func TestIncompleteBackupWarns(t *testing.T) {
+	_, _, c, fake := withBackups(t)
+	fake.skipped = []string{"plugins/LuckPerms/luckperms.mv.db"}
+	for _, repeated := range []bool{false, true} {
+		job := backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", nil)
+		warning, _ := job["warning"].(map[string]any)
+		if warning["code"] != codeBackupSkipped || warning["params"].(map[string]any)["repeated"] != repeated {
+			t.Errorf("got %v", job)
+		}
+	}
 }

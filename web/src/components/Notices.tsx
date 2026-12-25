@@ -105,8 +105,18 @@ export function Notices({ update, updateAsked, onUpdateAnswered }: { update: Upd
       if (looking(page) || looking(`${page}/setup`) || looking('/new')) return
       add({ id: `job:${name}`, kind: 'install', title: t(failed ? 'notice.installFailed' : 'notice.installed', { name }), text, bad: failed, page })
     }
+    const problem = failed ? job.error : job.warning
+    // de una programada a la que siempre le falta lo mismo se avisa la primera vez
+    const news = problem && !(job.kind === 'backup-auto' && problem.params?.repeated)
+    if (news && (job.kind === 'backup' || job.kind === 'backup-auto')) {
+      const tab = `${page}?tab=backups`
+      if (looking(tab)) return
+      const what = failed ? 'Failed' : 'Skipped'
+      add({ id: `job:${name}`, kind: 'backup', title: t(`notice.backup${what}`, { name }), text: problem.message, bad: true, page: tab })
+      return
+    }
     // de las programadas solo se avisa si fallan: pueden ser varias por dia
-    if (job.kind === 'backup' || job.kind === 'restore' || (job.kind === 'backup-auto' && failed)) {
+    if (job.kind === 'backup' || job.kind === 'restore') {
       const what = job.kind === 'restore' ? 'restore' : 'backup'
       const tab = `${page}?tab=backups`
       if (looking(tab)) return

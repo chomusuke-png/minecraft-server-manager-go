@@ -20,7 +20,7 @@ Los archivos que no cambiaron entre una copia y otra se guardan una sola vez. Po
 
 El panel le pide a Minecraft que guarde el mundo y deje de escribirlo mientras copia, y después lo reactiva. Si el servidor se detiene en el medio, la copia se descarta.
 
-En Windows, algunos plugins bloquean su base de datos mientras corren, como LuckPerms con la que trae por defecto. Esos archivos no se pueden leer: la copia se marca como incompleta y dice cuáles faltan. Para incluirlos, hazla con el servidor detenido.
+En Windows, algunos plugins bloquean su base de datos mientras corren, como LuckPerms con la que trae por defecto. Esos archivos no se pueden leer: la copia se marca como incompleta, dice cuáles faltan y el panel te avisa. Si es una programada a la que siempre le falta lo mismo, avisa solo la primera vez. Para incluirlos, hazla con el servidor detenido.
 
 ## Copias automáticas
 
@@ -28,7 +28,7 @@ En Windows, algunos plugins bloquean su base de datos mientras corren, como Luck
 - **Antes de cambiar el servidor**: al instalar otra versión u otro loader. Si la copia falla o queda incompleta, no se cambia nada. Se puede desmarcar en los Ajustes del servidor, al cambiar la versión.
 - **Antes de restaurar** otra. Si no se puede leer algún archivo, no se restaura nada, porque ese archivo se perdería.
 
-De cada tipo se conservan las últimas 10; en Backups se elige otra cantidad, o que se queden todas. Las que sobran se borran al hacer una nueva. Las que hiciste a mano nunca se borran solas, y tampoco las que fijes con la estrella.
+De cada tipo se conservan las últimas 10; en Backups se elige otra cantidad, o que se queden todas. Las incompletas se cuentan aparte, para que no desplacen a las completas. Las que sobran se borran al hacer una nueva. Las que hiciste a mano nunca se borran solas, y tampoco las que fijes con la estrella.
 
 ## Restaurar
 

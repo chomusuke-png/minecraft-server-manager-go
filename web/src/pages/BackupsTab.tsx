@@ -25,6 +25,7 @@ export function BackupsTab({ instance }: { instance: Instance }) {
   const [saved, setSaved] = useState<Backups | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [done, setDone] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [viewing, setViewing] = useState<Backup | null>(null)
   const [restoring, setRestoring] = useState<Backup | null>(null)
@@ -48,7 +49,9 @@ export function BackupsTab({ instance }: { instance: Instance }) {
       if (job.state === 'failed' && job.error) {
         setError(new ApiError(0, job.error))
         if (job.error.code === 'backup.plugins_unavailable') setIncomplete(lastRestored.current)
-      } else if (job.kind !== 'backup-pin' && job.kind !== 'backup-auto') {
+      } else if (job.warning && job.kind === 'backup') {
+        setWarning(job.warning.message)
+      } else if (!['backup-pin', 'backup-auto'].includes(job.kind)) {
         setDone(`backups.done.${job.kind}`)
       }
       void load()
@@ -59,6 +62,7 @@ export function BackupsTab({ instance }: { instance: Instance }) {
   async function run(action: () => Promise<unknown>) {
     setError(null)
     setDone(null)
+    setWarning(null)
     setIncomplete(null)
     try {
       await action()
@@ -162,6 +166,7 @@ export function BackupsTab({ instance }: { instance: Instance }) {
             </button>
           </div>
         )}
+        {warning && <div className="alert alert-warn">{warning}</div>}
         {done && !error && (
           <div className="alert alert-ok" role="status">
             {t(done)}

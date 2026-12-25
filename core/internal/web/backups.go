@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +37,7 @@ const (
 	codeBackupTool          = "backup.tool_failed"
 	codeBackupPluginChanged = "backup.plugin_changed"
 	codeBackupBeforeInstall = "backup.before_install_failed"
+	codeBackupSkipped       = "backup.skipped"
 	codeBackupPathInvalid   = "settings.backups_path_invalid"
 )
 
@@ -187,40 +189,63 @@ func (s *Server) startBackup(name, kind, language string, options backup.CreateO
 		return nil
 	}
 	return s.jobs.start(name, kind, language, func(report func(JobProgress)) error {
-		if err := s.saveLiveBackup(summary, options, report); err != nil {
+		skipped, err := s.saveLiveBackup(summary, options, report)
+		if err != nil {
 			return err
 		}
-		s.cleanBackups(summary)
-		return nil
+		return s.finishBackup(summary, options.Kind, skipped)
 	})
 }
 
-func (s *Server) saveLiveBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
+func (s *Server) finishBackup(summary instance.Summary, kind backup.Kind, skipped []string) error {
+	store := s.backups(summary.Name)
+	repeated := len(skipped) > 0 && skippedBefore(store, kind, skipped)
+	s.cleanBackups(summary)
+	if len(skipped) > 0 {
+		return warned{i18n.NewError(codeBackupSkipped, i18n.Params{"files": backup.NameSome(skipped), "repeated": repeated})}
+	}
+	return nil
+}
+
+// si a la anterior ya le faltaba lo mismo, no hace falta avisar cada vez
+func skippedBefore(store backups, kind backup.Kind, skipped []string) bool {
+	copies, err := store.List()
+	if err != nil || len(copies) == 0 {
+		return false
+	}
+	for _, each := range copies[1:] {
+		if each.Kind == kind {
+			return slices.Equal(each.Skipped, skipped)
+		}
+	}
+	return false
+}
+
+func (s *Server) saveLiveBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) ([]string, error) {
 	resume, err := s.pauseSaving(summary.Name)
 	defer resume()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	return s.saveBackup(summary, options, report)
 }
 
 func (s *Server) createBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
-	if err := s.saveBackup(summary, options, report); err != nil {
+	skipped, err := s.saveBackup(summary, options, report)
+	if err != nil {
 		return err
 	}
-	s.cleanBackups(summary)
-	return nil
+	return s.finishBackup(summary, options.Kind, skipped)
 }
 
-func (s *Server) saveBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) error {
+func (s *Server) saveBackup(summary instance.Summary, options backup.CreateOptions, report func(JobProgress)) ([]string, error) {
 	if err := s.needBackupTool(report); err != nil {
-		return err
+		return nil, err
 	}
 	if err := s.makeDefaultBackupsFolder(); err != nil {
-		return err
+		return nil, err
 	}
-	_, err := s.backups(summary.Name).Create(summary.Dir, options, backupProgress(report))
-	return err
+	return s.backups(summary.Name).Create(summary.Dir, options, backupProgress(report))
 }
 
 // la copia nueva ya esta hecha: si no se puede, solo se avisa y se intenta de

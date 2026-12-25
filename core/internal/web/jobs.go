@@ -21,6 +21,7 @@ type Job struct {
 	Kind       string       `json:"kind"`
 	State      jobState     `json:"state"`
 	Error      *apiError    `json:"error,omitempty"`
+	Warning    *apiError    `json:"warning,omitempty"`
 	StartedAt  time.Time    `json:"started_at"`
 	FinishedAt time.Time    `json:"finished_at,omitzero"`
 	Progress   *JobProgress `json:"progress,omitempty"`
@@ -50,6 +51,11 @@ type jobs struct {
 func newJobs(notify func(Job)) *jobs {
 	return &jobs{byID: map[string]*Job{}, running: map[string]string{}, notify: notify}
 }
+
+// warned es lo que devuelve una tarea que termino, pero dejo algo para avisar
+type warned struct{ error }
+
+func (w warned) Unwrap() error { return w.error }
 
 func (j *jobs) start(instance, kind, language string, work func(report func(JobProgress)) error) (Job, error) {
 	j.mu.Lock()
@@ -91,12 +97,14 @@ func (j *jobs) start(instance, kind, language string, work func(report func(JobP
 		j.mu.Lock()
 		job.FinishedAt = time.Now()
 		job.Progress = nil
-		if err != nil {
+		job.State = jobSucceeded
+		if warning, ok := err.(warned); ok {
+			_, body := toAPIError(warning.error, language)
+			job.Warning = &body
+		} else if err != nil {
 			_, body := toAPIError(err, language)
 			job.State = jobFailed
 			job.Error = &body
-		} else {
-			job.State = jobSucceeded
 		}
 		delete(j.running, instance)
 		snapshot := *job

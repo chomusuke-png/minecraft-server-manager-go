@@ -35,6 +35,8 @@ function dayNames(language: string, style: 'short' | 'long'): [number, string][]
 
 const inputOf = ({ action, command, enabled, every, at, days, warn, message }: Task): TaskInput => ({ action, command, enabled, every, at, days, warn, message })
 
+const lastColor: Partial<Record<NonNullable<Task['last']>['state'], string>> = { failed: 'var(--red)', warning: 'var(--gold)' }
+
 export function TasksTab({ instance }: { instance: Instance }) {
   const { t, i18n } = useTranslation()
   const [saved, setSaved] = useState<Tasks | null>(null)
@@ -116,7 +118,7 @@ export function TasksTab({ instance }: { instance: Instance }) {
                   {task.message && <span className="small">«{task.message}»</span>}
                   <span className="muted small">{task.next ? t('tasks.next', { date: date.format(new Date(task.next)) }) : t('tasks.off')}</span>
                   {task.last && (
-                    <span className={task.last.state === 'failed' ? 'small' : 'muted small'} style={task.last.state === 'failed' ? { color: 'var(--red)' } : undefined}>
+                    <span className={lastColor[task.last.state] ? 'small' : 'muted small'} style={{ color: lastColor[task.last.state] }}>
                       {t('tasks.last', { date: date.format(new Date(task.last.time)), result: task.last.error || t(`tasks.state.${task.last.state}`) })}
                     </span>
                   )}

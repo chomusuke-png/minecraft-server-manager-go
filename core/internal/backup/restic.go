@@ -191,12 +191,18 @@ func (s Store) Clean(keep int) error {
 
 func excess(copies []Copy, keep int) []string {
 	var ids []string
-	seen := map[Kind]int{}
+	// aparte, para que las incompletas no empujen a las que si tienen todo
+	type group struct {
+		kind       Kind
+		incomplete bool
+	}
+	seen := map[group]int{}
 	for _, each := range copies {
 		if each.Pinned || !slices.Contains(automatic, each.Kind) {
 			continue
 		}
-		if seen[each.Kind]++; seen[each.Kind] > keep {
+		of := group{each.Kind, len(each.Skipped) > 0}
+		if seen[of]++; seen[of] > keep {
 			ids = append(ids, each.ID)
 		}
 	}

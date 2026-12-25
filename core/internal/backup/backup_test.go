@@ -171,8 +171,9 @@ func TestExcessOnlyTakesOldAutomaticCopies(t *testing.T) {
 		{ID: "a", Kind: KindScheduled}, {ID: "b", Kind: KindManual}, {ID: "c", Kind: KindBeforeInstall},
 		{ID: "d", Kind: KindScheduled}, {ID: "e", Kind: KindScheduled, Pinned: true}, {ID: "f", Kind: KindScheduled},
 		{ID: "g", Kind: KindManual}, {ID: "h", Kind: KindBeforeInstall}, {ID: "i"},
+		{ID: "j", Kind: KindScheduled, Skipped: []string{"x"}}, {ID: "k", Kind: KindScheduled, Skipped: []string{"x"}},
 	}
-	if got := excess(copies, 1); !slices.Equal(got, []string{"d", "f", "h"}) {
+	if got := excess(copies, 1); !slices.Equal(got, []string{"d", "f", "h", "k"}) {
 		t.Errorf("got %v", got)
 	}
 }

@@ -40,6 +40,7 @@ type State string
 const (
 	StateDone           State = "done"
 	StateFailed         State = "failed"
+	StateWarning        State = "warning"
 	StateNotRunning     State = "not-running"
 	StateAlreadyRunning State = "already-running"
 	StateUnchanged      State = "unchanged"

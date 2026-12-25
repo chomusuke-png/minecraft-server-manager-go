@@ -278,6 +278,8 @@ func (t *taskRunner) backup(name string, task schedule.Task, live bool) (schedul
 	}
 	if finished := t.s.jobs.wait(job); finished.Error != nil {
 		return schedule.StateFailed, i18n.NewError(finished.Error.Code, finished.Error.Params)
+	} else if finished.Warning != nil {
+		return schedule.StateWarning, i18n.NewError(finished.Warning.Code, finished.Warning.Params)
 	}
 	return schedule.StateDone, nil
 }

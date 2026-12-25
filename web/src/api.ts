@@ -118,6 +118,7 @@ export interface Job {
   kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete' | 'world' | 'update'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
+  warning?: ApiErrorBody
   progress?: { step?: 'download' | 'waiting' | 'warning' | 'restarting'; file: string; read: number; total: number }
   started_at: string
   finished_at?: string
@@ -430,7 +431,7 @@ export interface TaskInput {
 export interface Task extends TaskInput {
   id: string
   next?: string
-  last?: { time: string; state: 'done' | 'failed' | 'not-running' | 'already-running' | 'unchanged' | 'busy'; error?: string }
+  last?: { time: string; state: 'done' | 'failed' | 'warning' | 'not-running' | 'already-running' | 'unchanged' | 'busy'; error?: string }
 }
 
 export interface Tasks {
