@@ -168,7 +168,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |
-| Editar `server.properties` | Incluye el icono y el mensaje del servidor, y ver la semilla del mundo. |
+| Editar `server.properties` | Incluye el icono y el mensaje del servidor, y ver la semilla del mundo. Para ver o cambiar RCON, el servidor de administración y los niveles de OP y de funciones también hace falta mandar comandos. |
 | Instalar versiones y reparar Java | |
 | Subir y borrar plugins y mods | **Ejecutan código en la máquina del panel**: dalo solo a gente de confianza. |
 | Ver y descargar todos los archivos | Incluye los registros, con las IP de los jugadores, y las claves de `server.properties`. |

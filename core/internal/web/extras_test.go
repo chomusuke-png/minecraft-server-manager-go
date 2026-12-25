@@ -117,6 +117,39 @@ func TestPropertiesEndpoints(t *testing.T) {
 	}
 }
 
+func TestPropertiesThatGiveTheConsoleNeedItsPermission(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+	c.do("POST", "/api/instances", map[string]any{"name": "mia"})
+	path := filepath.Join(instance.Dir("mia"), "server.properties")
+	content := "motd=Hola\nenable-rcon=true\nrcon.password=secreta\nmanagement-server-secret=otra\n"
+	os.WriteFile(path, []byte(content), 0644)
+	editor := c.user("editor", map[string]any{"mia": c.role("editor", permProperties)})
+	operator := c.user("operador", map[string]any{"mia": c.role("operador", permProperties, permConsoleSend)})
+
+	if got := editor.list("/api/instances/mia/properties"); len(got) != 1 || got[0]["key"] != "motd" {
+		t.Errorf("no deberia ver las claves: %v", got)
+	}
+	if got := operator.list("/api/instances/mia/properties"); len(got) != 4 {
+		t.Errorf("got %v", got)
+	}
+	for _, key := range []string{"enable-rcon", "rcon.password", "rcon.port", "management-server-enabled", "op-permission-level", "function-permission-level"} {
+		change := map[string]any{"changes": map[string]string{"motd": "Chau", key: "1"}}
+		if status, body := editor.do("PATCH", "/api/instances/mia/properties", change); status != http.StatusForbidden || errorCode(body) != codePropertyNeedsConsole {
+			t.Errorf("%s: got %d %v", key, status, body)
+		}
+	}
+	if got, _ := os.ReadFile(path); string(got) != content {
+		t.Errorf("no deberia cambiar nada: %q", got)
+	}
+	if status, _ := editor.do("PATCH", "/api/instances/mia/properties", map[string]any{"changes": map[string]string{"motd": "Chau"}}); status != http.StatusOK {
+		t.Errorf("got %d", status)
+	}
+	if status, _ := operator.do("PATCH", "/api/instances/mia/properties", map[string]any{"changes": map[string]string{"enable-rcon": "false"}}); status != http.StatusOK {
+		t.Errorf("got %d", status)
+	}
+}
+
 func TestUpdateCheck(t *testing.T) {
 	panel, _, c := setup(t)
 	c.loginAsAdmin(panel)

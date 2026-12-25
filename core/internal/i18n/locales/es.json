@@ -130,6 +130,8 @@
     "addon.kind_invalid": "Carpeta desconocida: {kind}.",
     "properties.key_invalid": "Clave inválida: {key}.",
     "properties.value_invalid": "El valor de {key} no puede tener saltos de línea.",
+    "properties.needs_console": "Para ver o cambiar {key} necesitas también el permiso de mandar comandos.",
+    "properties.world_outside": "El mundo tiene que estar dentro de la carpeta del servidor.",
     "properties.missing": "La instancia todavía no tiene server.properties.",
     "instance.locked_cli": "'{name}' está en uso desde el menú de consola (proceso {pid}). Ciérralo ahí antes de usarla acá.",
     "instance.locked_panel": "'{name}' está en uso desde el panel web (proceso {pid}). Detén el servidor o espera a que termine la tarea.",

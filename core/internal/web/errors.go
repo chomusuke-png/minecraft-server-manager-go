@@ -31,6 +31,7 @@ const (
 	codeEULARequired           = "eula.must_accept"
 	codeInternal               = "internal.error"
 	codeForbidden              = "auth.forbidden"
+	codePropertyNeedsConsole   = "properties.needs_console"
 	codePasswordChangeRequired = "auth.password_change_required"
 	codePasswordLong           = "auth.password_long"
 	codePasswordSame           = "auth.password_same"
@@ -70,7 +71,7 @@ var webCodes = []string{
 	codeSetupTokenInvalid, codePasswordWeak, codeUsernameInvalid, codeBadRequest,
 	codeForbiddenOrigin, codeInstanceBusy, codeConfirmMismatch, codeJobNotFound,
 	codeEULARequired, codeInternal,
-	codeForbidden, codePasswordChangeRequired, codePasswordLong, codePasswordSame, codeCurrentPasswordWrong,
+	codeForbidden, codePropertyNeedsConsole, codePasswordChangeRequired, codePasswordLong, codePasswordSame, codeCurrentPasswordWrong,
 	codeUserExists, codeUserNotFound, codeLastAdmin, codeOwnPassword, codeRoleNotFound, codeRoleExists,
 	codeRoleNameInvalid, codePermissionInvalid, codeUploadTooLarge, codeNoCrashLog, codeIconInvalid,
 	files.CodeNotFound, files.CodePathInvalid, files.CodeNotText, files.CodeTooLarge, files.CodeExists,
@@ -116,6 +117,7 @@ var statusFor = map[string]int{
 	codeUpdateRunning:                http.StatusConflict,
 	codeUpdateUnavailable:            http.StatusConflict,
 	codeForbidden:                    http.StatusForbidden,
+	codePropertyNeedsConsole:         http.StatusForbidden,
 	codePasswordChangeRequired:       http.StatusForbidden,
 	codeUserExists:                   http.StatusConflict,
 	codeUserNotFound:                 http.StatusNotFound,

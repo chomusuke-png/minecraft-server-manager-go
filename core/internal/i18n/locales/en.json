@@ -130,6 +130,8 @@
     "addon.kind_invalid": "Unknown folder: {kind}.",
     "properties.key_invalid": "Invalid key: {key}.",
     "properties.value_invalid": "The value of {key} can't contain line breaks.",
+    "properties.needs_console": "To see or change {key} you also need permission to send commands.",
+    "properties.world_outside": "The world has to be inside the server's folder.",
     "properties.missing": "The instance has no server.properties yet.",
     "instance.locked_cli": "'{name}' is in use from the console menu (process {pid}). Close it there before using it here.",
     "instance.locked_panel": "'{name}' is in use from the web panel (process {pid}). Stop the server or wait for the task to finish.",

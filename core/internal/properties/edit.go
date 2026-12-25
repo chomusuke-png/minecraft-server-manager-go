@@ -55,6 +55,22 @@ func Value(serverDir, key string) (string, bool) {
 	return "", false
 }
 
+// con estas se abre otra forma de mandar comandos, o de que alguien pueda mandar
+// mas de los que tiene
+func GivesConsole(key string) bool {
+	switch key {
+	case "enable-rcon", "op-permission-level", "function-permission-level":
+		return true
+	}
+	return strings.HasPrefix(key, "rcon.") || strings.HasPrefix(key, "management-server-")
+}
+
+// el servidor crea la carpeta donde diga, asi que con ".." usaria la de otro
+func insideServer(world string) bool {
+	world = strings.TrimSpace(strings.ReplaceAll(Unescape(world), `\`, "/"))
+	return world == "" || filepath.Clean(world) != "." && filepath.IsLocal(filepath.FromSlash(world))
+}
+
 func Set(serverDir string, changes map[string]string) error {
 	for key, value := range changes {
 		if !keyPattern.MatchString(key) {
@@ -68,6 +84,10 @@ func Set(serverDir string, changes map[string]string) error {
 		if !validPortText(port) {
 			return i18n.NewError("properties.port_invalid", i18n.Params{"port": port})
 		}
+	}
+
+	if world, ok := changes["level-name"]; ok && !insideServer(world) {
+		return i18n.NewError("properties.world_outside", nil)
 	}
 
 	path := filepath.Join(serverDir, "server.properties")

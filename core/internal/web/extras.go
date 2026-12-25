@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"minecraft-manager/internal/httpx"
@@ -284,6 +285,10 @@ func (s *Server) handleGetProperties(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, i18n.Wrap(err, "properties.missing", nil))
 		return
 	}
+	if !who(r).can(summary.Name, permConsoleSend) {
+		// con la clave de RCON se mandan comandos sin tener el permiso
+		entries = slices.DeleteFunc(entries, func(entry properties.Entry) bool { return properties.GivesConsole(entry.Key) })
+	}
 	writeJSON(w, http.StatusOK, entries)
 }
 
@@ -303,6 +308,14 @@ func (s *Server) handleUpdateProperties(w http.ResponseWriter, r *http.Request) 
 	if s.jobs.busy(summary.Name) {
 		writeError(w, r, i18n.NewError(codeInstanceBusy, i18n.Params{"name": summary.Name}))
 		return
+	}
+	if !who(r).can(summary.Name, permConsoleSend) {
+		for key := range body.Changes {
+			if properties.GivesConsole(key) {
+				writeError(w, r, i18n.NewError(codePropertyNeedsConsole, i18n.Params{"key": key}))
+				return
+			}
+		}
 	}
 	if err := properties.Set(summary.Dir, body.Changes); err != nil {
 		writeError(w, r, err)
