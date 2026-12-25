@@ -5,7 +5,7 @@
 El menú de consola se quedó atrás: no tiene backups, mundos, tareas, buscador de plugins y mods, jugadores ni roles, y tiene su propia forma de ejecutar los servidores. Para poder quitarlo:
 
 1. Que el programa sin argumentos, o con doble clic, abra el panel y el navegador. El menú queda en `msm menu`, con un aviso de que se va.
-2. Quitar el menú y dejar los comandos sueltos: `msm serve` y `msm passwd`. Rompe lo que alguien puede estar usando, así que va en una versión 4.0.0.
+2. Quitar el menú y dejar los comandos sueltos: `msm serve`, `msm passwd` y `msm 2fa-off`. Rompe lo que alguien puede estar usando, así que va en una versión 4.0.0.
 
 ## Prender con la máquina
 
@@ -39,6 +39,15 @@ A tener en cuenta:
 ## Backups en la nube
 
 Las [copias](backups.md) quedan en el mismo equipo, o en otro disco. Falta poder subirlas a otro lado, por si se pierde la máquina entera. Ahí sí van a necesitar una clave.
+
+## Datapacks
+
+Instalarlos y activarlos como los plugins, en cada [mundo](web-panel.md#mundos). Hoy se pueden subir desde Archivos, a la carpeta `datapacks` del mundo.
+
+1. Subir un `.zip`, ver los que hay y activarlos o desactivarlos con el servidor encendido.
+2. Buscarlos en Modrinth, solo los de la versión del servidor.
+
+A tener en cuenta: van dentro del mundo, así que al cambiar de mundo cambian también, y los que agregan terreno solo se notan en zonas nuevas.
 
 ## Importar un modpack
 
