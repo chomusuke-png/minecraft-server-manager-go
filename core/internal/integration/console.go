@@ -7,7 +7,8 @@ import (
 	"minecraft-manager/internal/supervisor"
 )
 
-var lineStart = regexp.MustCompile(`^(?:\s*(?:\[[^\]]*\]|\([^)]*\)):?)*\s*`)
+// Minecraft 26.4 les pone System chat adelante a las respuestas
+var lineStart = regexp.MustCompile(`^(?:\s*(?:\[[^\]]*\]|\([^)]*\)):?)*\s*(?:System chat: )?`)
 
 // un jugador podria escribir lo mismo que un plugin en el chat, pero su nombre
 // queda al principio

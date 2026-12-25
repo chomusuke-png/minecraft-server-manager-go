@@ -542,7 +542,8 @@ func (s *Supervisor) readOutput(srv *server, reader io.Reader, modKeys []string)
 }
 
 // los nombres con punto son los de Bedrock que entran por Geyser
-var playerLine = regexp.MustCompile(`\]: \.?([A-Za-z0-9_.]{1,20}) (joined|left) the game$`)
+// Minecraft 26.4 les pone System chat adelante a los mensajes del juego
+var playerLine = regexp.MustCompile(`\]: (?:System chat: )?\.?([A-Za-z0-9_.]{1,20}) (joined|left) the game$`)
 
 func (s *Supervisor) trackPlayers(srv *server, text string) {
 	match := playerLine.FindStringSubmatch(text)

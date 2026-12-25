@@ -287,8 +287,9 @@ func (s *Server) makeDefaultBackupsFolder() error {
 	return os.MkdirAll(backupsRoot(s.store.Get()), 0755)
 }
 
-// las versiones viejas dicen world. la linea de un jugador trae su nombre antes
-var savedLine = regexp.MustCompile(`\]: Saved the (game|world)`)
+// las versiones viejas dicen world, y 26.4 le pone System chat adelante. la linea
+// de un jugador trae su nombre antes
+var savedLine = regexp.MustCompile(`\]: (?:System chat: )?Saved the (game|world)`)
 
 // un mundo grande en un disco lento tarda en escribirse
 const defaultSaveTimeout = 3 * time.Minute

@@ -86,7 +86,7 @@ func TestHelperProcess(t *testing.T) {
 			continue
 		}
 		if name, ok := strings.CutPrefix(line, "leave "); ok {
-			fmt.Println("[12:00:00 INFO]: " + name + " left the game")
+			fmt.Println("[12:00:00 INFO]: System chat: " + name + " left the game")
 			continue
 		}
 		fmt.Println("echo: " + line)
