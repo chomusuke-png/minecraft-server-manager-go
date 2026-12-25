@@ -195,5 +195,12 @@
     "world.bedrock": "Ese mundo es de Minecraft Bedrock, y estos servidores usan los de Java. Hay que convertirlo antes, por ejemplo con Chunker.",
     "world.no_space": "No hay espacio en el disco: el mundo ocupa {needMB} MB y quedan {freeMB} MB.",
     "world.failed": "No se pudo completar la operación con '{name}': {error}",
-    "world.stop_first": "Detén el servidor primero: está usando el mundo."
+    "world.stop_first": "Detén el servidor primero: está usando el mundo.",
+    "session.not_found": "Esa sesión ya estaba cerrada.",
+    "auth.code_required": "Falta el código de tu app de verificación.",
+    "auth.code_invalid": "Ese código no es válido o ya se usó. Si la app muestra otro, revisa que la hora de tu celular esté bien.",
+    "two_factor.on": "La verificación en dos pasos ya está activada.",
+    "two_factor.off": "La verificación en dos pasos no está activada.",
+    "two_factor.not_started": "Pasó demasiado tiempo. Vuelve a empezar para obtener otro código QR.",
+    "user.own_two_factor": "La tuya se quita en Mi cuenta, con tu contraseña y un código."
 }

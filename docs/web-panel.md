@@ -180,6 +180,24 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 
 Cualquier rol deja ver la instancia, si está encendida y su dirección. Crear instancias, los ajustes generales y manejar usuarios son solo de los administradores.
 
+### Verificación en dos pasos
+
+En **Mi cuenta** se puede pedir, además de la contraseña, un código que cambia cada 30 segundos en una app del celular, como Google Authenticator o Aegis. Se activa escaneando un código QR. Cada cuenta elige si la usa, y conviene tenerla si el panel se abre a internet.
+
+Al activarla da 10 códigos de respaldo. Con uno se entra igual si pierdes el celular, y cada uno sirve una sola vez.
+
+Si alguien pierde las dos cosas, un administrador se la quita desde **Usuarios**. Si le pasa a un administrador, se quita desde la consola:
+
+```bash
+msm 2fa-off admin
+```
+
+Si un código correcto no funciona, casi siempre es porque la hora del celular o la del equipo del panel está corrida.
+
+### Sesiones abiertas
+
+**Mi cuenta** muestra dónde está abierta tu cuenta, con el navegador, la IP y la última vez que se usó, y deja cerrar una o todas las demás. Detrás de un proxy o un túnel, la IP que sale es la de ese programa.
+
 ### Contraseñas olvidadas
 
 Cada uno cambia la suya en **Mi cuenta**, con el icono de usuario de su perfil. Si un usuario la olvida, un administrador le pone otra temporal. Si la olvida un administrador, se recupera desde la consola, incluso con el panel abierto:

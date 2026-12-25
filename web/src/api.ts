@@ -43,11 +43,27 @@ export interface Me {
   version: string
 }
 
+export interface Session {
+  id: string
+  current: boolean
+  device: string
+  ip: string
+  opened?: string
+  seen?: string
+}
+
+export interface Security {
+  sessions: Session[]
+  twoFactor: boolean
+  recoveryLeft: number
+}
+
 export interface User {
   username: string
   admin: boolean
   mustChange: boolean
   instances: Record<string, string>
+  twoFactor: boolean
 }
 
 export type Grants = Record<string, string>
@@ -542,8 +558,8 @@ export const api = {
   setupStatus: () => request<{ needsSetup: boolean }>('GET', '/api/setup'),
   setup: (token: string, username: string, password: string) =>
     request<void>('POST', '/api/setup', { token, username, password }),
-  login: (username: string, password: string, remember: boolean) =>
-    request<{ username: string }>('POST', '/api/login', { username, password, remember }),
+  login: (username: string, password: string, remember: boolean, code = '') =>
+    request<{ username: string }>('POST', '/api/login', { username, password, remember, code }),
   logout: () => request<void>('POST', '/api/logout'),
   me: () => request<Me>('GET', '/api/me'),
   appearance: () => request<{ values: Record<string, string> | null }>('GET', '/api/me/appearance'),
@@ -551,11 +567,18 @@ export const api = {
   // cuerpos chicos
   saveAppearance: (values: Record<string, string>, leaving: boolean) =>
     request<void>('PUT', '/api/me/appearance', { values }, leaving && JSON.stringify(values).length < 30_000),
+  security: () => request<Security>('GET', '/api/me/security'),
+  closeSession: (id: string) => request<void>('DELETE', `/api/me/sessions/${encode(id)}`),
+  closeOtherSessions: () => request<void>('DELETE', '/api/me/sessions'),
+  startTwoFactor: (password: string) => request<{ secret: string; qr: string[] }>('POST', '/api/me/two-factor', { password }),
+  confirmTwoFactor: (code: string) => request<{ recoveryCodes: string[] }>('POST', '/api/me/two-factor/confirm', { code }),
+  newRecoveryCodes: (password: string, code: string) => request<{ recoveryCodes: string[] }>('POST', '/api/me/two-factor/recovery', { password, code }),
+  disableTwoFactor: (password: string, code: string) => request<void>('DELETE', '/api/me/two-factor', { password, code }),
   changePassword: (current: string, next: string) => request<void>('POST', '/api/me/password', { current, next }),
 
   users: () => request<User[]>('GET', '/api/users'),
   createUser: (user: { username: string; password: string; admin: boolean; instances: Grants }) => request<User>('POST', '/api/users', user),
-  updateUser: (username: string, patch: { admin?: boolean; instances?: Grants; password?: string }) =>
+  updateUser: (username: string, patch: { admin?: boolean; instances?: Grants; password?: string; removeTwoFactor?: boolean }) =>
     request<User>('PATCH', `/api/users/${encode(username)}`, patch),
   roles: () => request<{ roles: Role[]; permissions: PermissionInfo[] }>('GET', '/api/roles'),
   createRole: (role: { name: string; permissions: Permission[] }) => request<Role>('POST', '/api/roles', role),

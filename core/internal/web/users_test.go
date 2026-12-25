@@ -468,7 +468,7 @@ func TestSessionsSurviveARestart(t *testing.T) {
 	if err := first.setup(first.SetupToken(), "admin", adminPassword); err != nil {
 		t.Fatal(err)
 	}
-	token, _, err := first.login("1.1.1.1", "admin", adminPassword, true)
+	token, _, err := first.login(httptest.NewRequest("POST", "/", nil), loginRequest{Username: "admin", Password: adminPassword, Remember: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +506,7 @@ func TestMigratesTheSingleAdmin(t *testing.T) {
 	if a.needsSetup() || !a.data.Users[0].Admin || a.data.Users[0].MustChange {
 		t.Fatalf("got %+v", a.data.Users)
 	}
-	if _, _, err := a.login("1.1.1.1", "zumito", adminPassword, false); err != nil {
+	if _, _, err := a.login(httptest.NewRequest("POST", "/", nil), loginRequest{Username: "zumito", Password: adminPassword, Remember: false}); err != nil {
 		t.Errorf("deberia entrar con la misma contraseña: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "panel_auth.json.bak")); err != nil {

@@ -49,6 +49,11 @@ type session struct {
 	// la Epoch de la cuenta cuando se abrio: si cambio, la sesion ya no vale
 	Epoch   string    `json:"epoch"`
 	Expires time.Time `json:"expires"`
+	// las que se abrieron antes de que se guardara no lo tienen hasta que se usan
+	Device string    `json:"device,omitempty"`
+	IP     string    `json:"ip,omitempty"`
+	Opened time.Time `json:"opened,omitzero"`
+	Seen   time.Time `json:"seen,omitzero"`
 }
 
 type auth struct {
@@ -61,6 +66,8 @@ type auth struct {
 	checked  time.Time
 	sessions map[string]session // por hash del token, nunca el token
 	failures map[string][]time.Time
+	twoFactor
+	sessionsSaved time.Time
 	// codigo de un solo uso que se imprime en la consola al arrancar sin
 	// cuentas: quien no ve la consola no puede reclamar el panel
 	setupToken string
@@ -74,6 +81,7 @@ func newAuth(path string) (*auth, error) {
 		sessionsPath: filepath.Join(filepath.Dir(path), "panel_sessions.json"),
 		sessions:     map[string]session{},
 		failures:     map[string][]time.Time{},
+		twoFactor:    newTwoFactor(),
 		now:          time.Now,
 	}
 	if err := a.migrate(); err != nil {
@@ -161,7 +169,15 @@ func (a *auth) setup(token, username, password string) error {
 	return nil
 }
 
-func (a *auth) login(ip, username, password string, remember bool) (string, time.Duration, error) {
+type loginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Remember bool   `json:"remember"`
+	Code     string `json:"code"`
+}
+
+func (a *auth) login(r *http.Request, request loginRequest) (string, time.Duration, error) {
+	ip := clientIP(r)
 	a.mu.Lock()
 	if err := a.locked(ip); err != nil {
 		a.mu.Unlock()
@@ -171,13 +187,13 @@ func (a *auth) login(ip, username, password string, remember bool) (string, time
 	// se compara igual aunque el usuario no exista, para que el tiempo de
 	// respuesta no delate cuales existen
 	hash := dummyHash()
-	account := a.find(username)
+	account := a.find(request.Username)
 	if account != nil {
 		hash = []byte(account.PasswordHash)
 	}
 	a.mu.Unlock()
 
-	matches := bcrypt.CompareHashAndPassword(hash, []byte(password)) == nil
+	matches := bcrypt.CompareHashAndPassword(hash, []byte(request.Password)) == nil
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -185,14 +201,22 @@ func (a *auth) login(ip, username, password string, remember bool) (string, time
 		a.failures[ip] = append(a.recentFailures(ip), a.now())
 		return "", 0, i18n.NewError(codeInvalidCredentials, nil)
 	}
+	// recien con la contraseña correcta se sabe que tiene los dos pasos: antes
+	// seria decirle a cualquiera cuales cuentas los usan
+	if err := a.checkSecondStep(ip, account.Username, request.Code); err != nil {
+		return "", 0, err
+	}
 	delete(a.failures, ip)
 
 	ttl := sessionTTL
-	if remember {
+	if request.Remember {
 		ttl = rememberTTL
 	}
 	token := randomToken(32)
-	a.sessions[hashToken(token)] = session{Username: account.Username, Epoch: account.Epoch, Expires: a.now().Add(ttl)}
+	a.sessions[hashToken(token)] = session{
+		Username: account.Username, Epoch: account.Epoch, Expires: a.now().Add(ttl),
+		Device: deviceOf(r), IP: ip, Opened: a.now(), Seen: a.now(),
+	}
 	a.saveSessions()
 	return token, ttl, nil
 }
@@ -230,7 +254,12 @@ func (a *auth) sessionFor(r *http.Request) (identity, bool) {
 	if err != nil || cookie.Value == "" {
 		return identity{}, false
 	}
-	return a.sessionByKey(hashToken(cookie.Value))
+	key := hashToken(cookie.Value)
+	id, ok := a.sessionByKey(key)
+	if ok {
+		a.touch(key, r)
+	}
+	return id, ok
 }
 
 func (a *auth) sessionByKey(key string) (identity, bool) {
@@ -270,6 +299,7 @@ func (a *auth) saveSessions() {
 		}
 	}
 	_ = writePrivate(a.sessionsPath, a.sessions)
+	a.sessionsSaved = a.now()
 }
 
 func (a *auth) changePassword(r *http.Request, current, next string) error {

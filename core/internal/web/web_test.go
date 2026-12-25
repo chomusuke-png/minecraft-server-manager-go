@@ -295,7 +295,7 @@ func TestCredentialsPersistAcrossRestarts(t *testing.T) {
 	if second.needsSetup() || second.SetupToken() != "" {
 		t.Error("despues de reiniciar ya no deberia pedir setup")
 	}
-	if _, _, err := second.login("1.1.1.1", "admin", "una-clave-larga", false); err != nil {
+	if _, _, err := second.login(httptest.NewRequest("POST", "/", nil), loginRequest{Username: "admin", Password: "una-clave-larga", Remember: false}); err != nil {
 		t.Errorf("deberia poder entrar despues de reiniciar: %v", err)
 	}
 }

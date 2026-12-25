@@ -48,6 +48,13 @@ const (
 	codeIconInvalid            = "icon.invalid"
 	codeAddonBulkFailed        = "addon.bulk_failed"
 	codeTaskNotFound           = "task.not_found"
+	codeSessionNotFound        = "session.not_found"
+	codeSecondStepRequired     = "auth.code_required"
+	codeSecondStepInvalid      = "auth.code_invalid"
+	codeTwoFactorOn            = "two_factor.on"
+	codeTwoFactorOff           = "two_factor.off"
+	codeTwoFactorNotStarted    = "two_factor.not_started"
+	codeOwnTwoFactor           = "user.own_two_factor"
 	codeWorldStopFirst         = "world.stop_first"
 	codeUpdateRunning          = "update.running"
 	codeUpdateUnavailable      = "update.unavailable"
@@ -70,6 +77,7 @@ var webCodes = []string{
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	world.CodeNotFound, world.CodeExists, world.CodeNameInvalid, world.CodeNotZip, world.CodeNoWorld, world.CodeBedrock, world.CodeNoSpace, world.CodeFailed, codeWorldStopFirst,
+	codeSessionNotFound, codeSecondStepRequired, codeSecondStepInvalid, codeTwoFactorOn, codeTwoFactorOff, codeTwoFactorNotStarted, codeOwnTwoFactor,
 	codeTaskNotFound, schedule.CodeInvalid, codeAppearanceInvalid,
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
 	codeDomainFailed, codeDomainConflict, codeDomainNotReady, codeDomainUpdated, codeDomainUpdateFailed, codeCloudflareMissing,
@@ -95,6 +103,12 @@ var statusFor = map[string]int{
 	codeInstanceBusy:                 http.StatusConflict,
 	codeJobNotFound:                  http.StatusNotFound,
 	codeTaskNotFound:                 http.StatusNotFound,
+	codeSessionNotFound:              http.StatusNotFound,
+	codeSecondStepRequired:           http.StatusUnauthorized,
+	codeSecondStepInvalid:            http.StatusUnauthorized,
+	codeTwoFactorOn:                  http.StatusConflict,
+	codeTwoFactorOff:                 http.StatusConflict,
+	codeTwoFactorNotStarted:          http.StatusConflict,
 	codeUpdateRunning:                http.StatusConflict,
 	codeUpdateUnavailable:            http.StatusConflict,
 	codeForbidden:                    http.StatusForbidden,

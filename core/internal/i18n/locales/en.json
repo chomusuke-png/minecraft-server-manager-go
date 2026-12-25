@@ -195,5 +195,12 @@
     "world.bedrock": "That world is from Minecraft Bedrock, and these servers use Java ones. It has to be converted first, for example with Chunker.",
     "world.no_space": "Not enough disk space: the world takes {needMB} MB and there are {freeMB} MB left.",
     "world.failed": "Couldn't complete the operation with '{name}': {error}",
-    "world.stop_first": "Stop the server first: it's using the world."
+    "world.stop_first": "Stop the server first: it's using the world.",
+    "session.not_found": "That session was already closed.",
+    "auth.code_required": "The code from your authenticator app is missing.",
+    "auth.code_invalid": "That code isn't valid or was already used. If the app shows another one, check that your phone's clock is right.",
+    "two_factor.on": "Two-step verification is already on.",
+    "two_factor.off": "Two-step verification isn't on.",
+    "two_factor.not_started": "It took too long. Start again to get another QR code.",
+    "user.own_two_factor": "Yours is removed in My account, with your password and a code."
 }

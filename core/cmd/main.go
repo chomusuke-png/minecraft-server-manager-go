@@ -37,5 +37,9 @@ func main() {
 		os.Exit(app.Passwd(os.Args[2:]))
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "2fa-off" {
+		os.Exit(app.TwoFactorOff(os.Args[2:]))
+	}
+
 	app.Run(cfg, version)
 }

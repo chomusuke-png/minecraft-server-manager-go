@@ -30,6 +30,10 @@ type user struct {
 	Instances  map[string]string `json:"instances,omitempty"`
 	// nil si nunca guardo ninguna
 	Appearance map[string]string `json:"appearance,omitzero"`
+	// la clave tiene que guardarse como es: con ella se calculan los codigos
+	TOTPSecret string `json:"totp_secret,omitempty"`
+	// solo los hash, porque valen por una contraseña
+	RecoveryCodes []string `json:"recovery_codes,omitempty"`
 }
 
 // lo que ya esta en uso no se modifica: los cambios se hacen en copias
@@ -255,6 +259,24 @@ func (a *auth) forgetInstance(name string) error {
 	return a.save(next)
 }
 
+// RemoveTwoFactor es para quien perdio el celular y los codigos de respaldo
+func RemoveTwoFactor(path, username string) error {
+	a, err := newAuth(path)
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	_, err = a.update(username, func(account *user) error {
+		if account.TOTPSecret == "" {
+			return i18n.NewError(codeTwoFactorOff, nil)
+		}
+		account.removeTwoFactor()
+		return nil
+	})
+	return err
+}
+
 func ResetPassword(path, username string) (string, error) {
 	a, err := newAuth(path)
 	if err != nil {
@@ -279,10 +301,11 @@ type userView struct {
 	Admin      bool              `json:"admin"`
 	MustChange bool              `json:"mustChange"`
 	Instances  map[string]string `json:"instances"`
+	TwoFactor  bool              `json:"twoFactor"`
 }
 
 func newUserView(account *user) userView {
-	view := userView{Username: account.Username, Admin: account.Admin, MustChange: account.MustChange, Instances: maps.Clone(account.Instances)}
+	view := userView{Username: account.Username, Admin: account.Admin, MustChange: account.MustChange, Instances: maps.Clone(account.Instances), TwoFactor: account.TOTPSecret != ""}
 	if view.Instances == nil {
 		view.Instances = map[string]string{}
 	}
@@ -349,6 +372,8 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		Admin     *bool             `json:"admin"`
 		Instances map[string]string `json:"instances"`
 		Password  *string           `json:"password"`
+		// solo se puede quitar: activarla pide el celular de esa persona
+		RemoveTwoFactor bool `json:"removeTwoFactor"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
@@ -369,8 +394,17 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if body.RemoveTwoFactor && strings.EqualFold(username, who(r).username) {
+		// si no, con una sesion robada se quitaria sin la contraseña
+		writeError(w, r, i18n.NewError(codeOwnTwoFactor, nil))
+		return
+	}
+
 	s.auth.mu.Lock()
 	changed, err := s.auth.update(username, func(account *user) error {
+		if body.RemoveTwoFactor {
+			account.removeTwoFactor()
+		}
 		if hash != "" {
 			account.setPassword(hash, true)
 		}

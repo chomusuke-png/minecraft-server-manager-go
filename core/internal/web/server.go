@@ -103,6 +103,14 @@ func (s *Server) routes() {
 	handle("GET /api/me", self, s.handleMe)
 	handle("POST /api/me/password", self, s.handleChangePassword)
 
+	handle("GET /api/me/security", self, s.handleSecurity)
+	handle("DELETE /api/me/sessions", self, s.handleCloseOtherSessions)
+	handle("DELETE /api/me/sessions/{id}", self, s.handleCloseSession)
+	handle("POST /api/me/two-factor", self, s.handleStartTwoFactor)
+	handle("POST /api/me/two-factor/confirm", self, s.handleConfirmTwoFactor)
+	handle("POST /api/me/two-factor/recovery", self, s.handleNewRecoveryCodes)
+	handle("DELETE /api/me/two-factor", self, s.handleRemoveTwoFactor)
+
 	handle("GET /api/me/appearance", self, s.handleGetAppearance)
 	handle("PUT /api/me/appearance", self, s.handleSetAppearance)
 
@@ -287,17 +295,13 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Remember bool   `json:"remember"`
-	}
+	var body loginRequest
 	if err := readJSON(w, r, &body); err != nil {
 		writeError(w, r, err)
 		return
 	}
 
-	token, ttl, err := s.auth.login(clientIP(r), body.Username, body.Password, body.Remember)
+	token, ttl, err := s.auth.login(r, body)
 	if err != nil {
 		writeError(w, r, err)
 		return

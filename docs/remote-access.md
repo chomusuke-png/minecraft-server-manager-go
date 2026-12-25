@@ -23,6 +23,7 @@ De la forma más simple a la más manual:
 ## Protecciones
 
 - Las contraseñas se guardan cifradas con bcrypt.
-- Después de 5 contraseñas incorrectas desde la misma IP, el login queda bloqueado 15 minutos.
+- Cada cuenta puede activar la [verificación en dos pasos](web-panel.md#verificación-en-dos-pasos). No reemplaza al cifrado: sin HTTPS, quien esté en la misma red puede copiar la sesión ya abierta.
+- Después de 5 contraseñas o códigos incorrectos desde la misma IP, el login queda bloqueado 15 minutos.
 - Las sesiones duran 12 horas, o 30 días con "mantener la sesión", aunque reinicies el panel.
-- Cambiar una contraseña cierra las demás sesiones de esa cuenta.
+- Cambiar una contraseña cierra las demás sesiones de esa cuenta. También se pueden [cerrar a mano](web-panel.md#sesiones-abiertas).

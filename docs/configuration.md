@@ -32,7 +32,7 @@ Al lado del ejecutable:
 | `backups/` | Los backups, en una carpeta por instancia. |
 | `restic.exe` o `restic` | El programa que los guarda, descargado al hacer el primero. |
 | `textures/` | Los bloques de Minecraft para el fondo del panel. |
-| `panel_users.json`, `panel_sessions.json` | Cuentas con su apariencia, roles y sesiones del panel. |
+| `panel_users.json`, `panel_sessions.json` | Cuentas con su apariencia, roles y sesiones del panel. Incluye las claves de la verificación en dos pasos: no los compartas. |
 | `playit.log`, `playit_registry.json` | Registro de Playit e instancias que lo están usando. |
 
 Dentro de cada instancia, además de los archivos de Minecraft:

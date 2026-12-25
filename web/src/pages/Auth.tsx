@@ -1,7 +1,8 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { ApiError, api } from '../api'
 import { ChangePasswordForm } from '../components/ChangePassword'
+import { CodeField } from '../components/TwoFactor'
 import { ErrorAlert, LanguageSwitch } from '../components/ui'
 
 function AuthFrame({ subtitle, children }: { subtitle: string; children: ReactNode }) {
@@ -119,6 +120,8 @@ export function LoginPage({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
+  const [asksCode, setAsksCode] = useState(false)
+  const [code, setCode] = useState('')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
@@ -127,14 +130,49 @@ export function LoginPage({ onDone }: { onDone: () => void }) {
     setBusy(true)
     setError(null)
     try {
-      await api.login(username, password, remember)
+      await api.login(username, password, remember, code)
       onDone()
     } catch (err) {
+      setCode('')
+      if (err instanceof ApiError && err.code === 'auth.code_required') {
+        setAsksCode(true)
+        return
+      }
       setError(err)
+      if (err instanceof ApiError && err.code === 'auth.code_invalid') return
+      setAsksCode(false)
       setPassword('')
     } finally {
       setBusy(false)
     }
+  }
+
+  if (asksCode) {
+    return (
+      <AuthFrame subtitle={t('login.subtitle')}>
+        <form className="panel" onSubmit={submit}>
+          <div className="grass-edge" />
+          <div className="section form">
+            <ErrorAlert error={error} />
+            <CodeField value={code} hint={t('twoFactor.codeOrRecovery')} onChange={setCode} autoFocus />
+            <button type="submit" className="btn btn-green" disabled={busy}>
+              {t('login.submit')}
+            </button>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setAsksCode(false)
+                setPassword('')
+                setError(null)
+              }}
+            >
+              {t('login.back')}
+            </button>
+          </div>
+        </form>
+      </AuthFrame>
+    )
   }
 
   return (

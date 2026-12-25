@@ -49,7 +49,7 @@ export function UsersPage() {
     void load()
   }, [load])
 
-  async function remove(question: string, action: () => Promise<void>) {
+  async function remove(question: string, action: () => Promise<unknown>) {
     if (!window.confirm(question)) return
     setError(null)
     try {
@@ -90,6 +90,7 @@ export function UsersPage() {
                   <span className="small" style={{ color: user.admin ? 'var(--gold)' : 'var(--muted)', overflowWrap: 'anywhere' }}>
                     {user.admin ? t('users.admin') : access(user) || t('users.noAccess')}
                   </span>
+                  {user.twoFactor && <span className="small" style={{ color: 'var(--green)' }}>{t('users.twoFactor')}</span>}
                   {user.mustChange && (
                     <span className="small" style={{ color: 'var(--yellow)' }}>
                       {t('users.pending')}
@@ -105,6 +106,15 @@ export function UsersPage() {
                       <button type="button" className="btn btn-small" onClick={() => setDialog({ kind: 'reset', user })}>
                         {t('users.reset')}
                       </button>
+                      {user.twoFactor && (
+                        <button
+                          type="button"
+                          className="btn btn-small"
+                          onClick={() => void remove(t('users.confirmTwoFactor', { name: user.username }), () => api.updateUser(user.username, { removeTwoFactor: true }))}
+                        >
+                          {t('users.removeTwoFactor')}
+                        </button>
+                      )}
                       <button type="button" className="btn btn-red btn-small" onClick={() => void remove(t('users.confirmDelete', { name: user.username }), () => api.deleteUser(user.username))}>
                         {t('users.delete')}
                       </button>

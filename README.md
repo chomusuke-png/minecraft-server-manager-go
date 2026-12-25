@@ -13,7 +13,7 @@ Crea y administra servidores de Minecraft desde un panel web o desde la consola,
 - **Se recupera solo**: si el servidor se cae, lo reinicia y te muestra qué pasó.
 - **Backups** a mano o automáticos, que solo ocupan lo que cambió y se restauran en un clic.
 - **Tareas programadas**: reiniciar, encender, apagar, copiar o mandar comandos a la hora que quieras.
-- **Varias cuentas**, con roles y permisos a tu medida.
+- **Varias cuentas**, con roles y permisos a tu medida, y verificación en dos pasos.
 - **Se actualiza desde el panel**, y vuelve a la versión anterior si algo sale mal.
 - **A tu gusto**: temas, colores, fuentes y bloques de fondo.
 - En español e inglés.
