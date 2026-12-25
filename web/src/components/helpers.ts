@@ -41,6 +41,7 @@ export function tunnelAddress(instance: Instance, t: (key: string) => string): s
   if (instance.tunnel === 'none') return t('tunnel.lan')
   if (instance.domainReady && instance.domain) return instance.domain
   if (instance.status.tunnel.address) return instance.status.tunnel.address
+  if (instance.tunnel === 'playit' && instance.tunnelAddress) return instance.tunnelAddress
   if (instance.tunnel === 'playit' && instance.status.tunnel.provider === 'playit') return t('tunnel.playitAddress')
   return t('tunnel.inactive')
 }

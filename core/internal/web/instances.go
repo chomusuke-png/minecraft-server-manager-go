@@ -31,6 +31,7 @@ type operations struct {
 	arclightBases     func(mcVersion string) ([]string, error)
 	arclightVersions  func(mcVersion, base string) (downloader.LoaderVersionList, error)
 	playitStatus      func(cfg *config.Config) playit.Status
+	playitSecret      func() string
 	downloadPlayit    func(path string) error
 	downloadNgrok     func(path string) error
 	downloadTextures  func(dir string) error
@@ -56,6 +57,7 @@ func defaultOperations() operations {
 		arclightBases:     downloader.ArclightBasesFor,
 		arclightVersions:  downloader.ArclightVersionsFor,
 		playitStatus:      playit.CurrentStatus,
+		playitSecret:      playit.Secret,
 		downloadPlayit:    downloadPlayit,
 		downloadNgrok:     ngrok.Download,
 		downloadTextures:  downloader.DownloadBlockTextures,

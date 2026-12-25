@@ -16,6 +16,7 @@ import (
 	"minecraft-manager/internal/integration"
 	"minecraft-manager/internal/modrinth"
 	"minecraft-manager/internal/modsites"
+	"minecraft-manager/internal/playitapi"
 	"minecraft-manager/internal/spiget"
 	"minecraft-manager/internal/supervisor"
 )
@@ -34,28 +35,32 @@ type Servers interface {
 }
 
 type Server struct {
-	store        *config.Store
-	version      string
-	servers      Servers
-	auth         *auth
-	jobs         *jobs
-	hub          *hub
-	ops          operations
-	spiget       *spiget.Client
-	hangar       *hangar.Client
-	modrinth     *modrinth.Client
-	modSites     map[string]modsites.Site
-	domains      *domain.Client
-	cloudflare   *cloudflare.Client
-	dns          *dnsKeeper
-	integrations []integration.Integration
-	embeds       embeds
-	mux          *http.ServeMux
-	texturesDir  string
-	rules        map[string]access
-	updates      updateCache
-	restart      chan struct{}
-	resumed      *updateResult
+	store      *config.Store
+	version    string
+	servers    Servers
+	auth       *auth
+	jobs       *jobs
+	hub        *hub
+	ops        operations
+	spiget     *spiget.Client
+	hangar     *hangar.Client
+	modrinth   *modrinth.Client
+	modSites   map[string]modsites.Site
+	domains    *domain.Client
+	cloudflare *cloudflare.Client
+	dns        *dnsKeeper
+	playit     *playitapi.Client
+	// de a un cambio por vez, para no crear dos veces el mismo tunel
+	playitChanging sync.Mutex
+	playitWait     time.Duration
+	integrations   []integration.Integration
+	embeds         embeds
+	mux            *http.ServeMux
+	texturesDir    string
+	rules          map[string]access
+	updates        updateCache
+	restart        chan struct{}
+	resumed        *updateResult
 	// cambia en cada arranque: el navegador sabe asi que ya atiende el nuevo
 	boot        string
 	updateWarn  time.Duration
@@ -79,6 +84,7 @@ func NewServer(store *config.Store, version string, servers Servers, authPath st
 	s.jobs = newJobs(s.hub.publishJob)
 	s.tasks = newTaskRunner(s)
 	s.cloudflare = cloudflare.New(s.cloudflareToken)
+	s.playit, s.playitWait = playitapi.New(func() string { return s.ops.playitSecret() }), defaultPlayitWait
 	s.dns = &dnsKeeper{s: s, states: map[string]dnsState{}}
 	s.restart, s.boot, s.updateWarn = make(chan struct{}, 1), randomToken(8), time.Minute
 	s.routes()
@@ -177,6 +183,10 @@ func (s *Server) routes() {
 	handle("PATCH /api/settings", admin, s.handleUpdateSettingsGlobal)
 	handle("GET /api/cloudflare/zones", admin, s.handleCloudflareZones)
 	handle("GET /api/tunnels/playit", admin, s.handlePlayitStatus)
+	handle("GET /api/tunnels/playit/list", admin, s.handlePlayitTunnels)
+	handle("GET /api/instances/{name}/playit", on(permTunnel), s.handlePlayitTunnel)
+	handle("POST /api/instances/{name}/playit", on(permTunnel), s.handleEnsurePlayitTunnel)
+	handle("POST /api/instances/{name}/playit/voice", on(permTunnel), s.handlePlayitVoice)
 	handle("POST /api/tools/{tool}/download", admin, s.handleDownloadTool)
 	handle("GET /api/textures", member, s.handleListTextures)
 	handle("GET /api/textures/{block}", public, s.handleGetTexture)

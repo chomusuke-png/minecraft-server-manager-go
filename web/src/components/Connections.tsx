@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
-import { api, type Job, type Settings, type SettingsPatch } from '../api'
+import { api, type Job, type PlayitAgentTunnel, type Settings, type SettingsPatch } from '../api'
 import { useStream } from '../stream'
 import { PlayitClaim } from './playit'
 import { ErrorAlert } from './ui'
@@ -59,12 +59,12 @@ export function ConnectionSettings({ settings, onSaved, reload }: { settings: Se
             {...row('playit')}
             name={t('playit.title')}
             what={t('playit.what')}
-            state={t(playit.approved ? 'playit.linked' : playit.installed ? 'playit.unlinked' : 'connections.notDownloaded')}
-            color={playit.approved ? good : playit.installed ? pending : off}
+            state={t(settings.playitLinked || playit.approved ? 'playit.linked' : playit.installed ? 'playit.unlinked' : 'connections.notDownloaded')}
+            color={settings.playitLinked || playit.approved ? good : playit.installed ? pending : off}
           >
             <span className="muted">{t('playit.intro')}</span>
-            {playit.approved && playit.tunnels === 0 && <div className="alert alert-warn">{t('playit.noTunnels')}</div>}
-            {playit.approved && (
+            {!settings.playitLinked && playit.approved && playit.tunnels === 0 && <div className="alert alert-warn">{t('playit.noTunnels')}</div>}
+            {!settings.playitLinked && playit.approved && (
               <div className="kv">
                 <span className="muted">{t('playit.tunnels')}</span>
                 <span>{playit.tunnels >= 0 ? playit.tunnels : t('playit.unknown')}</span>
@@ -77,6 +77,7 @@ export function ConnectionSettings({ settings, onSaved, reload }: { settings: Se
                 {t('playit.dashboard')}
               </a>
             </div>
+            {settings.playitLinked && <PlayitTunnels />}
           </Connection>
 
           <Connection
@@ -163,6 +164,36 @@ function Connection({ id, open, onToggle, name, what, state, color, children }: 
         </div>
       )}
     </div>
+  )
+}
+
+function PlayitTunnels() {
+  const { t } = useTranslation()
+  const [tunnels, setTunnels] = useState<PlayitAgentTunnel[] | null>(null)
+  const [error, setError] = useState<unknown>(null)
+
+  useEffect(() => {
+    api.playitTunnels().then((found) => setTunnels(found.tunnels), setError)
+  }, [])
+
+  return (
+    <>
+      <strong>{t('playit.tunnels')}</strong>
+      <ErrorAlert error={error} />
+      {!tunnels && !error && <span className="muted">{t('common.loading')}</span>}
+      {tunnels?.length === 0 && <span className="muted">{t('playit.empty')}</span>}
+      {tunnels?.map((tunnel) => (
+        <div key={tunnel.id} className="kv">
+          <span>
+            {tunnel.server ? t(tunnel.voice ? 'playit.voiceOf' : 'playit.serverOf', { name: tunnel.server }) : tunnel.name || t('playit.unnamed')}{' '}
+            <span className="muted small">{[tunnel.udp ? 'UDP' : 'TCP', tunnel.port || ''].filter(Boolean).join(' · ')}</span>
+          </span>
+          <span className={tunnel.state === 'ready' ? 'mono-aqua' : undefined} style={tunnel.state === 'ready' ? undefined : { color: pending }}>
+            {tunnel.state === 'ready' ? tunnel.address : t(`playit.tunnelState.${tunnel.state}`)}
+          </span>
+        </div>
+      ))}
+    </>
   )
 }
 

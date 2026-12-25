@@ -148,7 +148,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
   const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const stats = can(instance, 'stats.view')
-  const copyable = Boolean(instance.status.tunnel.address) || instance.domainReady
+  const copyable = Boolean(instance.status.tunnel.address) || instance.domainReady || (instance.tunnel === 'playit' && Boolean(instance.tunnelAddress))
 
   async function toggle() {
     setError(null)

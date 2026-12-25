@@ -10,6 +10,7 @@ import (
 	"minecraft-manager/internal/cloudflare"
 	"minecraft-manager/internal/files"
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/playitapi"
 	"minecraft-manager/internal/schedule"
 	"minecraft-manager/internal/supervisor"
 	"minecraft-manager/internal/world"
@@ -86,6 +87,8 @@ var webCodes = []string{
 	codeTaskNotFound, schedule.CodeInvalid, codeAppearanceInvalid,
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
 	codeDomainFailed, codeDomainConflict, codeDomainNotReady, codeDomainUpdated, codeDomainUpdateFailed, codeCloudflareMissing,
+	playitapi.CodeFailed, playitapi.CodeUnlinked, playitapi.CodeWebOnly, playitapi.CodeLimit, playitapi.CodePremium, playitapi.CodeUnverified, playitapi.CodeAgentTooOld,
+	codePlayitNotUsed, codePlayitPending, codePlayitNothing, codePlayitNotFound,
 	cloudflare.CodeFailed, cloudflare.CodeBadToken, cloudflare.CodeNoZones, cloudflare.CodeZoneMissing,
 	codeIntegrationNotFound, codeIntegrationMissing, codeIntegrationOff, codeIntegrationNoPage, codePlayerNoHead, codePlayerNoStats, codePlayerInvalid, codePlayerActionInvalid, codePlayerReasonInvalid,
 	codeModsUnsupported, codeModSearchFailed, codeModNoVersion, codeModInstalled, codeModExternal, codeModDependency,
@@ -161,6 +164,17 @@ var statusFor = map[string]int{
 	codeCloudflareMissing:            http.StatusConflict,
 	cloudflare.CodeFailed:            http.StatusBadGateway,
 	codeModSearchFailed:              http.StatusBadGateway,
+	playitapi.CodeFailed:             http.StatusBadGateway,
+	playitapi.CodeUnlinked:           http.StatusConflict,
+	playitapi.CodeWebOnly:            http.StatusConflict,
+	playitapi.CodeLimit:              http.StatusConflict,
+	playitapi.CodePremium:            http.StatusConflict,
+	playitapi.CodeUnverified:         http.StatusConflict,
+	playitapi.CodeAgentTooOld:        http.StatusConflict,
+	codePlayitNotUsed:                http.StatusConflict,
+	codePlayitPending:                http.StatusConflict,
+	codePlayitNotFound:               http.StatusConflict,
+	codePlayitNothing:                http.StatusConflict,
 	"addon.not_found":                http.StatusNotFound,
 	"addon.too_large":                http.StatusRequestEntityTooLarge,
 	"properties.missing":             http.StatusConflict,

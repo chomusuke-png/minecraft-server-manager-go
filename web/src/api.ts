@@ -288,6 +288,27 @@ export interface PlayitStatus {
   tunnels: number
 }
 
+export interface PlayitTunnel {
+  state: 'unset' | 'none' | 'ready' | 'port' | 'disabled' | 'pending' | 'limit' | 'problem'
+  managed: boolean
+  webOnly: boolean
+  reason?: string
+  address?: string
+  tunnelPort?: number
+  port: number
+}
+
+export interface PlayitAgentTunnel {
+  id: string
+  name: string
+  state: Exclude<PlayitTunnel['state'], 'unset' | 'none' | 'port'>
+  port: number
+  udp: boolean
+  address: string
+  server?: string
+  voice?: boolean
+}
+
 export interface Textures {
   installed: boolean
   fire: boolean
@@ -305,12 +326,13 @@ export interface Settings {
   defaultBackupsPath: string
   curseForgeKeySet: boolean
   cloudflareTokenSet: boolean
+  playitLinked: boolean
   integrations: { id: string; enabled: boolean }[]
   playit: PlayitStatus
   ngrok: { installed: boolean }
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'cloudflareTokenSet' | 'defaultBackupsPath' | 'integrations' | 'playit' | 'ngrok'>> & {
+export type SettingsPatch = Partial<Omit<Settings, 'ngrokTokenSet' | 'curseForgeKeySet' | 'cloudflareTokenSet' | 'playitLinked' | 'defaultBackupsPath' | 'integrations' | 'playit' | 'ngrok'>> & {
   disabledIntegrations?: string[]
   ngrokAuthToken?: string
   curseForgeKey?: string
@@ -651,6 +673,10 @@ export const api = {
   updateGlobalSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
   cloudflareZones: () => request<{ zones: string[] }>('GET', '/api/cloudflare/zones'),
   playitStatus: () => request<PlayitStatus>('GET', '/api/tunnels/playit'),
+  playitTunnels: () => request<{ tunnels: PlayitAgentTunnel[] }>('GET', '/api/tunnels/playit/list'),
+  playitTunnel: (name: string) => request<PlayitTunnel>('GET', `/api/instances/${encode(name)}/playit`),
+  ensurePlayitTunnel: (name: string) => request<PlayitTunnel>('POST', `/api/instances/${encode(name)}/playit`),
+  playitVoiceTunnel: (name: string, port: number) => request<{ address: string }>('POST', `/api/instances/${encode(name)}/playit/voice`, { port }),
   updateInfo: () => request<UpdateInfo>('GET', '/api/update'),
   startUpdate: (version: string) => request<Job>('POST', '/api/update', { version }),
 

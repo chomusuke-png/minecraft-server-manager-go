@@ -25,6 +25,7 @@ type settingsView struct {
 	DefaultBackupsPath string `json:"defaultBackupsPath"`
 	CurseForgeKeySet   bool   `json:"curseForgeKeySet"`
 	CloudflareTokenSet bool   `json:"cloudflareTokenSet"`
+	PlayitLinked       bool   `json:"playitLinked"`
 
 	Integrations []integrationSetting `json:"integrations"`
 
@@ -47,6 +48,7 @@ func (s *Server) settingsView() settingsView {
 		DefaultBackupsPath: approot.Path(defaultBackupsFolder),
 		CurseForgeKeySet:   cfg.CurseForgeAPIKey != "",
 		CloudflareTokenSet: cfg.CloudflareToken != "",
+		PlayitLinked:       s.playit.Linked(),
 		Integrations:       s.integrationSettings(),
 		Playit:             s.ops.playitStatus(cfg),
 	}

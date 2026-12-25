@@ -18,6 +18,7 @@ type InstanceMeta struct {
 	TunnelProvider string   `json:"tunnel_provider,omitempty"`
 	Domain         string   `json:"domain,omitempty"`
 	TunnelAddress  string   `json:"tunnel_address,omitempty"`
+	PlayitTunnel   string   `json:"playit_tunnel,omitempty"`
 	OpenPort       bool     `json:"open_port,omitempty"`
 }
 

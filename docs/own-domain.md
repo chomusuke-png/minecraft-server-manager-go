@@ -34,7 +34,7 @@ Desde ahí el panel los mantiene: mientras el servidor está encendido revisa ca
 
 En los Ajustes del servidor, con uno de los dos como túnel, escribe tu dominio en **Dominio (opcional)**.
 
-- **Playit**: pega también la dirección que muestra playit.gg en tu túnel de Minecraft Java. Con el token de Cloudflare el panel crea el registro al iniciar el servidor. Sin él, te muestra cuál crear a mano.
+- **Playit**: con el agente vinculado, el panel [ya sabe la dirección](tunnels.md#desde-el-panel) de tu túnel. Si no la encuentra, pega la que muestra playit.gg en tu túnel de Minecraft Java. Con el token de Cloudflare el panel crea el registro al iniciar el servidor. Sin él, te muestra cuál crear a mano.
 - **ngrok**: hace falta el token, porque la dirección cambia en cada arranque. Justo después de iniciar, a alguien le puede salir la anterior por un par de minutos.
 
 Playit también vende dominios propios en su plan Premium. Esto no lo usa: es un registro en tu DNS que apunta a la dirección que ya tienes.

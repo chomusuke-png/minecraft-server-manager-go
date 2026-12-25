@@ -15,6 +15,7 @@ import { DomainPanel, OpenPortCheck } from '../components/DomainPanel'
 import { IntegrationShortcut } from '../components/IntegrationShortcut'
 import { JobBanner } from '../components/JobBanner'
 import { PixelIcon } from '../components/PixelIcon'
+import { PlayitTunnel } from '../components/PlayitTunnel'
 import { PortField } from '../components/PortField'
 import { ServerFields } from '../components/ServerFields'
 import { ServerBanner } from '../components/ServerBanner'
@@ -552,6 +553,7 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
   const [tunnel, setTunnel] = useState<string>(instance.tunnel)
   const [domain, setDomain] = useState(instance.domain ?? '')
   const [tunnelAddress, setTunnelAddress] = useState(instance.tunnelAddress ?? '')
+  const [playitManaged, setPlayitManaged] = useState(false)
   const [openPort, setOpenPort] = useState(instance.openPort)
   const [port, setPort] = useState(instance.port ?? 25565)
   const loadPort = useCallback((wanted?: number) => api.port(instance.name, wanted), [instance.name])
@@ -570,7 +572,8 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
           ? {
               tunnel,
               ...(tunnel !== 'none' ? { domain: domain.trim() } : {}),
-              ...(tunnel === 'playit' ? { tunnelAddress: domain.trim() ? tunnelAddress : '' } : {}),
+              // con el agente vinculado la pone el panel
+              ...(tunnel === 'playit' && !playitManaged ? { tunnelAddress: domain.trim() ? tunnelAddress : '' } : {}),
               ...(tunnel === 'domain' ? { openPort } : {}),
             }
           : {}),
@@ -645,7 +648,7 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
               </span>
             </div>
           )}
-          {canTunnel && tunnel === 'playit' && domain.trim() && (
+          {canTunnel && tunnel === 'playit' && !playitManaged && domain.trim() && (
             <div className="form-row">
               <label htmlFor="settings-tunnel-address">{t('settings.tunnelAddress')}</label>
               <input
@@ -668,6 +671,11 @@ function GeneralSettings({ instance, onSaved }: { instance: Instance; onSaved: (
             <PortField id="settings-port" label={t('settings.port')} value={String(port)} hint={t('settings.portHint')} load={loadPort} onChange={(value) => setPort(Number(value))} />
           )}
         </fieldset>
+        {canTunnel && (
+          <div hidden={tunnel !== 'playit'}>
+            <PlayitTunnel instance={instance} onChanged={onSaved} onManaged={setPlayitManaged} />
+          </div>
+        )}
         {canTunnel && tunnel === 'domain' && <OpenPortCheck checked={openPort} disabled={locked} onChange={setOpenPort} />}
         <div>
           <button type="submit" className="btn btn-green" disabled={locked}>

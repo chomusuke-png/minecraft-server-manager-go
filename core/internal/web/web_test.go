@@ -161,6 +161,8 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 		playitStatus: func(*config.Config) playit.Status {
 			return playit.Status{Installed: true, Running: true, ClaimURL: "https://playit.gg/claim/abc", Tunnels: -1}
 		},
+		// la de verdad manejaria la cuenta de quien corre los tests
+		playitSecret:      func() string { return "" },
 		canUpdate:         func(*selfupdate.Release) bool { return true },
 		downloadUpdate:    func(*selfupdate.Release) (string, error) { return "nuevo", nil },
 		installUpdate:     func(string) (string, error) { return "viejo", nil },

@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Job, type PropertiesForm } from '../api'
 import { DomainGuide, OpenPortCheck } from '../components/DomainPanel'
 import { JobBanner } from '../components/JobBanner'
+import { PlayitTunnel } from '../components/PlayitTunnel'
 import { BannerEditor, type NewIcon } from '../components/ServerBanner'
 import { ServerFields } from '../components/ServerFields'
 import { useServerChoice } from '../components/useServerChoice'
@@ -11,6 +12,7 @@ import { WorldFields } from '../components/WorldFields'
 import { setupDone } from '../components/helpers'
 import { encodeMotd } from '../components/motd'
 import { ErrorAlert } from '../components/ui'
+import { useSession } from '../session'
 import { useStream } from '../stream'
 
 type Step = 'instance' | 'server' | 'world' | 'domain' | 'review'
@@ -47,6 +49,9 @@ export function SetupWizard() {
   const [name, setName] = useState('')
   const [ram, setRam] = useState(0)
   const [tunnel, setTunnel] = useState('playit')
+  const { admin } = useSession()
+  const [playitLinked, setPlayitLinked] = useState(false)
+  const [createTunnel, setCreateTunnel] = useState(true)
   const [domain, setDomain] = useState('')
   const [openPort, setOpenPort] = useState(false)
   const server = useServerChoice()
@@ -62,6 +67,10 @@ export function SetupWizard() {
   useEffect(() => {
     api.worldTypes().then(setWorldTypes, setError)
   }, [])
+
+  useEffect(() => {
+    if (admin) api.settings().then((settings) => setPlayitLinked(settings.playitLinked), () => undefined)
+  }, [admin])
 
   useEffect(() => {
     if (!resumeName) {
@@ -322,6 +331,13 @@ export function SetupWizard() {
               </div>
             )}
 
+            {step === 'instance' && tunnel === 'playit' && playitLinked && (
+              <label className="check">
+                <input type="checkbox" checked={createTunnel} onChange={(e) => setCreateTunnel(e.target.checked)} />
+                {t('create.playitTunnel')}
+              </label>
+            )}
+
             {step === 'server' && <ServerFields state={server} />}
 
             {step === 'world' && !world && <p className="muted">{t('common.loading')}</p>}
@@ -396,7 +412,7 @@ export function SetupWizard() {
         </div>
       )}
 
-      {phase === 'done' && instance && <Done instance={instance} />}
+      {phase === 'done' && instance && <Done instance={instance} tunnel={createdHere.current === instance.name && instance.tunnel === 'playit' && playitLinked && createTunnel} />}
     </>
   )
 }
@@ -512,7 +528,7 @@ function Review({
   )
 }
 
-function Done({ instance }: { instance: Instance }) {
+function Done({ instance, tunnel }: { instance: Instance; tunnel: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [error, setError] = useState<unknown>(null)
@@ -539,6 +555,7 @@ function Done({ instance }: { instance: Instance }) {
         <p className="muted" style={{ margin: 0 }}>
           {t('setup.doneText', { name: instance.name })}
         </p>
+        {tunnel && <PlayitTunnel instance={instance} create />}
         <ErrorAlert error={error} />
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-green" disabled={starting} onClick={() => void start()}>

@@ -539,6 +539,7 @@ a.menu-title:hover, .menu-title.active { color: var(--yellow); }
 .win-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .win-row > select.field { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; }
 .win-name { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.playit-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .win-stack { display: flex; flex-direction: column; gap: 8px; }
 .backup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 12px; }
 .backup-info { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
