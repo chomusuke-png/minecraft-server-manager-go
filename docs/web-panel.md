@@ -197,7 +197,7 @@ Si un código correcto no funciona, casi siempre es porque la hora del celular o
 
 ### Sesiones abiertas
 
-**Mi cuenta** muestra dónde está abierta tu cuenta, con el navegador, la IP y la última vez que se usó, y deja cerrar una o todas las demás. Detrás de un proxy o un túnel, la IP que sale es la de ese programa.
+**Mi cuenta** muestra dónde está abierta tu cuenta, con el navegador, la IP y la última vez que se usó, y deja cerrar una o todas las demás. Detrás de un proxy o un túnel, la IP que sale es la de ese programa, salvo que uses [`--trusted-proxy`](remote-access.md#detrás-de-un-proxy-o-un-túnel).
 
 ### Contraseñas olvidadas
 

@@ -32,7 +32,12 @@ func Run(cfg *config.Config, version string, args []string) error {
 	addr := flags.String("addr", "127.0.0.1:8080", "dirección y puerto donde escucha el panel")
 	certFile := flags.String("tls-cert", "", "certificado TLS, para servir HTTPS")
 	keyFile := flags.String("tls-key", "", "clave privada del certificado TLS")
+	trusted := flags.String("trusted-proxy", "", "IP o red del proxy o túnel que está delante del panel, separadas por comas")
 	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	proxies, err := parseProxies(*trusted)
+	if err != nil {
 		return err
 	}
 	useTLS := *certFile != "" || *keyFile != ""
@@ -51,6 +56,7 @@ func Run(cfg *config.Config, version string, args []string) error {
 		return fmt.Errorf("no se pudieron cargar las cuentas del panel: %w", err)
 	}
 
+	panel.auth.proxies = proxies
 	sup.ExtraPorts = panel.ExtraPorts
 
 	listener, err := net.Listen("tcp", *addr)

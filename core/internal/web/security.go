@@ -59,7 +59,7 @@ func (a *auth) touch(key string, r *http.Request) {
 	if !ok || a.now().Sub(current.Seen) < seenEvery {
 		return
 	}
-	current.Seen, current.Device, current.IP = a.now(), deviceOf(r), clientIP(r)
+	current.Seen, current.Device, current.IP = a.now(), deviceOf(r), a.clientIP(r)
 	a.sessions[key] = current
 	if a.now().Sub(a.sessionsSaved) >= seenSaveEvery {
 		a.saveSessions()
@@ -126,7 +126,7 @@ func newRecoveryCodes() (codes, hashes []string) {
 // confirmed pide la contraseña, y el codigo si ya lo usa, antes de tocar como se
 // entra a la cuenta: con una sesion robada no alcanza
 func (a *auth) confirmed(r *http.Request, password, code string) (*user, error) {
-	ip, username := clientIP(r), who(r).username
+	ip, username := a.clientIP(r), who(r).username
 	a.mu.Lock()
 	try, err := a.attempt(ip, username)
 	if err != nil {

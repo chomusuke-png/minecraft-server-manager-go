@@ -7,8 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -75,6 +75,9 @@ type auth struct {
 	checked  time.Time
 	sessions map[string]session // por hash del token, nunca el token
 	failures map[string][]*failure
+	// de donde se acepta que digan la IP de quien entra
+	proxies   []netip.Prefix
+	proxyHint sync.Once
 	twoFactor
 	sessionsSaved time.Time
 	// codigo de un solo uso que se imprime en la consola al arrancar sin
@@ -186,7 +189,7 @@ type loginRequest struct {
 }
 
 func (a *auth) login(r *http.Request, request loginRequest) (string, time.Duration, error) {
-	ip := clientIP(r)
+	ip := a.clientIP(r)
 	a.mu.Lock()
 	try, err := a.attempt(ip, request.Username)
 	if err != nil {
@@ -330,7 +333,7 @@ func (a *auth) changePassword(r *http.Request, current, next string) error {
 	if err != nil {
 		return i18n.NewError(codeAuthRequired, nil)
 	}
-	key, ip := hashToken(cookie.Value), clientIP(r)
+	key, ip := hashToken(cookie.Value), a.clientIP(r)
 
 	a.mu.Lock()
 	open, ok := a.sessions[key]
@@ -380,16 +383,6 @@ func (a *auth) changePassword(r *http.Request, current, next string) error {
 	a.sessions[key] = open
 	a.saveSessions()
 	return nil
-}
-
-// no se confia en X-Forwarded-For porque cualquiera lo puede inventar para
-// saltarse el limite de intentos
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
 
 func missing(err error) bool {

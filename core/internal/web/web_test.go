@@ -190,6 +190,11 @@ func setup(t *testing.T) (*Server, *fakeServers, *client) {
 
 func (c *client) do(method, path string, body any) (int, map[string]any) {
 	c.t.Helper()
+	return c.doFrom("", method, path, body)
+}
+
+func (c *client) doFrom(ip, method, path string, body any) (int, map[string]any) {
+	c.t.Helper()
 	var reader io.Reader
 	if body != nil {
 		data, _ := json.Marshal(body)
@@ -198,6 +203,9 @@ func (c *client) do(method, path string, body any) (int, map[string]any) {
 	req, _ := http.NewRequest(method, c.base+path, reader)
 	req.Header.Set("X-Requested-With", "msm")
 	req.Header.Set("Content-Type", "application/json")
+	if ip != "" {
+		req.Header.Set(forwardedFor, ip)
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		c.t.Fatal(err)
