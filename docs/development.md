@@ -1,6 +1,6 @@
 # Desarrollo
 
-Necesitas [Go 1.27+](https://go.dev/dl/) y [Node.js 22.12+](https://nodejs.org/) (el CI usa la versión de `web/.nvmrc`). El código de Go está en `core/` y el panel, en React y TypeScript, en `web/`.
+Necesitas [Go 1.27.5+](https://go.dev/dl/) y [Node.js 22.12+](https://nodejs.org/) (el CI usa la versión de `web/.nvmrc`). El código de Go está en `core/` y el panel, en React y TypeScript, en `web/`.
 
 ## Compilar
 
