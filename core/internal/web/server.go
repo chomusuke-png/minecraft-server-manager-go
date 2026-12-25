@@ -216,6 +216,7 @@ func (s *Server) routes() {
 	handle("PATCH /api/instances/{name}/rules", on(permConsoleSend), s.handleChangeRules)
 	handle("GET /api/instances/{name}/backups", on(permBackups), s.handleListBackups)
 	handle("POST /api/instances/{name}/backups", on(permBackups), s.handleCreateBackup)
+	handle("POST /api/instances/{name}/backups/check", on(permRestore), s.handleCheckBackups)
 	handle("PATCH /api/instances/{name}/backups", on(permRestore), s.handleKeepBackups)
 	handle("GET /api/instances/{name}/backups/{backup}", on(permBackups), s.handleGetBackup)
 	handle("PATCH /api/instances/{name}/backups/{backup}", on(permRestore), s.handlePinBackup)

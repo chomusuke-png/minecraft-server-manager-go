@@ -30,6 +30,9 @@ type fakeBackups struct {
 	cleaned   []int
 	unchanged bool
 	skipped   []string
+	check     backup.Check
+	verified  []bool
+	verifyErr error
 }
 
 func newFakeBackups(store backup.Store) *fakeBackups { return &fakeBackups{store: store} }
@@ -58,6 +61,14 @@ func (f *fakeBackups) Create(_ string, options backup.CreateOptions, _ backup.Pr
 	item := backup.Copy{ID: strings.Repeat("a", 64), Time: time.Now(), Kind: options.Kind, Note: options.Note, Skipped: f.skipped}
 	f.copies = append([]backup.Copy{item}, f.copies...)
 	return f.skipped, nil
+}
+
+func (f *fakeBackups) LastCheck() backup.Check { return f.check }
+
+func (f *fakeBackups) Verify(full bool) error {
+	f.verified = append(f.verified, full)
+	f.check = backup.Check{Time: time.Now(), Damaged: f.verifyErr != nil}
+	return f.verifyErr
 }
 
 func (f *fakeBackups) Restore(id, dir string, _ backup.RestoreOptions, _ backup.Progress) (backup.Manifest, error) {
@@ -90,7 +101,7 @@ func withBackups(t *testing.T) (*Server, *fakeServers, *client, *fakeBackups) {
 	t.Helper()
 	panel, servers, c := setup(t)
 	c.loginAsAdmin(panel)
-	fake := &fakeBackups{}
+	fake := &fakeBackups{check: backup.Check{Time: time.Now()}}
 	panel.ops.backups = func(store backup.Store) backups { fake.store = store; return fake }
 	if _, err := instance.Create("mia", instance.InstanceMeta{LoaderType: "paper", MCVersion: "1.21.1", LoaderVersion: "133"}); err != nil {
 		t.Fatal(err)
@@ -343,5 +354,66 @@ func TestIncompleteBackupWarns(t *testing.T) {
 		if warning["code"] != codeBackupSkipped || warning["params"].(map[string]any)["repeated"] != repeated {
 			t.Errorf("got %v", job)
 		}
+	}
+}
+
+func TestCheckingBackups(t *testing.T) {
+	panel, _, c, fake := withBackups(t)
+	const checkURL = "/api/instances/mia/backups/check"
+	if job := backupJob(t, c, "POST", checkURL, "failed", nil); errorCode(job) != backup.CodeNotFound {
+		t.Errorf("sin copias no hay que revisar: %v", job)
+	}
+	backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", nil)
+	if len(fake.verified) != 0 || len(fake.cleaned) != 1 {
+		t.Errorf("se reviso hace poco: %v %v", fake.verified, fake.cleaned)
+	}
+
+	fake.verifyErr = i18n.NewError(backup.CodeDamaged, nil)
+	if job := backupJob(t, c, "POST", checkURL, "failed", nil); errorCode(job) != backup.CodeDamaged || !fake.verified[0] {
+		t.Errorf("got %v", job)
+	}
+	if _, body := c.do("GET", "/api/instances/mia/backups", nil); body["damaged"] != true || body["checked"] == nil {
+		t.Errorf("got %v", body)
+	}
+	job := backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", nil)
+	if warning, _ := job["warning"].(map[string]any); warning["code"] != backup.CodeDamaged || len(fake.cleaned) != 1 {
+		t.Errorf("con datos danados se avisa y no se borran las viejas: %v", job)
+	}
+
+	installs := 0
+	panel.ops.install = func(string, service.InstallRequest, string) (*instance.InstanceMeta, error) {
+		installs++
+		return &instance.InstanceMeta{}, nil
+	}
+	job = backupJob(t, c, "POST", "/api/instances/mia/install", "failed", map[string]any{"loaderType": "paper"})
+	if errorCode(job) != codeBackupBeforeInstall || installs != 0 {
+		t.Errorf("sin una copia confiable no se instala: %v", job)
+	}
+
+	other := c.user("ana", map[string]any{"mia": c.role("Copias", permBackups)})
+	if status, _ := other.do("POST", checkURL, nil); status != http.StatusForbidden {
+		t.Errorf("got %d", status)
+	}
+}
+
+func TestBackupsAreCheckedOnceADay(t *testing.T) {
+	panel, _, c, fake := withBackups(t)
+	fake.check.Time = time.Now().Add(-25 * time.Hour)
+	checked := make(chan bool, 1)
+	notify := panel.jobs.notify
+	panel.jobs.notify = func(job Job) {
+		notify(job)
+		if job.Kind == "backup-check-auto" && job.State == jobSucceeded {
+			checked <- true
+		}
+	}
+	backupJob(t, c, "POST", "/api/instances/mia/backups", "succeeded", nil)
+	select {
+	case <-checked:
+	case <-time.After(5 * time.Second):
+		t.Fatal("no se reviso")
+	}
+	if !slices.Equal(fake.verified, []bool{false}) {
+		t.Errorf("got %v", fake.verified)
 	}
 }

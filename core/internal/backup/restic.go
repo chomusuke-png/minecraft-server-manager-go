@@ -333,6 +333,9 @@ func (s Store) run(ctx context.Context, options runOptions, args ...string) ([]b
 		*options.skipped = unread
 		return kept.Bytes(), nil
 	}
+	if reason == damagedReason {
+		return nil, i18n.NewError(CodeDamaged, nil)
+	}
 	if reason == "" {
 		reason = err.Error()
 	}

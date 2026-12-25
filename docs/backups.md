@@ -40,6 +40,16 @@ Pide el servidor detenido. La instancia vuelve a como estaba en la copia y lo qu
 
 Al borrar una instancia sus copias se conservan. Para recuperarla, crea otra con el mismo nombre y restaura una desde Backups.
 
+## Verificar
+
+Un disco que falla puede dañar una copia sin que se note en la lista. Por eso el panel vuelve a leer lo guardado: después de hacer una copia, como mucho una vez al día, revisa una parte de hasta 2 GB, y cada vez le toca a otra. **Verificar copias** lo revisa todo de una vez. Mientras revisa no se puede encender ni reiniciar ese servidor, pero si ya está andando sigue normal.
+
+Si encuentra datos dañados, avisa y deja de borrar copias viejas. Las nuevas también pueden quedar mal, porque reutilizan lo que ya estaba guardado. Para seguir:
+
+1. Revisa el disco. Si está fallando, elige una carpeta en otro.
+2. Si sigues en la misma carpeta, cambia el nombre de `backups/mi_server/restic`, por ejemplo a `restic-danado`, y borra `backups/mi_server/check.json`. La próxima copia empieza de cero y las anteriores quedan guardadas ahí.
+3. Para rescatar lo que se pueda de las anteriores, sigue la [guía de restic](https://restic.readthedocs.io/en/stable/077_troubleshooting.html).
+
 ## Dónde quedan
 
 En `backups/`, al lado del programa, o en la carpeta que elijas en Ajustes → Programa. Mejor en otro disco: en el mismo no te salvan si ese disco falla. Al cambiarla, las copias que ya hiciste quedan en la anterior.

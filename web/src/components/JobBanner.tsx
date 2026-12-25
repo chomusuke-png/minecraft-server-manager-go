@@ -12,6 +12,8 @@ export function JobBanner({ job }: { job: Job }) {
     backup: t('backups.running'),
     'backup-auto': t('backups.running'),
     'backup-pin': t('backups.pinning'),
+    'backup-check': t('backups.checking'),
+    'backup-check-auto': t('backups.checking'),
     update: t('update.running'),
     restore: t('backups.restoring'),
     'backup-delete': t('backups.deleting'),

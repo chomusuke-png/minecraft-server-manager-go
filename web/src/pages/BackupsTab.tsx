@@ -8,7 +8,7 @@ import { ErrorAlert, Modal } from '../components/ui'
 import { can } from '../session'
 import { useStream } from '../stream'
 
-const backupKinds = ['backup', 'backup-auto', 'backup-pin', 'restore', 'backup-delete']
+const backupKinds = ['backup', 'backup-auto', 'backup-pin', 'backup-check', 'backup-check-auto', 'restore', 'backup-delete']
 const automatic: Partial<Record<Backup['kind'], string>> = {
   'before-restore': 'backups.beforeRestore',
   'before-install': 'backups.beforeInstall',
@@ -47,11 +47,12 @@ export function BackupsTab({ instance }: { instance: Instance }) {
     onJob: (job) => {
       if (!backupKinds.includes(job.kind) || job.state === 'running') return
       if (job.state === 'failed' && job.error) {
-        setError(new ApiError(0, job.error))
+        // para lo danado ya esta el aviso fijo
+        if (job.error.code !== 'backup.damaged') setError(new ApiError(0, job.error))
         if (job.error.code === 'backup.plugins_unavailable') setIncomplete(lastRestored.current)
-      } else if (job.warning && job.kind === 'backup') {
+      } else if (job.warning && job.warning.code !== 'backup.damaged' && job.kind === 'backup') {
         setWarning(job.warning.message)
-      } else if (!['backup-pin', 'backup-auto'].includes(job.kind)) {
+      } else if (!['backup-pin', 'backup-auto', 'backup-check-auto'].includes(job.kind)) {
         setDone(`backups.done.${job.kind}`)
       }
       void load()
@@ -157,6 +158,23 @@ export function BackupsTab({ instance }: { instance: Instance }) {
           </div>
         )}
 
+        {saved && saved.backups.length > 0 && (
+          <div className="backup-auto">
+            {manage && (
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={busy}
+                title={t('backups.checkHint')}
+                onClick={() => void run(() => api.checkBackups(instance.name))}
+              >
+                {t('backups.check')}
+              </button>
+            )}
+            <span className="muted small">{saved.checked ? t('backups.checked', { date: date.format(new Date(saved.checked)) }) : t('backups.neverChecked')}</span>
+          </div>
+        )}
+        {saved?.damaged && <div className="alert alert-error">{t('backups.damaged')}</div>}
         {manage && active && saved && saved.backups.length > 0 && <div className="alert alert-warn">{t('backups.stopToRestore')}</div>}
         <ErrorAlert error={error} />
         {incomplete && !busy && (

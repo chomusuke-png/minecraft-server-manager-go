@@ -115,7 +115,7 @@ export interface Alert {
 export interface Job {
   id: string
   instance: string
-  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'restore' | 'backup-delete' | 'world' | 'update'
+  kind: 'install' | 'java' | 'download' | 'plugin' | 'mod' | 'backup' | 'backup-auto' | 'backup-pin' | 'backup-check' | 'backup-check-auto' | 'restore' | 'backup-delete' | 'world' | 'update'
   state: 'running' | 'succeeded' | 'failed'
   error?: ApiErrorBody
   warning?: ApiErrorBody
@@ -413,6 +413,8 @@ export interface Backups {
   bytes: number
   keep: number
   next?: string
+  checked?: string
+  damaged: boolean
 }
 
 export type TaskAction = 'backup' | 'restart' | 'start' | 'stop' | 'command'
@@ -706,6 +708,7 @@ export const api = {
   createBackup: (name: string, note: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`, { note }),
   restoreBackup: (name: string, id: string, skipMissing: boolean) =>
     request<Job>('POST', `/api/instances/${encode(name)}/backups/${encode(id)}/restore`, { skipMissing }),
+  checkBackups: (name: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups/check`),
   deleteBackup: (name: string, id: string) => request<Job>('DELETE', `/api/instances/${encode(name)}/backups/${encode(id)}`),
   pinBackup: (name: string, id: string, pinned: boolean) =>
     request<Job>('PATCH', `/api/instances/${encode(name)}/backups/${encode(id)}`, { pinned }),

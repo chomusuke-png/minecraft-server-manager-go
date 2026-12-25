@@ -106,12 +106,13 @@ export function Notices({ update, updateAsked, onUpdateAnswered }: { update: Upd
       add({ id: `job:${name}`, kind: 'install', title: t(failed ? 'notice.installFailed' : 'notice.installed', { name }), text, bad: failed, page })
     }
     const problem = failed ? job.error : job.warning
+    const check = job.kind === 'backup-check' || job.kind === 'backup-check-auto'
     // de una programada a la que siempre le falta lo mismo se avisa la primera vez
     const news = problem && !(job.kind === 'backup-auto' && problem.params?.repeated)
-    if (news && (job.kind === 'backup' || job.kind === 'backup-auto')) {
+    if (news && (check || job.kind === 'backup' || job.kind === 'backup-auto')) {
       const tab = `${page}?tab=backups`
       if (looking(tab)) return
-      const what = failed ? 'Failed' : 'Skipped'
+      const what = problem.code === 'backup.damaged' ? 'Damaged' : check ? 'CheckFailed' : failed ? 'Failed' : 'Skipped'
       add({ id: `job:${name}`, kind: 'backup', title: t(`notice.backup${what}`, { name }), text: problem.message, bad: true, page: tab })
       return
     }

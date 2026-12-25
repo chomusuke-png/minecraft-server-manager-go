@@ -54,6 +54,8 @@ type backups interface {
 	Pin(id string, pinned bool) error
 	Clean(keep int) error
 	Changed(dir string) (bool, error)
+	LastCheck() backup.Check
+	Verify(full bool) error
 	Archive(ctx context.Context, id string, ready func(backup.Copy) io.Writer) error
 }
 
@@ -95,7 +97,7 @@ func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	copies, bytes := []backup.Copy{}, int64(0)
+	copies, bytes, check := []backup.Copy{}, int64(0), backup.Check{}
 	if store := s.backups(summary.Name); store.Exists() {
 		if err := s.needBackupTool(nil); err != nil {
 			writeError(w, r, err)
@@ -105,14 +107,17 @@ func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
 			writeError(w, r, err)
 			return
 		}
-		bytes = store.Bytes()
+		bytes, check = store.Bytes(), store.LastCheck()
 	}
 	plan, err := schedule.Load(summary.Dir)
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	view := map[string]any{"backups": copies, "bytes": bytes, "keep": plan.Keep()}
+	view := map[string]any{"backups": copies, "bytes": bytes, "keep": plan.Keep(), "damaged": check.Damaged}
+	if !check.Time.IsZero() {
+		view["checked"] = check.Time
+	}
 	if next := s.tasks.nextBackup(summary.Name, plan); !next.IsZero() {
 		view["next"] = next
 	}
@@ -162,6 +167,42 @@ func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) startBackup(name, kind, language string, options backup.CreateOptions) (Job, error) {
+	job, err := s.beginBackup(name, kind, language, options)
+	if err == nil {
+		go func() {
+			if s.jobs.wait(job).State == jobSucceeded && s.backups(name).LastCheck().Due() {
+				_, _ = s.startCheck(name, "backup-check-auto", language, false)
+			}
+		}()
+	}
+	return job, err
+}
+
+func (s *Server) startCheck(name, kind, language string, full bool) (Job, error) {
+	return s.jobs.start(name, kind, language, func(report func(JobProgress)) error {
+		store, err := s.savedBackups(name, report)
+		if err != nil {
+			return err
+		}
+		return store.Verify(full)
+	})
+}
+
+func (s *Server) handleCheckBackups(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if _, err := instance.Get(name); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	job, err := s.startCheck(name, "backup-check", languageOf(r), true)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, job)
+}
+
+func (s *Server) beginBackup(name, kind, language string, options backup.CreateOptions) (Job, error) {
 	status := s.servers.Status(name)
 	if !isActive(status.State) {
 		summary, err := s.idle(name)
@@ -201,6 +242,9 @@ func (s *Server) finishBackup(summary instance.Summary, kind backup.Kind, skippe
 	store := s.backups(summary.Name)
 	repeated := len(skipped) > 0 && skippedBefore(store, kind, skipped)
 	s.cleanBackups(summary)
+	if store.LastCheck().Damaged {
+		return warned{i18n.NewError(backup.CodeDamaged, nil)}
+	}
 	if len(skipped) > 0 {
 		return warned{i18n.NewError(codeBackupSkipped, i18n.Params{"files": backup.NameSome(skipped), "repeated": repeated})}
 	}
@@ -251,6 +295,10 @@ func (s *Server) saveBackup(summary instance.Summary, options backup.CreateOptio
 // la copia nueva ya esta hecha: si no se puede, solo se avisa y se intenta de
 // nuevo en la proxima
 func (s *Server) cleanBackups(summary instance.Summary) {
+	if s.backups(summary.Name).LastCheck().Damaged {
+		// alguna de las viejas puede ser la unica que todavia sirve
+		return
+	}
 	plan, err := schedule.Load(summary.Dir)
 	if err == nil {
 		err = s.backups(summary.Name).Clean(plan.Keep())

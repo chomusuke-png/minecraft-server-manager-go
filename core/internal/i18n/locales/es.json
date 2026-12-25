@@ -142,6 +142,7 @@
     "backup.restore_failed": "No se pudo restaurar la copia: {error}",
     "backup.incomplete": "No se cambió nada, porque la copia que se hace antes no pudo leer {files}. Cierra el programa que los esté usando, o revisa sus permisos, y vuelve a intentarlo.",
     "backup.skipped": "No se pudo leer {files}. El resto sí quedó guardado. Para incluirlos, haz la copia con el servidor detenido.",
+    "backup.damaged": "Hay datos dañados entre las copias guardadas de este servidor: puede que algunas no se puedan restaurar, y las nuevas también pueden fallar. Mira en la documentación de Backups cómo seguir.",
     "backup.not_ready": "El servidor está arrancando o deteniéndose. Espera a que termine para hacer la copia.",
     "backup.save_timeout": "El servidor no confirmó que guardó el mundo, así que no se hizo la copia. Prueba con el servidor detenido.",
     "backup.server_changed": "El servidor se detuvo o se reinició mientras se copiaba, así que la copia se descartó. Vuelve a hacerla.",

@@ -79,7 +79,7 @@ var webCodes = []string{
 	codeAddonBulkFailed, codePluginsUnsupported, codePluginSearchFailed, codePluginNoVersion, codePluginInstalled, codePluginExternal, codePluginNeeds, codePluginNotAPlugin, codePluginDependency, codePluginInstallFailed,
 	codePluginStopFirst, codePluginOldVersion,
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
-	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed, backup.CodeIncomplete, codeBackupSkipped,
+	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed, backup.CodeIncomplete, backup.CodeDamaged, codeBackupSkipped,
 	world.CodeNotFound, world.CodeExists, world.CodeNameInvalid, world.CodeNotZip, world.CodeNoWorld, world.CodeBedrock, world.CodeNoSpace, world.CodeFailed, codeWorldStopFirst,
 	codeRulesNoAnswer, codeRulesInvalid, codeRulesNotApplied,
 	codeSessionNotFound, codeSecondStepRequired, codeSecondStepInvalid, codeTwoFactorOn, codeTwoFactorOff, codeTwoFactorNotStarted, codeOwnTwoFactor,
