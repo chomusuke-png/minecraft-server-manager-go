@@ -192,7 +192,7 @@ func TestWithRestic(t *testing.T) {
 
 	dir := server(t)
 	store := Store{Binary: binary, Root: filepath.Join(t.TempDir(), "copias"), Name: "mi", JarName: "server.jar"}
-	if err := store.Create(dir, CreateOptions{Kind: KindManual}, nil); codeOf(err) != CodeFolderMissing {
+	if _, err := store.Create(dir, CreateOptions{Kind: KindManual}, nil); codeOf(err) != CodeFolderMissing {
 		t.Fatalf("sin la carpeta no deberia empezar de cero: %v", err)
 	}
 	if err := os.MkdirAll(store.Root, 0755); err != nil {
@@ -201,7 +201,7 @@ func TestWithRestic(t *testing.T) {
 
 	var reported int64
 	progress := func(done, _ int64) { reported = max(reported, done) }
-	if err := store.Create(dir, CreateOptions{Kind: KindManual, Note: "la primera, buena", Live: true}, progress); err != nil {
+	if _, err := store.Create(dir, CreateOptions{Kind: KindManual, Note: "la primera, buena", Live: true}, progress); err != nil {
 		t.Fatal(err)
 	}
 	copies, err := store.List()
@@ -214,7 +214,7 @@ func TestWithRestic(t *testing.T) {
 	first := copies[0].ID
 
 	fallen := errors.New("se cayo")
-	if err := store.Create(dir, CreateOptions{Check: func() error { return fallen }}, nil); !errors.Is(err, fallen) {
+	if _, err := store.Create(dir, CreateOptions{Check: func() error { return fallen }}, nil); !errors.Is(err, fallen) {
 		t.Errorf("got %v", err)
 	}
 	if copies, _ := store.List(); len(copies) != 1 {
@@ -328,7 +328,7 @@ func TestWithRestic(t *testing.T) {
 	if err := store.Pin(copies[1].ID, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Create(dir, CreateOptions{Kind: KindBeforeRestore}, nil); err != nil {
+	if _, err := store.Create(dir, CreateOptions{Kind: KindBeforeRestore}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Clean(1); err != nil {
@@ -358,7 +358,7 @@ func TestSkippedFilesStayWhenRestoring(t *testing.T) {
 	t.Parallel()
 	dir := server(t)
 	store := Store{Binary: binary, Root: t.TempDir(), Name: "mi", JarName: "server.jar"}
-	if err := store.Create(dir, CreateOptions{Kind: KindManual}, nil); err != nil {
+	if _, err := store.Create(dir, CreateOptions{Kind: KindManual}, nil); err != nil {
 		t.Fatal(err)
 	}
 	copies, _ := store.List()

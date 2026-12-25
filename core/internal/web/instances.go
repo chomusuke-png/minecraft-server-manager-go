@@ -406,7 +406,7 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		if !body.SkipBackup && summary.Meta != nil && summary.Meta.LoaderType != "" {
 			// sin archivo, el panel sabe que todavia es la copia
 			report(JobProgress{})
-			if err := s.createBackup(summary, backup.CreateOptions{Kind: backup.KindBeforeInstall}, report); err != nil {
+			if err := s.createBackup(summary, backup.CreateOptions{Kind: backup.KindBeforeInstall, Complete: true}, report); err != nil {
 				return i18n.Wrap(err, codeBackupBeforeInstall, i18n.Params{"error": err})
 			}
 		}

@@ -25,8 +25,8 @@ En Windows, algunos plugins bloquean su base de datos mientras corren, como Luck
 ## Copias automáticas
 
 - **Programadas**: a una hora o cada cierto tiempo, desde [Tareas](web-panel.md#tareas-programadas). Con el servidor detenido solo se hacen si cambió algo desde la última.
-- **Antes de cambiar el servidor**: al instalar otra versión u otro loader. Si la copia falla, no se cambia nada. Se puede desmarcar en los Ajustes del servidor, al cambiar la versión.
-- **Antes de restaurar** otra.
+- **Antes de cambiar el servidor**: al instalar otra versión u otro loader. Si la copia falla o queda incompleta, no se cambia nada. Se puede desmarcar en los Ajustes del servidor, al cambiar la versión.
+- **Antes de restaurar** otra. Si no se puede leer algún archivo, no se restaura nada, porque ese archivo se perdería.
 
 De cada tipo se conservan las últimas 10; en Backups se elige otra cantidad, o que se queden todas. Las que sobran se borran al hacer una nueva. Las que hiciste a mano nunca se borran solas, y tampoco las que fijes con la estrella.
 

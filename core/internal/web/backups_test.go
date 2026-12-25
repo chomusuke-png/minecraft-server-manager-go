@@ -44,18 +44,18 @@ func (f *fakeBackups) Manifest(id string) (backup.Manifest, error) {
 	return f.manifest, nil
 }
 
-func (f *fakeBackups) Create(_ string, options backup.CreateOptions, _ backup.Progress) error {
+func (f *fakeBackups) Create(_ string, options backup.CreateOptions, _ backup.Progress) ([]string, error) {
 	f.options = append(f.options, options)
 	if f.onCreate != nil {
 		f.onCreate()
 	}
 	if options.Check != nil {
 		if err := options.Check(); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	f.copies = append(f.copies, backup.Copy{ID: strings.Repeat("a", 64), Time: time.Now(), Kind: options.Kind, Note: options.Note})
-	return nil
+	return nil, nil
 }
 
 func (f *fakeBackups) Restore(id, dir string, _ backup.RestoreOptions, _ backup.Progress) (backup.Manifest, error) {

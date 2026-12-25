@@ -140,6 +140,7 @@
     "backup.folder_missing": "The backups folder can't be found: {path}. If it's on another drive, check that it's connected.",
     "backup.plugins_unavailable": "These plugins from the backup can no longer be downloaded: {files}. Nothing has been changed yet. The first error: {error}",
     "backup.restore_failed": "The backup could not be restored: {error}",
+    "backup.incomplete": "Nothing was changed, because the backup made beforehand could not read {files}. Close whatever program is using them, or check their permissions, and try again.",
     "backup.not_ready": "The server is starting or stopping. Wait until it finishes before making a backup.",
     "backup.save_timeout": "The server did not confirm that it saved the world, so no backup was made. Try with the server stopped.",
     "backup.server_changed": "The server stopped or restarted during the backup, so it was discarded. Make it again.",

@@ -29,6 +29,7 @@ const (
 	CodeFolderMissing      = "backup.folder_missing"
 	CodePluginsUnavailable = "backup.plugins_unavailable"
 	CodeRestoreFailed      = "backup.restore_failed"
+	CodeIncomplete         = "backup.incomplete"
 )
 
 type Kind string

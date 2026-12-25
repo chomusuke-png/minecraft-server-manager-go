@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"minecraft-manager/internal/i18n"
@@ -62,27 +63,30 @@ type CreateOptions struct {
 	Note string
 	// con sus archivos abiertos, Windows puede no haber actualizado las fechas:
 	// se releen todos en vez de confiar en ellas
-	Live  bool
-	Check func() error
+	Live bool
+	// si no se puede leer algo, es un error en vez de quedar incompleta
+	Complete bool
+	Check    func() error
 }
 
-func (s Store) Create(dir string, options CreateOptions, progress Progress) error {
+// skipped son los archivos que no se pudieron leer
+func (s Store) Create(dir string, options CreateOptions, progress Progress) (skipped []string, err error) {
 	if err := s.Prepare(); err != nil {
-		return err
+		return nil, err
 	}
 	s.unlock()
 
 	manifest, err := describe(dir)
 	if err != nil {
-		return i18n.Wrap(err, CodeFailed, i18n.Params{"error": err})
+		return nil, i18n.Wrap(err, CodeFailed, i18n.Params{"error": err})
 	}
 	data, err := json.MarshalIndent(manifest, "", "    ")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	manifestPath := filepath.Join(dir, manifestFile)
 	if err := os.WriteFile(manifestPath, data, 0644); err != nil {
-		return err
+		return nil, err
 	}
 	defer os.Remove(manifestPath)
 
@@ -94,7 +98,7 @@ func (s Store) Create(dir string, options CreateOptions, progress Progress) erro
 	}
 	list, err := sources(dir, s.JarName, manifest.LoaderType != "", omitted)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	item := Copy{
@@ -108,21 +112,53 @@ func (s Store) Create(dir string, options CreateOptions, progress Progress) erro
 	if options.Live {
 		args = append(args, "--force")
 	}
-	var skipped []string
+	var unread []string
 	out, err := s.run(context.Background(), runOptions{
-		dir: dir, stdin: strings.NewReader(strings.Join(list, "\x00") + "\x00"), progress: progress, skipped: &skipped,
+		dir: dir, stdin: strings.NewReader(strings.Join(list, "\x00") + "\x00"), progress: progress, skipped: &unread,
 	}, args...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	id := createdID(out)
+	for _, name := range unread {
+		skipped = append(skipped, insideOf(dir, name))
+	}
+	slices.Sort(skipped)
+	skipped = slices.Compact(skipped)
+	if options.Complete && len(skipped) > 0 {
+		_ = s.forget(id)
+		return nil, i18n.NewError(CodeIncomplete, i18n.Params{"files": NameSome(skipped)})
+	}
 	if options.Check != nil {
 		if err := options.Check(); err != nil {
 			_ = s.forget(id)
-			return err
+			return nil, err
 		}
 	}
-	return s.markSkipped(id, skipped)
+	return skipped, s.markSkipped(id, skipped)
+}
+
+// restic nombra lo que no pudo leer con su ruta completa
+func insideOf(dir, name string) string {
+	full, err := filepath.Abs(dir)
+	if err != nil {
+		return name
+	}
+	inside, err := filepath.Rel(full, filepath.FromSlash(name))
+	if err != nil || !filepath.IsLocal(inside) {
+		return name
+	}
+	return filepath.ToSlash(inside)
+}
+
+const maxNamed = 5
+
+// NameSome es para los mensajes: si son muchos, los demas quedan en puntos suspensivos
+func NameSome(names []string) string {
+	if len(names) > maxNamed {
+		return strings.Join(names[:maxNamed], ", ") + "…"
+	}
+	return strings.Join(names, ", ")
 }
 
 func createdID(output []byte) string {

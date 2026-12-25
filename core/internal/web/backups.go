@@ -46,7 +46,7 @@ type backups interface {
 	Bytes() int64
 	List() ([]backup.Copy, error)
 	Manifest(id string) (backup.Manifest, error)
-	Create(dir string, options backup.CreateOptions, progress backup.Progress) error
+	Create(dir string, options backup.CreateOptions, progress backup.Progress) ([]string, error)
 	Restore(id, dir string, options backup.RestoreOptions, progress backup.Progress) (backup.Manifest, error)
 	Delete(id string) error
 	Pin(id string, pinned bool) error
@@ -219,7 +219,8 @@ func (s *Server) saveBackup(summary instance.Summary, options backup.CreateOptio
 	if err := s.makeDefaultBackupsFolder(); err != nil {
 		return err
 	}
-	return s.backups(summary.Name).Create(summary.Dir, options, backupProgress(report))
+	_, err := s.backups(summary.Name).Create(summary.Dir, options, backupProgress(report))
+	return err
 }
 
 // la copia nueva ya esta hecha: si no se puede, solo se avisa y se intenta de

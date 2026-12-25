@@ -53,7 +53,8 @@ func (s Store) Restore(id, dir string, options RestoreOptions, progress Progress
 	if err != nil {
 		return Manifest{}, err
 	}
-	if err := s.Create(dir, CreateOptions{Kind: KindBeforeRestore}, progress); err != nil {
+	// lo que no este en esta copia se perderia al cambiar
+	if _, err := s.Create(dir, CreateOptions{Kind: KindBeforeRestore, Complete: true}, progress); err != nil {
 		return Manifest{}, err
 	}
 	if _, err := s.run(context.Background(), runOptions{progress: progress}, "restore", id, "--target", staged); err != nil {
@@ -67,6 +68,8 @@ func (s Store) Restore(id, dir string, options RestoreOptions, progress Progress
 	}
 	// lo que la copia no pudo leer se deja como esta, en vez de borrarlo
 	for _, name := range found.Skipped {
+		// las copias viejas lo tienen anotado con la ruta completa
+		name = insideOf(dir, name)
 		if !fs.ValidPath(name) {
 			continue
 		}
