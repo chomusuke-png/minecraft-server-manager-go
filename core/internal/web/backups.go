@@ -167,10 +167,12 @@ func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) startBackup(name, kind, language string, options backup.CreateOptions) (Job, error) {
-	job, err := s.beginBackup(name, kind, language, options)
+	// se mira antes de que termine la tarea: despues ya puede haber otra
+	due := false
+	job, err := s.beginBackup(name, kind, language, options, func() { due = s.backups(name).LastCheck().Due() })
 	if err == nil {
 		go func() {
-			if s.jobs.wait(job).State == jobSucceeded && s.backups(name).LastCheck().Due() {
+			if s.jobs.wait(job).State == jobSucceeded && due {
 				_, _ = s.startCheck(name, "backup-check-auto", language, false)
 			}
 		}()
@@ -202,7 +204,7 @@ func (s *Server) handleCheckBackups(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-func (s *Server) beginBackup(name, kind, language string, options backup.CreateOptions) (Job, error) {
+func (s *Server) beginBackup(name, kind, language string, options backup.CreateOptions, finished func()) (Job, error) {
 	status := s.servers.Status(name)
 	if !isActive(status.State) {
 		summary, err := s.idle(name)
@@ -210,6 +212,7 @@ func (s *Server) beginBackup(name, kind, language string, options backup.CreateO
 			return Job{}, err
 		}
 		return s.lockedJob(summary, kind, language, func(report func(JobProgress)) error {
+			defer finished()
 			return s.createBackup(summary, options, report)
 		})
 	}
@@ -230,6 +233,7 @@ func (s *Server) beginBackup(name, kind, language string, options backup.CreateO
 		return nil
 	}
 	return s.jobs.start(name, kind, language, func(report func(JobProgress)) error {
+		defer finished()
 		skipped, err := s.saveLiveBackup(summary, options, report)
 		if err != nil {
 			return err
