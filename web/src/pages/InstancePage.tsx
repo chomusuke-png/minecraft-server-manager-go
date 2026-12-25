@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Instance, type Line, type ServerEvent, type WorldInfo } from '../api'
 import { ErrorAlert, Modal, StatusBadge } from '../components/ui'
-import { displayState, duration, formatBytes, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, duration, formatBytes, hasAddress, isActive, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { PlayitClaim, usePlayitStatus } from '../components/playit'
 import { currentSection, ExtraSectionsContext } from '../serverSections'
 import { can, canSetUp } from '../session'
@@ -446,18 +446,19 @@ function ConsoleTab({ instance, lines }: { instance: Instance; lines: Line[] }) 
           </div>
           <div className="kv">
             <span className="muted">{t('side.address')}</span>
-            <span className="mono-aqua">{tunnelAddress(instance, t)}</span>
+            {hasAddress(instance) ? (
+              <span className="seed">
+                <span className="small mono-aqua">{tunnelAddress(instance, t)}</span>
+                <CopyButton text={tunnelAddress(instance, t)} />
+              </span>
+            ) : (
+              <span className="mono-aqua">{tunnelAddress(instance, t)}</span>
+            )}
           </div>
           <div className="kv">
             <span className="muted">{t('side.port')}</span>
             <span>{instance.port ?? '—'}</span>
           </div>
-          {instance.javaPath && (
-            <div className="kv">
-              <span className="muted">{t('side.java')}</span>
-              <span className="small">{instance.javaPath}</span>
-            </div>
-          )}
         </div>
       </aside>
     </div>

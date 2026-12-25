@@ -134,7 +134,6 @@
   "side.tunnel": "Tunnel",
   "side.address": "Address",
   "side.port": "Local port",
-  "side.java": "Java",
   "side.loader": "Server",
   "install.loader": "Server type",
   "install.mcVersion": "Minecraft version",

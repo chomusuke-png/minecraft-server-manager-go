@@ -46,6 +46,11 @@ export function tunnelAddress(instance: Instance, t: (key: string) => string): s
   return t('tunnel.inactive')
 }
 
+// si tunnelAddress es una direccion de verdad, y no un aviso
+export function hasAddress(instance: Instance): boolean {
+  return Boolean(instance.status.tunnel.address) || instance.domainReady || (instance.tunnel === 'playit' && Boolean(instance.tunnelAddress))
+}
+
 export function useNow(every = 1000): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {

@@ -134,7 +134,6 @@
   "side.tunnel": "Túnel",
   "side.address": "Dirección",
   "side.port": "Puerto local",
-  "side.java": "Java",
   "side.loader": "Servidor",
   "install.loader": "Tipo de servidor",
   "install.mcVersion": "Versión de Minecraft",

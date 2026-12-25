@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Instance } from '../api'
 import { ErrorAlert, StatusBadge } from '../components/ui'
-import { displayState, formatBytes, isActive, loaderName, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
+import { displayState, formatBytes, hasAddress, isActive, loaderName, setupDone, tunnelAddress, uptime, useNow } from '../components/helpers'
 import { MemoryBar } from './InstancePage'
 import { CopyButton } from '../components/CopyButton'
 import { CrashNotice } from '../components/CrashNotice'
@@ -148,7 +148,7 @@ function InstanceCard({ instance, bytes, onChanged }: { instance: Instance; byte
   const ready = setupDone(instance) && !instance.lockedBy
   const address = tunnelAddress(instance, t)
   const stats = can(instance, 'stats.view')
-  const copyable = Boolean(instance.status.tunnel.address) || instance.domainReady || (instance.tunnel === 'playit' && Boolean(instance.tunnelAddress))
+  const copyable = hasAddress(instance)
 
   async function toggle() {
     setError(null)

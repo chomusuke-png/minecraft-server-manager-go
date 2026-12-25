@@ -290,7 +290,8 @@ a.menu-title:hover, .menu-title.active { color: var(--yellow); }
 .copy-button[data-copied] { color: var(--green); }
 .copy-button:focus-visible { outline: 2px solid var(--yellow); }
 .kv:has(> .seed) { flex-wrap: wrap; gap: 4px 8px; }
-.seed { display: flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; }
+.seed { display: flex; align-items: center; gap: 6px; min-width: 0; margin-left: auto; }
+.seed > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .seed > .copy-button { margin: -8px; }
 .address-row .value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
