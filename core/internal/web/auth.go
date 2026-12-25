@@ -17,6 +17,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"minecraft-manager/internal/i18n"
+	"minecraft-manager/internal/private"
 )
 
 const (
@@ -125,7 +126,7 @@ func writePrivate(path string, value any) error {
 		return err
 	}
 	temporary := path + ".tmp"
-	if err := os.WriteFile(temporary, data, 0600); err != nil {
+	if err := private.WriteFile(temporary, data); err != nil {
 		return err
 	}
 	if err := os.Rename(temporary, path); err != nil {

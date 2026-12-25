@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"minecraft-manager/internal/approot"
+	"minecraft-manager/internal/private"
 	"os"
 	"runtime"
 )
@@ -62,6 +63,8 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	// las versiones anteriores la dejaban legible para todos, y tiene claves
+	_ = private.Protect(configPath)
 
 	var cfg Config
 	if err := json.Unmarshal(file, &cfg); err != nil {
@@ -76,7 +79,7 @@ func saveConfig(path string, cfg *Config) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0644)
+	return private.WriteFile(path, data)
 }
 
 func getConfigPath() string {

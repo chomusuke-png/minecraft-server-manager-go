@@ -2,7 +2,7 @@
 
 ## `config.json`
 
-Se genera al lado del ejecutable la primera vez. Casi todo se puede cambiar también desde Ajustes en el panel, y se aplica la próxima vez que inicies cada servidor.
+Se genera al lado del ejecutable la primera vez. Casi todo se puede cambiar también desde Ajustes en el panel, y se aplica la próxima vez que inicies cada servidor. Como guarda claves, solo lo pueden abrir la cuenta que corre el programa y los administradores del equipo.
 
 | Campo | Qué hace |
 |---|---|
