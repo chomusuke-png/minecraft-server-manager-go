@@ -56,6 +56,9 @@ const (
 	codeTwoFactorNotStarted    = "two_factor.not_started"
 	codeOwnTwoFactor           = "user.own_two_factor"
 	codeWorldStopFirst         = "world.stop_first"
+	codeRulesNoAnswer          = "rules.no_answer"
+	codeRulesInvalid           = "rules.invalid"
+	codeRulesNotApplied        = "rules.not_applied"
 	codeUpdateRunning          = "update.running"
 	codeUpdateUnavailable      = "update.unavailable"
 	codeUpdateFailed           = "update.failed"
@@ -77,6 +80,7 @@ var webCodes = []string{
 	codeBackupNotReady, codeBackupSaveTimeout, codeBackupServerChanged, codeBackupNoServer, codeBackupNoteInvalid, codeBackupTool, codeBackupPluginChanged, codeBackupPathInvalid, codeBackupBeforeInstall,
 	backup.CodeFailed, backup.CodeNotFound, backup.CodeFolderMissing, backup.CodePluginsUnavailable, backup.CodeRestoreFailed,
 	world.CodeNotFound, world.CodeExists, world.CodeNameInvalid, world.CodeNotZip, world.CodeNoWorld, world.CodeBedrock, world.CodeNoSpace, world.CodeFailed, codeWorldStopFirst,
+	codeRulesNoAnswer, codeRulesInvalid, codeRulesNotApplied,
 	codeSessionNotFound, codeSecondStepRequired, codeSecondStepInvalid, codeTwoFactorOn, codeTwoFactorOff, codeTwoFactorNotStarted, codeOwnTwoFactor,
 	codeTaskNotFound, schedule.CodeInvalid, codeAppearanceInvalid,
 	codeUpdateRunning, codeUpdateUnavailable, codeUpdateFailed, codeUpdateBusy,
@@ -139,6 +143,8 @@ var statusFor = map[string]int{
 	world.CodeFailed:                 http.StatusInternalServerError,
 	world.CodeNoSpace:                http.StatusInsufficientStorage,
 	codeWorldStopFirst:               http.StatusConflict,
+	codeRulesNoAnswer:                http.StatusBadGateway,
+	codeRulesNotApplied:              http.StatusConflict,
 	codeNoCrashLog:                   http.StatusNotFound,
 	codePluginSearchFailed:           http.StatusBadGateway,
 	codePlayerNoHead:                 http.StatusNotFound,

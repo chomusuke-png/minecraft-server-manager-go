@@ -143,6 +143,18 @@ export interface World extends WorldInfo {
   newer: boolean
 }
 
+export interface GameRule {
+  name: string
+  value: boolean | number
+  // en el nether o el end vale otra cosa
+  differs: boolean
+}
+
+export interface GameRules {
+  running: boolean
+  rules: GameRule[]
+}
+
 export interface PlayerSummary {
   uuid: string
   name: string
@@ -686,6 +698,8 @@ export const api = {
     request<World[]>('PATCH', `/api/instances/${encode(name)}/worlds/${encode(world)}`, { name: next }),
   deleteWorld: (name: string, world: string) => request<World[]>('DELETE', `/api/instances/${encode(name)}/worlds/${encode(world)}`),
   worldURL: (name: string, world: string) => `/api/instances/${encode(name)}/worlds/${encode(world)}/download`,
+  rules: (name: string) => request<GameRules>('GET', `/api/instances/${encode(name)}/rules`),
+  changeRules: (name: string, changes: Record<string, boolean | number>) => request<GameRules>('PATCH', `/api/instances/${encode(name)}/rules`, changes),
   backups: (name: string) => request<Backups>('GET', `/api/instances/${encode(name)}/backups`),
   backup: (name: string, id: string) => request<BackupManifest>('GET', `/api/instances/${encode(name)}/backups/${encode(id)}`),
   createBackup: (name: string, note: string) => request<Job>('POST', `/api/instances/${encode(name)}/backups`, { note }),

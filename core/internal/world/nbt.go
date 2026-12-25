@@ -27,6 +27,10 @@ const (
 
 const maxDepth = 512
 
+// anyName pide todo lo que haya en una carpeta. Ahi un byte es un si o no, para
+// distinguirlo de un numero que vale 0 o 1
+const anyName = "*"
+
 var errFormat = errors.New("NBT invalido")
 
 func readValues(r io.Reader, wanted []string) (map[string]any, error) {
@@ -83,6 +87,7 @@ func (n *nbtReader) discard(size int64) {
 }
 
 func (n *nbtReader) collect(prefix string, wanted []string, found map[string]any) {
+	every := slices.Contains(wanted, prefix+anyName)
 	for n.err == nil {
 		kind := n.byte()
 		if n.err != nil || kind == tagEnd {
@@ -90,9 +95,11 @@ func (n *nbtReader) collect(prefix string, wanted []string, found map[string]any
 		}
 		path := prefix + n.string()
 		leads := slices.ContainsFunc(wanted, func(item string) bool { return strings.HasPrefix(item, path+"/") })
-		switch exact := slices.Contains(wanted, path); {
+		switch exact := every || slices.Contains(wanted, path); {
 		case leads && kind == tagCompound:
 			n.collect(path+"/", wanted, found)
+		case every && kind == tagByte:
+			found[path] = n.byte() != 0
 		case exact && kind == tagByte:
 			found[path] = int64(int8(n.byte()))
 		case exact && kind == tagInt:

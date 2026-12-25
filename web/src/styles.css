@@ -549,6 +549,15 @@ a.menu-title:hover, .menu-title.active { color: var(--yellow); }
 .world-active { margin-left: 10px; color: var(--green); }
 .world-note { display: flex; flex-direction: column; gap: 4px; color: var(--aqua); }
 .world-note .bar { max-width: 320px; }
+.rules { --mobile-bar: 0px; min-height: 70vh; }
+.rules > .sticky-actions { margin-top: auto; }
+.rules > .sticky-actions > .alert { flex: 1 1 100%; }
+.rule-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; padding: 6px 12px; }
+.rule-row > .connection-name { flex-basis: 180px; gap: 2px; overflow-wrap: anywhere; }
+.rule-row > input[type='checkbox'] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.rule-row > .field { flex: none; width: 110px; height: 34px; padding: 0 8px; }
+.rule-changed > .connection-name { color: var(--yellow); }
+.rule-differs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--gold); }
 .world-upload { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; overflow-wrap: anywhere; }
 .world-upload > .bar { flex: 1 1 100%; }
 .backup-pin[aria-pressed='true'] { color: var(--yellow); }

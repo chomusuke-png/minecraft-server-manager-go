@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"minecraft-manager/internal/approot"
@@ -63,6 +64,7 @@ type Server struct {
 	searches    pluginCache
 	tasks       *taskRunner
 	saveTimeout time.Duration
+	saving      sync.Map // por instancia, un *sync.Mutex
 }
 
 func NewServer(store *config.Store, version string, servers Servers, authPath string) (*Server, error) {
@@ -210,6 +212,8 @@ func (s *Server) routes() {
 	handle("DELETE /api/instances/{name}/worlds/{world}", on(permWorlds), s.handleDeleteWorld)
 	handle("POST /api/instances/{name}/worlds/{world}/use", on(permWorlds), s.handleUseWorld)
 	handle("GET /api/instances/{name}/worlds/{world}/download", on(permWorlds), s.handleDownloadWorld)
+	handle("GET /api/instances/{name}/rules", on(permConsoleSend), s.handleListRules)
+	handle("PATCH /api/instances/{name}/rules", on(permConsoleSend), s.handleChangeRules)
 	handle("GET /api/instances/{name}/backups", on(permBackups), s.handleListBackups)
 	handle("POST /api/instances/{name}/backups", on(permBackups), s.handleCreateBackup)
 	handle("PATCH /api/instances/{name}/backups", on(permRestore), s.handleKeepBackups)

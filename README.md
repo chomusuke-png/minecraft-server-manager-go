@@ -6,7 +6,7 @@ Crea y administra servidores de Minecraft desde un panel web o desde la consola,
 
 - **Instala el servidor por ti**: Paper, Fabric, Quilt, Forge, NeoForge, Arclight o Vanilla, con el Java que necesite cada versión.
 - **Panel web**: consola en vivo, jugadores, archivos, ajustes y consumo de todos tus servidores en un solo lugar, también desde el celular.
-- **Mundos**: sube el tuyo, crea otros y elige cuál usa cada servidor.
+- **Mundos**: sube el tuyo, crea otros, elige cuál usa cada servidor y cambia sus reglas.
 - **Plugins y mods en un clic**, desde Hangar, Modrinth, SpigotMC y CurseForge.
 - **Chunky, LuckPerms, spark, BlueMap y el chat de voz** se manejan desde el panel, sin escribir comandos.
 - **Juega con amigos sin abrir puertos**, con Playit o ngrok. También con tu propio dominio, que el panel puede configurar y mantener.

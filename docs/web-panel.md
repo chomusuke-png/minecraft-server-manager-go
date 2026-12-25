@@ -36,7 +36,7 @@ La página principal muestra todas las instancias con su estado, y los totales d
 - **Jugadores**: expulsar, banear, dar o quitar OP y manejar la whitelist, también con gente que no está conectada. La cabeza de cada uno sale de la skin que tenga puesta con SkinsRestorer o, si no, de su cuenta en los servidores de Mojang. Los que no tienen ninguna de las dos muestran su inicial. Si SkinsRestorer usa una base de datos, el panel no ve sus skins. Las acciones necesitan el servidor corriendo, porque se mandan como comandos a su consola; las listas se ven igual con el servidor detenido. También están todos los que han entrado alguna vez, con sus horas jugadas, muertes y última visita. Al tocar a uno se abre su ficha: qué mina, fabrica y mata más, de qué muere, cuánto viajó y más. Sale de las estadísticas que guarda el juego cada pocos minutos, desde Minecraft 1.13. Los nombres de bloques y mobs en español se bajan de Mojang la primera vez, y a Mojang se le pregunta también el nombre de las cuentas que el servidor ya no recuerda.
 - **Actividad**: arranques, caídas, entradas y salidas de jugadores. Guarda los últimos 200 eventos desde que se abrió el panel.
 - **Complementos**: plugins y mods, ver [más abajo](#complementos).
-- **Mundos**: subir, crear, descargar y elegir cuál usa el servidor, ver [más abajo](#mundos).
+- **Mundos**: subir, crear, descargar, elegir cuál usa el servidor y cambiar sus reglas, ver [más abajo](#mundos).
 - **Archivos**: toda la carpeta de la instancia. Se editan los archivos de texto de hasta 1 MB, y se puede subir (con el botón o arrastrándolos a la carpeta abierta), descargar y borrar. Borrar pide el servidor detenido.
 - **Backups**: hacer, restaurar, descargar y borrar copias, ver [Backups](backups.md).
 - **Tareas**: lo que el servidor hace solo, ver [más abajo](#tareas-programadas).
@@ -121,9 +121,10 @@ Un servidor puede tener varios mundos guardados y usa uno a la vez. Cada uno tie
 - **Usar**: cambia el mundo para el próximo inicio. Si lo abrió un Minecraft más nuevo que el del servidor, el panel avisa antes, porque se puede dañar.
 - **Crear**: con nombre, semilla y tipo. Se genera al iniciar.
 - **Descargar**: un `.zip` con el nether y el end adentro del mundo, como los guarda el juego. Se abre en un jugador y se puede volver a subir a cualquier servidor. En Paper, el nether y el end tienen además reglas y bordes propios, que ahí no van: para una copia exacta usa un backup.
+- **Reglas**: las del juego (gamerules) para el mundo en uso, como conservar el inventario al morir o que las criaturas no rompan bloques. Se cambian con el servidor encendido y se aplican al guardar, también en el nether y el end. En Paper cada uno tiene las suyas, así que `gamerule` en la consola cambia solo las del mundo normal: si alguna quedó distinta, la ventana lo muestra y la iguala. Las opciones son las que tenga esa versión de Minecraft, más las que agreguen los mods.
 - **Borrar** el que está en uso hace que el servidor cree otro al iniciar, con la semilla que diga `server.properties`.
 
-Menos subir y descargar los que no están en uso, todo pide el servidor detenido.
+Menos las reglas, y subir y descargar los que no están en uso, todo pide el servidor detenido.
 
 Los plugins que guardan datos por mundo lo buscan por su nombre. Al cambiar de mundo o de nombre, los mapas de BlueMap o las zonas protegidas siguen apuntando al anterior hasta que los ajustes.
 
@@ -163,7 +164,7 @@ Un **rol** es un nombre más los permisos que marques, y a cada usuario se le da
 | Iniciar, Detener, Reiniciar | Van por separado. |
 | Ver jugadores y consumo | Quién está conectado, las estadísticas de cada uno, el mapa de [BlueMap](#bluemap), CPU, RAM, tamaño y los eventos. |
 | Leer la consola | Muestra las IP de los jugadores. |
-| Mandar comandos | Incluye dar y quitar OP, leer la consola y usar [Chunky](#chunky), [LuckPerms](#luckperms), [spark](#spark), [BlueMap](#bluemap) y el [chat de voz](#chat-de-voz). |
+| Mandar comandos | Incluye dar y quitar OP, leer la consola, cambiar las reglas del mundo (si también puede manejar los mundos) y usar [Chunky](#chunky), [LuckPerms](#luckperms), [spark](#spark), [BlueMap](#bluemap) y el [chat de voz](#chat-de-voz). |
 | Expulsar, banear y whitelist | Incluye ver los jugadores. |
 | Cambiar RAM y puerto | |
 | Cambiar el túnel | |

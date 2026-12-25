@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -301,25 +302,48 @@ func (s *Server) pauseSaving(name string) (resume func(), err error) {
 	}
 	resume = func() { _ = s.servers.Send(name, "save-on") }
 
+	switch s.saveWorld(name, "save-all flush", s.saveTimeout) {
+	case saveServerChanged:
+		return resume, i18n.NewError(codeBackupServerChanged, nil)
+	case saveNoAnswer:
+		return resume, i18n.NewError(codeBackupSaveTimeout, nil)
+	}
+	return resume, nil
+}
+
+type saveResult int
+
+const (
+	saved saveResult = iota
+	saveNoAnswer
+	saveServerChanged
+)
+
+// de a uno por servidor: la respuesta no dice a cual pedido contesta
+func (s *Server) saveWorld(name, command string, timeout time.Duration) saveResult {
+	turn, _ := s.saving.LoadOrStore(name, &sync.Mutex{})
+	turn.(*sync.Mutex).Lock()
+	defer turn.(*sync.Mutex).Unlock()
+
 	var last uint64
 	if lines := s.servers.Logs(name, 0); len(lines) > 0 {
 		last = lines[len(lines)-1].Seq
 	}
-	if err := s.servers.Send(name, "save-all flush"); err != nil {
-		return resume, err
+	if err := s.servers.Send(name, command); err != nil {
+		return saveServerChanged
 	}
-	for deadline := time.Now().Add(s.saveTimeout); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
+	for deadline := time.Now().Add(timeout); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
 		for _, line := range s.servers.Logs(name, last) {
 			last = line.Seq
 			if savedLine.MatchString(supervisor.PlainText(line.Text)) {
-				return resume, nil
+				return saved
 			}
 		}
 		if s.servers.Status(name).State != supervisor.StateRunning {
-			return resume, i18n.NewError(codeBackupServerChanged, nil)
+			return saveServerChanged
 		}
 	}
-	return resume, i18n.NewError(codeBackupSaveTimeout, nil)
+	return saveNoAnswer
 }
 
 func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {

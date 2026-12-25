@@ -4,10 +4,12 @@ import { ApiError, api, type Instance, type World } from '../api'
 import { DropHint } from '../components/DropHint'
 import { formatBytes, isActive } from '../components/helpers'
 import { PixelIcon } from '../components/PixelIcon'
+import { RulesWindow } from '../components/RulesWindow'
 import { ErrorAlert, Modal } from '../components/ui'
 import { useFileDrop } from '../components/useFileDrop'
 import { IntegrationWindow } from '../integrations/IntegrationWindow'
 import { useWorldTools } from '../integrations/useWorldTools'
+import { can } from '../session'
 import { useStream } from '../stream'
 import { clearUploadError, uploadWorld, useWorldUpload } from '../worldUploads'
 
@@ -21,6 +23,8 @@ export function WorldsTab({ instance }: { instance: Instance }) {
   const [renaming, setRenaming] = useState<World | null>(null)
   const [changing, setChanging] = useState(false)
   const [tool, setTool] = useState<{ id: string; world: World } | null>(null)
+  const [rulesOf, setRulesOf] = useState<string | null>(null)
+  const closeRules = useCallback(() => setRulesOf(null), [])
   const closeTool = useCallback(() => setTool(null), [])
   const toolsOf = useWorldTools(instance, worlds)
   const input = useRef<HTMLInputElement>(null)
@@ -211,6 +215,11 @@ export function WorldsTab({ instance }: { instance: Instance }) {
               </div>
               {world.exists && (
                 <span className="file-actions">
+                  {world.active && can(instance, 'console.send') && (
+                    <button type="button" className="btn btn-small" onClick={() => setRulesOf(world.name)} aria-label={t('rules.of', { name: world.name })}>
+                      {t('rules.title')}
+                    </button>
+                  )}
                   {toolsOf(world)
                     .filter((found) => found.usable)
                     .map(({ id }) => (
@@ -280,6 +289,7 @@ export function WorldsTab({ instance }: { instance: Instance }) {
       </div>
 
       {tool && <IntegrationWindow id={tool.id} instance={instance} world={tool.world} onClose={closeTool} />}
+      {rulesOf && <RulesWindow instance={instance} world={rulesOf} onClose={closeRules} />}
       {creating && <CreateWorld instance={instance} onCreated={setWorlds} onClose={closeCreate} />}
       {renaming && <RenameWorld instance={instance} world={renaming} onRenamed={setWorlds} onClose={closeRename} />}
     </section>
