@@ -20,6 +20,10 @@
   "voice.advice.opened": "El router ya abrió el puerto {{port}} (UDP) para la voz.",
   "voice.advice.playit": "El túnel de Playit para el juego no lleva la voz: hace falta otro.",
   "voice.advice.playitPaste": "Copia la dirección que te da, con su puerto, en Dirección pública.",
+  "voice.advice.playitFind": "Cuando esté, toca Ya lo creé: el panel busca la dirección y la guarda.",
+  "voice.advice.playitCreated": "Ya lo creé",
   "voice.advice.playitReady": "El túnel de Playit para la voz tiene que apuntar al puerto {{port}} de este equipo.",
+  "voice.advice.playitAuto": "El panel lo crea hacia el puerto {{port}} (UDP), y guarda la dirección con lo que hayas cambiado aquí.",
+  "voice.advice.playitCreate": "Crear túnel de voz",
   "voice.advice.write": "Escribir la dirección"
 }

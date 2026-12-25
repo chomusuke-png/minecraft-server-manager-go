@@ -106,7 +106,7 @@ Simple Voice Chat y Plasmo Voice, como plugin o como mod, se abren igual que Chu
 La voz no entra por el puerto de Minecraft: usa otro, y por **UDP**. Por eso se puede jugar bien y no escuchar a nadie. La ventana dice si la voz arrancó y qué falta según cómo se entra al servidor:
 
 - **Dominio propio**: hay que abrir también ese puerto UDP. Si el panel [abre el puerto solo](own-domain.md#abrir-el-puerto-solo), abre los dos.
-- **Playit**: hace falta un segundo túnel para la voz. Su dirección, con el puerto, va en **Dirección pública**.
+- **Playit**: hace falta un segundo túnel para la voz. [Se crea con un botón](tunnels.md#desde-el-panel). Si lo haces a mano, su dirección, con el puerto, va en **Dirección pública**.
 - **ngrok**: no sirve, porque no lleva UDP.
 
 Cada servidor necesita un puerto de voz distinto: si dos usan el mismo, la ventana lo avisa y propone uno libre.

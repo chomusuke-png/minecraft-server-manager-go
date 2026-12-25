@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type Instance } from '../../api'
 import { PixelIcon } from '../../components/PixelIcon'
 import { ErrorAlert, Modal } from '../../components/ui'
+import { can } from '../../session'
 import './style.css'
 
 export interface VoiceState<Settings> {
@@ -115,8 +116,12 @@ function VoiceForm<Settings>({
   const shared = sharesPort && samePort
   const effective = shared ? (instance.port ?? port) : port
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault()
+    void save(address)
+  }
+
+  async function save(address: string) {
     setBusy(true)
     setError(null)
     setSaved(false)
@@ -155,7 +160,10 @@ function VoiceForm<Settings>({
             )}
           </div>
         )}
-        <Advice id={id} instance={instance} port={effective} address={address} onAddress={() => addressInput.current?.focus()} />
+        <Advice id={id} instance={instance} port={effective} address={address} onAddress={() => addressInput.current?.focus()} onTunnel={(created) => {
+          setAddress(created)
+          return save(created)
+        }} />
         {sharesPort && (
           <label className="check">
             <input type="checkbox" checked={samePort} onChange={(e) => setSamePort(e.target.checked)} />
@@ -208,7 +216,7 @@ function VoiceForm<Settings>({
 
 // el puerto de la voz es otro y va por UDP: lo que ya este hecho para que entren
 // al juego no alcanza
-function Advice({ id, instance, port, address, onAddress }: { id: string; instance: Instance; port: number; address: string; onAddress: () => void }) {
+function Advice({ id, instance, port, address, onAddress, onTunnel }: { id: string; instance: Instance; port: number; address: string; onAddress: () => void; onTunnel: (address: string) => Promise<void> }) {
   const { t } = useTranslation()
   switch (instance.tunnel) {
     case 'none':
@@ -220,14 +228,67 @@ function Advice({ id, instance, port, address, onAddress }: { id: string; instan
       return <p style={{ margin: 0 }}>{t(instance.openPort ? 'voice.advice.auto' : 'voice.advice.router', { port })}</p>
     default:
       if (address) return <p className="muted" style={{ margin: 0 }}>{t('voice.advice.playitReady', { port })}</p>
-      return (
+      return <PlayitAdvice id={id} instance={instance} port={port} onAddress={onAddress} onTunnel={onTunnel} />
+  }
+}
+
+function PlayitAdvice({ id, instance, port, onAddress, onTunnel }: { id: string; instance: Instance; port: number; onAddress: () => void; onTunnel: (address: string) => Promise<void> }) {
+  const { t } = useTranslation()
+  const [managed, setManaged] = useState(false)
+  const [webOnly, setWebOnly] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const allowed = can(instance, 'instance.tunnel')
+
+  useEffect(() => {
+    if (allowed) api.playitTunnel(instance.name).then(
+      (tunnel) => {
+        setManaged(tunnel.managed)
+        setWebOnly(tunnel.webOnly)
+      },
+      () => undefined,
+    )
+  }, [instance.name, allowed])
+
+  async function create() {
+    setBusy(true)
+    setError(null)
+    try {
+      const { address } = await api.playitVoiceTunnel(instance.name, port)
+      await onTunnel(address)
+    } catch (err) {
+      setError(err)
+    }
+    setBusy(false)
+  }
+
+  if (managed && !webOnly)
+    return (
+      <div className="alert alert-warn win-stack">
+        <span>{t('voice.advice.playit')}</span>
+        <span className="small">{t('voice.advice.playitAuto', { port })}</span>
+        <ErrorAlert error={error} />
+        <div>
+          <button type="button" className="btn btn-green btn-small" disabled={busy} onClick={() => void create()}>
+            {t(busy ? 'playitTunnel.working' : 'voice.advice.playitCreate')}
+          </button>
+        </div>
+      </div>
+    )
+  return (
         <div className="alert alert-warn win-stack">
           <span>{t('voice.advice.playit')}</span>
           <ol className="voice-steps">
             <li>{t(`${id}.playit`, { port })}</li>
-            <li>{t('voice.advice.playitPaste')}</li>
+            <li>{t(managed ? 'voice.advice.playitFind' : 'voice.advice.playitPaste')}</li>
           </ol>
+          <ErrorAlert error={error} />
           <div className="win-row">
+            {managed && (
+              <button type="button" className="btn btn-green btn-small" disabled={busy} onClick={() => void create()}>
+                {t(busy ? 'playitTunnel.working' : 'voice.advice.playitCreated')}
+              </button>
+            )}
             <a className="btn btn-small" href="https://playit.gg/account/tunnels" target="_blank" rel="noreferrer">
               {t('playit.dashboard')}
             </a>
@@ -236,8 +297,7 @@ function Advice({ id, instance, port, address, onAddress }: { id: string; instan
             </button>
           </div>
         </div>
-      )
-  }
+  )
 }
 
 export function NumberField({ id, label, hint, value, max = 1000, onChange }: { id: string; label: string; hint?: string; value: number; max?: number; onChange: (value: number) => void }) {

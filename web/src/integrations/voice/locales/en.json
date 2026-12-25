@@ -20,6 +20,10 @@
   "voice.advice.opened": "The router already opened port {{port}} (UDP) for voice.",
   "voice.advice.playit": "The Playit tunnel for the game does not carry voice: another one is needed.",
   "voice.advice.playitPaste": "Copy the address it gives you, with its port, into Public address.",
+  "voice.advice.playitFind": "Once it is there, press I created it: the panel finds the address and saves it.",
+  "voice.advice.playitCreated": "I created it",
   "voice.advice.playitReady": "The Playit tunnel for voice has to point to port {{port}} on this machine.",
+  "voice.advice.playitAuto": "The panel creates it to port {{port}} (UDP), and saves the address along with whatever you changed here.",
+  "voice.advice.playitCreate": "Create voice tunnel",
   "voice.advice.write": "Write the address"
 }
