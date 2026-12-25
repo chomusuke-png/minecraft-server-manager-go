@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -57,6 +59,12 @@ type session struct {
 	Seen   time.Time `json:"seen,omitzero"`
 }
 
+// failure es un intento fallido, o uno que todavia se esta comprobando
+type failure struct {
+	at       time.Time
+	username string
+}
+
 type auth struct {
 	path         string
 	sessionsPath string
@@ -66,7 +74,7 @@ type auth struct {
 	loaded   os.FileInfo
 	checked  time.Time
 	sessions map[string]session // por hash del token, nunca el token
-	failures map[string][]time.Time
+	failures map[string][]*failure
 	twoFactor
 	sessionsSaved time.Time
 	// codigo de un solo uso que se imprime en la consola al arrancar sin
@@ -81,7 +89,7 @@ func newAuth(path string) (*auth, error) {
 		path:         path,
 		sessionsPath: filepath.Join(filepath.Dir(path), "panel_sessions.json"),
 		sessions:     map[string]session{},
-		failures:     map[string][]time.Time{},
+		failures:     map[string][]*failure{},
 		twoFactor:    newTwoFactor(),
 		now:          time.Now,
 	}
@@ -180,7 +188,8 @@ type loginRequest struct {
 func (a *auth) login(r *http.Request, request loginRequest) (string, time.Duration, error) {
 	ip := clientIP(r)
 	a.mu.Lock()
-	if err := a.locked(ip); err != nil {
+	try, err := a.attempt(ip, request.Username)
+	if err != nil {
 		a.mu.Unlock()
 		return "", 0, err
 	}
@@ -199,15 +208,17 @@ func (a *auth) login(r *http.Request, request loginRequest) (string, time.Durati
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if account == nil || !matches {
-		a.failures[ip] = append(a.recentFailures(ip), a.now())
 		return "", 0, i18n.NewError(codeInvalidCredentials, nil)
 	}
+	a.forgive(ip, func(each *failure) bool { return each == try })
 	// recien con la contraseña correcta se sabe que tiene los dos pasos: antes
 	// seria decirle a cualquiera cuales cuentas los usan
 	if err := a.checkSecondStep(ip, account.Username, request.Code); err != nil {
 		return "", 0, err
 	}
-	delete(a.failures, ip)
+	// solo los de esta cuenta: si no, quien tenga una entraria a ella cada tanto
+	// para seguir probando contraseñas de otra
+	a.forgive(ip, func(each *failure) bool { return strings.EqualFold(each.username, account.Username) })
 
 	ttl := sessionTTL
 	if request.Remember {
@@ -222,23 +233,34 @@ func (a *auth) login(r *http.Request, request loginRequest) (string, time.Durati
 	return token, ttl, nil
 }
 
-func (a *auth) recentFailures(ip string) []time.Time {
-	var recent []time.Time
-	for _, at := range a.failures[ip] {
-		if a.now().Sub(at) < loginFailuresWindow {
-			recent = append(recent, at)
-		}
+func (a *auth) forgive(key string, match func(*failure) bool) {
+	kept := slices.DeleteFunc(a.failures[key], match)
+	if len(kept) == 0 {
+		delete(a.failures, key)
+		return
 	}
-	return recent
+	a.failures[key] = kept
 }
 
-func (a *auth) locked(ip string) error {
-	recent := a.recentFailures(ip)
-	a.failures[ip] = recent
+// attempt cuenta el intento como fallido antes de comprobar la contraseña, y si
+// era correcta se perdona. contarlo despues dejaria pasar a todos los que lleguen
+// a la vez
+func (a *auth) attempt(key, username string) (*failure, error) {
+	if err := a.locked(key); err != nil {
+		return nil, err
+	}
+	try := &failure{a.now(), username}
+	a.failures[key] = append(a.failures[key], try)
+	return try, nil
+}
+
+func (a *auth) locked(key string) error {
+	a.forgive(key, func(each *failure) bool { return a.now().Sub(each.at) >= loginFailuresWindow })
+	recent := a.failures[key]
 	if len(recent) < maxLoginFailures {
 		return nil
 	}
-	wait := loginFailuresWindow - a.now().Sub(recent[0])
+	wait := loginFailuresWindow - a.now().Sub(recent[0].at)
 	return i18n.NewError(codeTooManyAttempts, i18n.Params{"minutes": int(wait.Minutes()) + 1})
 }
 
@@ -319,7 +341,8 @@ func (a *auth) changePassword(r *http.Request, current, next string) error {
 	}
 	// con el mismo limite que el login: si no, una sesion robada serviria para
 	// probar contraseñas sin freno
-	if err := a.locked(ip); err != nil {
+	try, err := a.attempt(ip, account.Username)
+	if err != nil {
 		a.mu.Unlock()
 		return err
 	}
@@ -327,11 +350,11 @@ func (a *auth) changePassword(r *http.Request, current, next string) error {
 	a.mu.Unlock()
 
 	if bcrypt.CompareHashAndPassword(hash, []byte(current)) != nil {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		a.failures[ip] = append(a.recentFailures(ip), a.now())
 		return i18n.NewError(codeCurrentPasswordWrong, nil)
 	}
+	a.mu.Lock()
+	a.forgive(ip, func(each *failure) bool { return each == try })
+	a.mu.Unlock()
 	if next == current {
 		return i18n.NewError(codePasswordSame, nil)
 	}

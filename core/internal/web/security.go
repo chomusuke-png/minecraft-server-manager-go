@@ -107,7 +107,7 @@ func (a *auth) checkSecondStep(ip, username, code string) error {
 		return err
 	}
 	for _, key := range []string{ip, secondStepKey(username)} {
-		a.failures[key] = append(a.recentFailures(key), a.now())
+		a.failures[key] = append(a.failures[key], &failure{a.now(), account.Username})
 	}
 	return i18n.NewError(codeSecondStepInvalid, nil)
 }
@@ -128,7 +128,8 @@ func newRecoveryCodes() (codes, hashes []string) {
 func (a *auth) confirmed(r *http.Request, password, code string) (*user, error) {
 	ip, username := clientIP(r), who(r).username
 	a.mu.Lock()
-	if err := a.locked(ip); err != nil {
+	try, err := a.attempt(ip, username)
+	if err != nil {
 		a.mu.Unlock()
 		return nil, err
 	}
@@ -143,9 +144,9 @@ func (a *auth) confirmed(r *http.Request, password, code string) (*user, error) 
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if !matches {
-		a.failures[ip] = append(a.recentFailures(ip), a.now())
 		return nil, i18n.NewError(codeCurrentPasswordWrong, nil)
 	}
+	a.forgive(ip, func(each *failure) bool { return each == try })
 	return account, a.checkSecondStep(ip, username, code)
 }
 

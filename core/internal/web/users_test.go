@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -376,6 +378,56 @@ func TestCurrentPasswordGuessesAreLimited(t *testing.T) {
 	}
 	if status, body := c.do("POST", "/api/me/password", map[string]any{"current": adminPassword, "next": "otra-clave-larga"}); status != http.StatusTooManyRequests {
 		t.Errorf("got %d %v", status, body)
+	}
+}
+
+func TestOwnAccountDoesNotResetTheGuessesOfAnother(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+	c.user("ana", nil)
+
+	other, tried := c.another(), 0
+	for i := range 4 * maxLoginFailures {
+		if i%(maxLoginFailures-1) == 0 {
+			other.login("ana", "definitiva-123")
+		}
+		if status, _ := other.login("admin", "adivinando"); status == http.StatusUnauthorized {
+			tried++
+		}
+	}
+	if tried != maxLoginFailures {
+		t.Errorf("probo %d contraseñas, el limite es %d", tried, maxLoginFailures)
+	}
+}
+
+func TestLoginForgivesTheOwnMistakes(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+	for range 3 {
+		for range maxLoginFailures - 1 {
+			c.login("admin", "me-equivoque")
+		}
+		if status, body := c.login("ADMIN", adminPassword); status != http.StatusOK {
+			t.Fatalf("got %d %v", status, body)
+		}
+	}
+}
+
+func TestGuessesAtTheSameTimeAreLimited(t *testing.T) {
+	panel, _, c := setup(t)
+	c.loginAsAdmin(panel)
+	var tried atomic.Int64
+	var wait sync.WaitGroup
+	for range 60 {
+		wait.Go(func() {
+			if status, _ := c.another().login("admin", "adivinando"); status == http.StatusUnauthorized {
+				tried.Add(1)
+			}
+		})
+	}
+	wait.Wait()
+	if tried.Load() != maxLoginFailures {
+		t.Errorf("probo %d contraseñas, el limite es %d", tried.Load(), maxLoginFailures)
 	}
 }
 
